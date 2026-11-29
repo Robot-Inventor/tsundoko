@@ -53,4 +53,4 @@ const requestBookmarkUpdate = async ({ id, tags, title }: UpdateBookmarkInput): 
     }
 };
 
-export { type UpdateBookmarkFailure, requestBookmarkUpdate };
+export { type UpdateBookmarkFailure, type UpdateBookmarkInput, type UpdateBookmarkResult, requestBookmarkUpdate };

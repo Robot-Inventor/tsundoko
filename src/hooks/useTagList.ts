@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TagSummary } from "../lib/tags";
-import { onActionCommitted } from "../lib/bookmarkActions";
+import { queryKeys } from "../lib/queryKeys";
 import { tagClient } from "../lib/tagClient";
 
 interface TagListState {
@@ -8,44 +9,30 @@ interface TagListState {
     tags: TagSummary[];
 }
 
-const useTagList = (pathname: string): TagListState => {
-    const [tags, setTags] = useState<TagSummary[]>([]);
+const fetchTags = async (): Promise<TagSummary[]> => {
+    const response = await tagClient.api.tags.$get();
+
+    if (!response.ok) {
+        throw new Error("Could not load tags.");
+    }
+
+    return [...(await response.json())].sort((left, right) => left.name.localeCompare(right.name));
+};
+
+const useTagList = (): TagListState => {
+    const queryClient = useQueryClient();
+    const { data: tags } = useQuery({
+        queryFn: fetchTags,
+        queryKey: queryKeys.tags
+    });
 
     const reload = useCallback((): void => {
-        void (async (): Promise<void> => {
-            try {
-                const response = await tagClient.api.tags.$get();
-
-                if (!response.ok) {
-                    return;
-                }
-
-                const loaded = await response.json();
-
-                setTags([...loaded].sort((left, right) => left.name.localeCompare(right.name)));
-            } catch {
-                setTags([]);
-            }
-        })();
-    }, []);
-
-    useEffect(() => {
-        reload();
-    }, [pathname, reload]);
-
-    useEffect(
-        () =>
-            onActionCommitted((kind) => {
-                if (kind === "delete") {
-                    reload();
-                }
-            }),
-        [reload]
-    );
+        void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
+    }, [queryClient]);
 
     return {
         reload,
-        tags
+        tags: tags ?? []
     };
 };
 

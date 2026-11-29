@@ -5,6 +5,7 @@ import { SearchBar } from "./SearchBar";
 import type { UseSearchResult } from "../hooks/useSearch";
 import { cn } from "../lib/utils";
 import { useMatch } from "@tanstack/react-router";
+import { useReaderContent } from "../hooks/useReaderContent";
 import { useTranslation } from "react-i18next";
 
 // Stays mounted so both the entrance and the exit animate; inert keeps the hidden input unreachable.
@@ -39,11 +40,13 @@ const iconClass = (active: boolean): string =>
 const MobileSearchToggle = ({ search, visible }: { search: UseSearchResult; visible: boolean }): ReactNode => {
     const buttonRef = useRef<HTMLButtonElement>(null);
     const wasOpen = useRef(false);
-    const readerUrl = useMatch({
+    const readerId = useMatch({
         from: "/reader/$bookmarkId",
-        select: (match) => match.loaderData?.url ?? null,
+        select: (match) => match.params.bookmarkId,
         shouldThrow: false
     });
+
+    const readerUrl = useReaderContent(readerId ?? null)?.url ?? null;
 
     const onReader = Boolean(readerUrl);
     const active = visible || onReader;

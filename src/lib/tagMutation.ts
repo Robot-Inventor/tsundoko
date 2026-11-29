@@ -65,4 +65,4 @@ const requestTagDelete = async (id: string): Promise<TagMutationResult> => {
     }
 };
 
-export { type TagMutationFailure, requestTagDelete, requestTagUpdate };
+export { type TagMutationFailure, type TagMutationResult, type TagUpdateInput, requestTagDelete, requestTagUpdate };

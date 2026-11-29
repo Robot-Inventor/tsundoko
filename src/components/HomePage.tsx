@@ -6,13 +6,11 @@ import { defaultSortBy } from "../lib/bookmarkSort";
 import { useAccountContext } from "../hooks/useAccount";
 import { useBookmarkList } from "../hooks/useBookmarkList";
 import { useSearchContext } from "../hooks/useSearch";
-import { useTagListContext } from "../hooks/useTagList";
 import { useTranslation } from "react-i18next";
 
 const HomePage = (): ReactNode => {
     const search = useSearchContext();
     const { account, failed } = useAccountContext();
-    const tags = useTagListContext();
     const sortBy = account?.sortByActive ?? (failed ? defaultSortBy : null);
     const list = useBookmarkList({
         onSettled: search.finishLoading,
@@ -32,10 +30,8 @@ const HomePage = (): ReactNode => {
                 <div className="flex items-center gap-4">
                     <h1 className="hidden text-xl font-semibold md:block">{translate("page.home")}</h1>
                     <AddBookmarkDialog
-                        onAdd={(bookmark) => {
+                        onAdd={() => {
                             search.clearSearch();
-                            tags.reload();
-                            list.addBookmark(bookmark);
                         }}
                     />
                 </div>

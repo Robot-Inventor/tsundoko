@@ -9,7 +9,7 @@ interface UseSearchResult {
     clearSearch: () => void;
     closeSearch: () => void;
     desktopSearchInput: React.RefObject<HTMLInputElement | null>;
-    finishLoading: () => void;
+    finishLoading: (query: string) => void;
     isListLoading: boolean;
     isSearching: boolean;
     mobileSearchInput: React.RefObject<HTMLInputElement | null>;
@@ -72,7 +72,7 @@ const useResetOnRouteChange = (pathname: string, reset: () => void): void => {
 };
 
 interface SearchState {
-    finishLoading: () => void;
+    finishLoading: (query: string) => void;
     isListLoading: boolean;
     isSearching: boolean;
     searchText: string;
@@ -83,7 +83,6 @@ interface SearchState {
 // Back/Forward and direct links change the query outside the search bar, so the input follows the
 // URL while an unfinished fetch keeps the progress indicator on until the results settle.
 const useSearchState = (query: string): SearchState => {
-    const queryRef = useRef(query);
     const [draft, setDraft] = useState({ query, text: query });
     const [progressQuery, setProgressQuery] = useState(query);
     const [isListLoading, setIsListLoading] = useState(false);
@@ -93,10 +92,6 @@ const useSearchState = (query: string): SearchState => {
         setDraft({ query, text: query });
     }
 
-    useEffect(() => {
-        queryRef.current = query;
-    }, [query]);
-
     const setSearchText = useCallback(
         (value: string): void => {
             setDraft({ query, text: value });
@@ -104,8 +99,10 @@ const useSearchState = (query: string): SearchState => {
         [query]
     );
 
-    const finishLoading = useCallback((): void => {
-        setProgressQuery(queryRef.current);
+    // The query is passed explicitly because a cached list can settle before this layout sees the
+    // new URL; reading a ref here would leave the progress bar on the previous keyword.
+    const finishLoading = useCallback((settledQuery: string): void => {
+        setProgressQuery(settledQuery);
         setIsListLoading(false);
     }, []);
 
@@ -142,8 +139,8 @@ const useSearch = (searchEnabled: boolean, pathname: string): UseSearchResult =>
 
     const resetSearch = useCallback((): void => {
         setSearchOpen(false);
-        finishLoading();
-    }, [finishLoading]);
+        finishLoading(query);
+    }, [finishLoading, query]);
 
     useResetOnRouteChange(pathname, resetSearch);
 

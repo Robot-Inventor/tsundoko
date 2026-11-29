@@ -1,34 +1,10 @@
 import { Link, useLoaderData, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { apiErrorMessage, authErrorMessage } from "../lib/errorMessage";
-import { authClient, clearAuthState } from "../lib/authClient";
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
 import { hasPendingShare } from "../lib/pendingShare";
-import { signupContextMarker } from "../lib/signupContext";
-import { useLocale } from "../hooks/useLocale";
+import { useSignup } from "../hooks/useSignup";
 import { useTranslation } from "react-i18next";
-
-type SignupContextResult = { kind: "error"; message: string } | { kind: "ready" };
-
-const requestSignupContext = async (email: string, locale: "ja" | "en", name: string): Promise<SignupContextResult> => {
-    const response = await fetch("/api/auth/signup-context", {
-        body: JSON.stringify({ email, locale, name }),
-        headers: {
-            "content-type": "application/json"
-        },
-        method: "POST"
-    });
-
-    return response.ok
-        ? {
-              kind: "ready"
-          }
-        : {
-              kind: "error",
-              message: apiErrorMessage(await response.json().catch(() => null), "signup.startFailed")
-          };
-};
 
 interface SignupFormProps {
     busy: boolean;
@@ -95,39 +71,20 @@ const SignupPage = (): ReactNode => {
     const [email, setEmail] = useState("");
     const [name, setName] = useState("");
     const [error, setError] = useState<string | null>(null);
-    const [busy, setBusy] = useState(false);
-    const { locale } = useLocale();
+    const signupMutation = useSignup();
     const { t: translate } = useTranslation();
 
     const signup = async (): Promise<void> => {
-        setBusy(true);
         setError(null);
 
         try {
-            const context = await requestSignupContext(email, locale, name);
-
-            if (context.kind === "error") {
-                setError(context.message);
-            } else {
-                const result = await authClient.passkey.addPasskey({
-                    context: signupContextMarker,
-                    createSession: true
-                });
-
-                if (result.error) {
-                    setError(authErrorMessage(result.error, "auth.signupFailed"));
-                } else {
-                    clearAuthState();
-                    await router.navigate({
-                        to: hasPendingShare() ? "/share" : "/"
-                    });
-                }
-            }
-        } catch {
-            setError(translate("auth.signupFailed"));
+            await signupMutation.mutateAsync({ email, name });
+            await router.navigate({
+                to: hasPendingShare() ? "/share" : "/"
+            });
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : translate("auth.signupFailed"));
         }
-
-        setBusy(false);
     };
 
     const handleSubmit = (event: { preventDefault: () => void }): void => {
@@ -144,7 +101,7 @@ const SignupPage = (): ReactNode => {
                 <p className="text-muted-foreground">{translate("auth.signupDescription")}</p>
             </div>
             <SignupForm
-                busy={busy}
+                busy={signupMutation.isPending}
                 email={email}
                 name={name}
                 needsSetup={needsSetup}

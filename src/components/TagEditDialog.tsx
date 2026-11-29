@@ -1,15 +1,15 @@
 // oxlint-disable import/max-dependencies -- The editor composes the form, confirmations, and mutation requests.
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
-import { type TagMutationFailure, requestTagDelete, requestTagUpdate } from "../lib/tagMutation";
 import { type TagSummary, normalizeTagNames, tagNameKey } from "../lib/tags";
 import { Button } from "./ui/button";
 import { TagColorField } from "./TagColorField";
 import { TagConfirmDialog } from "./TagConfirmDialog";
+import type { TagMutationFailure } from "../lib/tagMutation";
 import { TagNameField } from "./TagNameField";
 import { Trash2Icon } from "lucide-react";
-import { notifyBookmarkChanged } from "../lib/bookmarkChange";
 import { useTagListContext } from "../hooks/useTagList";
+import { useTagMutations } from "../hooks/useTagMutations";
 import { useTranslation } from "react-i18next";
 
 const errorId = "tag-edit-error";
@@ -123,6 +123,7 @@ const TagEditDialog = ({ onClose, onDeleted, onSaved, tag }: TagEditDialogProps)
     const [mergeName, setMergeName] = useState<string | null>(null);
     const nameInput = useRef<HTMLInputElement>(null);
     const tagList = useTagListContext();
+    const tagMutations = useTagMutations();
     const { t: translate } = useTranslation();
     const busy = saving || deleting;
 
@@ -133,19 +134,23 @@ const TagEditDialog = ({ onClose, onDeleted, onSaved, tag }: TagEditDialogProps)
 
         setSaving(true);
         setError("");
-        const result = await requestTagUpdate({ color, id: tag.id, name: nextName });
-        setSaving(false);
 
-        if ("failure" in result) {
-            setError(translate(failureKeys[result.failure]));
+        try {
+            const result = await tagMutations.update.mutateAsync({ color, id: tag.id, name: nextName });
 
-            return;
+            if ("failure" in result) {
+                setError(translate(failureKeys[result.failure]));
+                setSaving(false);
+
+                return;
+            }
+
+            onSaved({ from: tag.name, to: savedName });
+            onClose();
+            setSaving(false);
+        } catch {
+            setSaving(false);
         }
-
-        tagList.reload();
-        notifyBookmarkChanged();
-        onSaved({ from: tag.name, to: savedName });
-        onClose();
     };
 
     const submit = (): void => {
@@ -182,19 +187,23 @@ const TagEditDialog = ({ onClose, onDeleted, onSaved, tag }: TagEditDialogProps)
 
         setDeleting(true);
         setError("");
-        const result = await requestTagDelete(tag.id);
-        setDeleting(false);
 
-        if ("failure" in result) {
-            setError(translate(failureKeys[result.failure]));
+        try {
+            const result = await tagMutations.remove.mutateAsync(tag.id);
 
-            return;
+            if ("failure" in result) {
+                setError(translate(failureKeys[result.failure]));
+                setDeleting(false);
+
+                return;
+            }
+
+            onDeleted(tag.name);
+            onClose();
+            setDeleting(false);
+        } catch {
+            setDeleting(false);
         }
-
-        tagList.reload();
-        notifyBookmarkChanged();
-        onDeleted(tag.name);
-        onClose();
     };
 
     return (

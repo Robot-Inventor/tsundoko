@@ -1,5 +1,7 @@
 import { createAuthClient } from "better-auth/react";
 import { passkeyClient } from "@better-auth/passkey/client";
+import { queryClient } from "./queryClient";
+import { queryKeys } from "./queryKeys";
 import { type } from "arktype";
 
 const authClient = createAuthClient({
@@ -17,8 +19,6 @@ interface AuthState extends AuthStatus {
     signedIn: boolean;
 }
 
-let cached: AuthState | null = null;
-
 const loadAuthState = async (): Promise<AuthState> => {
     const response = await fetch("/api/auth/status");
 
@@ -34,19 +34,25 @@ const loadAuthState = async (): Promise<AuthState> => {
 
     const session = await authClient.getSession();
 
-    cached = {
+    return {
         needsSetup: status.needsSetup,
         signedIn: Boolean(session.data?.session),
         signupEnabled: status.signupEnabled
     };
-
-    return cached;
 };
 
-const getAuthState = async (): Promise<AuthState> => cached ?? (await loadAuthState());
+// Route guards fetch outside React, so they use the Query cache as their single source of truth.
+// queryClient.query also deduplicates concurrent guard calls into one status request.
+const getAuthState = (): Promise<AuthState> =>
+    queryClient.query({
+        queryFn: loadAuthState,
+        queryKey: queryKeys.auth
+    });
 
+// A different account must never see the previous one's cached lists, so a session change drops
+// every cached response, not just the status entry.
 const clearAuthState = (): void => {
-    cached = null;
+    queryClient.clear();
 };
 
 export { authClient, clearAuthState, getAuthState };

@@ -1,17 +1,17 @@
 // oxlint-disable import/max-dependencies -- The dialog wires form state, tags, and the edit request.
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
-import { type UpdateBookmarkFailure, requestBookmarkUpdate } from "../lib/updateBookmark";
 import type { Bookmark } from "../lib/bookmark";
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
 import { TagInput } from "./TagInput";
+import type { UpdateBookmarkFailure } from "../lib/updateBookmark";
 import { i18n } from "../lib/i18n";
-import { notifyBookmarkChanged } from "../lib/bookmarkChange";
-import { refreshPendingBookmark } from "../lib/bookmarkActions";
+import { useBookmarkActions } from "../hooks/useBookmarkActions";
 import { useLoginRedirect } from "../hooks/useLoginRedirect";
 import { useTagListContext } from "../hooks/useTagList";
 import { useTranslation } from "react-i18next";
+import { useUpdateBookmark } from "../hooks/useBookmarkMutations";
 
 const failureKeys = {
     invalid: "errors.bookmark.invalidTitle",
@@ -62,6 +62,7 @@ const EditBookmarkForm = ({
     // Only a blank title makes the field itself invalid; other failures are general messages.
     const [titleInvalid, setTitleInvalid] = useState(false);
     const redirectToLogin = useLoginRedirect();
+    const updateBookmark = useUpdateBookmark();
     const { t: translate } = useTranslation();
 
     const save = async (): Promise<void> => {
@@ -82,14 +83,13 @@ const EditBookmarkForm = ({
         setTitleInvalid(false);
         setError("");
         onSavingChange(true);
-        const result = await requestBookmarkUpdate({
+        const result = await updateBookmark.mutateAsync({
             id: bookmark.id,
             tags: tagNames,
             title: nextTitle
         });
 
         onSavingChange(false);
-
         if ("failure" in result) {
             reportFailure(result.failure, redirectToLogin, setError);
 
@@ -157,6 +157,7 @@ interface EditBookmarkDialogProps {
 const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialogProps): ReactNode => {
     const [saving, setSaving] = useState(false);
     const titleInput = useRef<HTMLInputElement>(null);
+    const { refreshPendingBookmark } = useBookmarkActions();
     const tagList = useTagListContext();
     const { t: translate } = useTranslation();
 
@@ -184,8 +185,6 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
                     onSaved={(updated) => {
                         onOpenChange(false);
                         refreshPendingBookmark(updated);
-                        tagList.reload();
-                        notifyBookmarkChanged();
                     }}
                     onSavingChange={setSaving}
                     saving={saving}

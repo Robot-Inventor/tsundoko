@@ -7,6 +7,7 @@ import { SearchContext, desktopLayout, useSearch } from "../hooks/useSearch";
 import { type TagChange, TagEditDialog } from "./TagEditDialog";
 import { TagListContext, useTagList } from "../hooks/useTagList";
 import { type TagSummary, tagNameKey } from "../lib/tags";
+import { BookmarkActionsProvider } from "./BookmarkActionsProvider";
 import { HeaderSearch } from "./HeaderSearch";
 import { MainNavigation } from "./MainNavigation";
 import { MobileMenu } from "./MobileMenu";
@@ -56,7 +57,7 @@ const AppLayout = (): ReactNode => {
     // search progress indicator.
     const isBookmarkListPage = pathname === "/" || pathname === "/archive" || pathname.startsWith("/tags/");
     const search = useSearch(isBookmarkListPage, pathname);
-    const tagList = useTagList(pathname);
+    const tagList = useTagList();
     const [menuOpen, setMenuOpen] = useState(false);
     const [editingTag, setEditingTag] = useState<TagSummary | null>(null);
     const [actionsTag, setActionsTag] = useState<TagSummary | null>(null);
@@ -178,7 +179,9 @@ const AppLayout = (): ReactNode => {
                         )}
                     >
                         <SearchContext value={search}>
-                            <Outlet />
+                            <BookmarkActionsProvider>
+                                <Outlet />
+                            </BookmarkActionsProvider>
                         </SearchContext>
                     </main>
                 </div>
