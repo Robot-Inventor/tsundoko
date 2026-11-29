@@ -55,7 +55,7 @@
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
     "encoding-sniffer": "^1.0.2",
-    "hono": "^4.13.22",
+    "hono": "^4.13.23",
     "i18next": "^27.2.9",
     "linkedom": "^0.18.15",
     "lucide-react": "^1.81.0",
