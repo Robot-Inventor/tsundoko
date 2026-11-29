@@ -10,12 +10,13 @@ import {
 } from "lucide-react";
 import { notifyError, notifySuccess } from "../lib/appToast";
 import type { Bookmark } from "../lib/bookmark";
+import type { BookmarkActionKind } from "../lib/bookmarkActions";
 import { i18n } from "../lib/i18n";
-import { requestBookmarkAction } from "../lib/bookmarkActions";
 
 interface BookmarkCardActionsInput {
     archived: boolean;
     bookmark: Bookmark;
+    onAction: (kind: BookmarkActionKind, bookmark: Bookmark) => void;
     onEdit: () => void;
     readerMode: boolean;
 }
@@ -61,6 +62,7 @@ const shareBookmark = async (bookmark: Bookmark): Promise<void> => {
 const getBookmarkCardActions = ({
     archived,
     bookmark,
+    onAction,
     onEdit,
     readerMode
 }: BookmarkCardActionsInput): BookmarkCardAction[] => {
@@ -109,14 +111,14 @@ const getBookmarkCardActions = ({
             icon: archived ? ArchiveRestoreIcon : ArchiveIcon,
             label: archived ? i18n.t("bookmark.actionUnarchive") : i18n.t("bookmark.actionArchive"),
             onSelect: (): void => {
-                requestBookmarkAction(archived ? "unarchive" : "archive", bookmark);
+                onAction(archived ? "unarchive" : "archive", bookmark);
             }
         },
         {
             icon: Trash2Icon,
             label: i18n.t("bookmark.actionDelete"),
             onSelect: (): void => {
-                requestBookmarkAction("delete", bookmark);
+                onAction("delete", bookmark);
             },
             variant: "destructive"
         }

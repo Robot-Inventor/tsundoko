@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PasskeySummary } from "../lib/passkey";
 import { errorMessage } from "../lib/errorMessage";
 import { meClient } from "../lib/meClient";
+import { queryKeys } from "../lib/queryKeys";
 import { type } from "arktype";
+import { useCallback } from "react";
 
 const passkeyList = type({
     createdAt: "string | null",
@@ -17,51 +19,38 @@ interface UsePasskeysResult {
     refresh: () => void;
 }
 
+// Widen the typed RPC response: an expired session still returns a Response at runtime, and its
+// error body must not be cached as a list of passkeys.
+const fetchPasskeys = async (): Promise<PasskeySummary[]> => {
+    const response: Response = await meClient.api.passkeys.$get();
+
+    if (!response.ok) {
+        throw new Error("Could not load passkeys.");
+    }
+
+    const parsed = passkeyList((await response.json()) as unknown);
+
+    if (parsed instanceof type.errors) {
+        throw new Error("Could not load passkeys.");
+    }
+
+    return parsed;
+};
+
 const usePasskeys = (): UsePasskeysResult => {
-    const [passkeys, setPasskeys] = useState<PasskeySummary[] | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    const [reload, setReload] = useState(false);
+    const queryClient = useQueryClient();
+    const { data: passkeys, isError } = useQuery({
+        queryFn: fetchPasskeys,
+        queryKey: queryKeys.passkeys
+    });
 
-    useEffect(() => {
-        const request = {
-            cancelled: false
-        };
-
-        void (async (): Promise<void> => {
-            try {
-                const response = await meClient.api.passkeys.$get();
-                const parsed = passkeyList(await response.json());
-
-                if (request.cancelled) {
-                    return;
-                }
-
-                if (parsed instanceof type.errors) {
-                    setError(errorMessage("passkey.loadFailed"));
-                } else {
-                    setPasskeys(parsed);
-                    setError(null);
-                }
-            } catch {
-                if (!request.cancelled) {
-                    setError(errorMessage("passkey.loadFailed"));
-                }
-            }
-        })();
-
-        return (): void => {
-            request.cancelled = true;
-        };
-    }, [reload]);
-
-    // Adding or deleting changes the list; flipping the flag re-runs the only fetch path.
     const refresh = useCallback((): void => {
-        setReload((value) => !value);
-    }, []);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.passkeys });
+    }, [queryClient]);
 
     return {
-        error,
-        passkeys,
+        error: isError ? errorMessage("passkey.loadFailed") : null,
+        passkeys: passkeys ?? null,
         refresh
     };
 };

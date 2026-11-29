@@ -1,42 +1,43 @@
-import { type ReactNode, useState } from "react";
+import type { Account } from "../lib/meClient";
 import { Checkbox } from "./ui/checkbox";
+import type { ReactNode } from "react";
 import { errorMessage } from "../lib/errorMessage";
-import { meClient } from "../lib/meClient";
 import { notifyError } from "../lib/appToast";
+import { queryKeys } from "../lib/queryKeys";
 import { useAccountContext } from "../hooks/useAccount";
+import { usePatchAccount } from "../hooks/useAccountMutations";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 const ReaderModeSettings = (): ReactNode => {
-    const { account, refresh } = useAccountContext();
+    const { account } = useAccountContext();
+    const queryClient = useQueryClient();
+    const patchAccount = usePatchAccount();
     const { t: translate } = useTranslation();
-    // The local value keeps the checkbox responsive while the account reload is in flight.
-    const [pending, setPending] = useState<boolean | null>(null);
-    const checked = pending ?? account?.readerMode ?? false;
+    const checked = account?.readerMode ?? false;
 
     const change = (next: boolean): void => {
-        if (!account || next === checked) {
+        const cannotChange = !account || next === checked || patchAccount.isPending;
+
+        if (cannotChange) {
             return;
         }
 
-        setPending(next);
-        meClient.api.me
-            .$patch({
-                json: {
-                    readerMode: next
-                }
-            })
-            .then((response) => {
-                if (response.ok) {
-                    refresh();
-                } else {
-                    setPending(null);
-                    notifyError(errorMessage("auth.readerModeSaveFailed"));
-                }
-            })
-            .catch(() => {
-                setPending(null);
-                notifyError(errorMessage("auth.readerModeSaveFailed"));
-            });
+        const previous = queryClient.getQueryData<Account>(queryKeys.account);
+
+        queryClient.setQueryData<Account>(queryKeys.account, (current) =>
+            current
+                ? {
+                      ...current,
+                      readerMode: next
+                  }
+                : current
+        );
+
+        void patchAccount.mutateAsync({ readerMode: next }).catch(() => {
+            queryClient.setQueryData(queryKeys.account, previous);
+            notifyError(errorMessage("auth.readerModeSaveFailed"));
+        });
     };
 
     return (

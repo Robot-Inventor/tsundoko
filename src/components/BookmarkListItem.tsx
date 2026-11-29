@@ -1,12 +1,13 @@
-import { type BookmarkActionKind, requestBookmarkAction } from "../lib/bookmarkActions";
 import { type ReactNode, useRef, useState } from "react";
 import { exitAnimationMs, restingOffsetPx, touchPointerType } from "../lib/swipe";
 import type { Bookmark } from "../lib/bookmark";
+import type { BookmarkActionKind } from "../lib/bookmarkActions";
 import { BookmarkCard } from "./BookmarkCard";
 import { BookmarkItemDrawer } from "./BookmarkItemDrawer";
 import { EditBookmarkDialog } from "./EditBookmarkDialog";
 import { SwipeReveal } from "./SwipeReveal";
 import { useAccountContext } from "../hooks/useAccount";
+import { useBookmarkActions } from "../hooks/useBookmarkActions";
 
 // A swipe reveals the colored background in proportion to the finger travel; crossing
 // 30% of the row width reveals the icon, releasing past it commits the action.
@@ -33,11 +34,10 @@ const resolvePendingAction = (offsetPx: number, archived: boolean): BookmarkActi
 const commitAfterSlideOut = (
     action: BookmarkActionKind,
     bookmark: Bookmark,
-    resetToResting: (action: BookmarkActionKind | null) => void
+    onCommitted: (kind: BookmarkActionKind, bookmark: Bookmark) => void
 ): void => {
     window.setTimeout(() => {
-        requestBookmarkAction(action, bookmark);
-        resetToResting(action);
+        onCommitted(action, bookmark);
     }, exitAnimationMs);
 };
 
@@ -69,6 +69,7 @@ const createClickCaptureGuard =
 
 // oxlint-disable-next-line max-lines-per-function -- Swipe and long press share one gesture state machine on the same pointer stream.
 const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: () => void): SwipeGesture => {
+    const { requestAction } = useBookmarkActions();
     const [offsetPx, setOffsetPx] = useState(restingOffsetPx);
     const [dragging, setDragging] = useState(false);
     const [iconVisible, setIconVisible] = useState(false);
@@ -189,7 +190,10 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
         const action = resolvePendingAction(offsetPx, archived) ?? "delete";
         setExitAction(action);
         setOffsetPx(action === "delete" ? -width : width);
-        commitAfterSlideOut(action, bookmark, resetToResting);
+        commitAfterSlideOut(action, bookmark, (kind, item) => {
+            requestAction(kind, item);
+            resetToResting(kind);
+        });
     };
 
     const handlePointerCancel = (): void => {

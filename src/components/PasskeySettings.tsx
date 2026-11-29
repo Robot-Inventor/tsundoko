@@ -5,19 +5,19 @@ import { notifyError, notifySuccess } from "../lib/appToast";
 import { useAccountContext, useRelogin } from "../hooks/useAccount";
 import { Button } from "./ui/button";
 import { PasskeyCard } from "./PasskeyCard";
-import { authClient } from "../lib/authClient";
 import { authErrorMessage } from "../lib/errorMessage";
+import { useAddPasskey } from "../hooks/usePasskeyMutations";
 import { usePasskeyEditingAllowed } from "../hooks/usePasskeyEditing";
 import { usePasskeys } from "../hooks/usePasskeys";
 import { useTranslation } from "react-i18next";
 
 const PasskeySettings = (): ReactNode => {
     const { account } = useAccountContext();
-    const { error, passkeys, refresh } = usePasskeys();
+    const { error, passkeys } = usePasskeys();
+    const addPasskeyMutation = useAddPasskey();
     const withinWindow = usePasskeyEditingAllowed(account?.passkeyEditableUntil ?? "");
     // Re-login remounts the settings page, so this flag only has to last until then.
     const [sessionStale, setSessionStale] = useState(false);
-    const [busy, setBusy] = useState(false);
     const relogin = useRelogin();
     const { t: translate } = useTranslation();
 
@@ -32,22 +32,17 @@ const PasskeySettings = (): ReactNode => {
     };
 
     const addPasskey = async (): Promise<void> => {
-        setBusy(true);
-
         try {
-            const result = await authClient.passkey.addPasskey();
+            const result = await addPasskeyMutation.mutateAsync();
 
             if (result.error) {
                 handleError(toPasskeyError(result.error));
             } else {
-                refresh();
                 notifySuccess(translate("passkey.added"));
             }
         } catch {
             notifyError(translate("errors.passkey.saveFailed"));
         }
-
-        setBusy(false);
     };
 
     return (
@@ -84,7 +79,6 @@ const PasskeySettings = (): ReactNode => {
                         <PasskeyCard
                             canDelete={passkeys.length >= minimumPasskeysForDeletion}
                             deleteAllowed={addAllowed}
-                            onChanged={refresh}
                             onError={handleError}
                             passkey={passkey}
                         />
@@ -92,7 +86,7 @@ const PasskeySettings = (): ReactNode => {
                 ))}
             </ul>
             <Button
-                disabled={busy || !addAllowed}
+                disabled={addPasskeyMutation.isPending || !addAllowed}
                 onClick={() => {
                     void addPasskey();
                 }}

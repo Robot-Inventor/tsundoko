@@ -45,4 +45,4 @@ const requestBookmark = async (url: URL, tags: string[] = []): Promise<AddBookma
     }
 };
 
-export { type AddBookmarkFailure, requestBookmark };
+export { type AddBookmarkFailure, type AddBookmarkResult, requestBookmark };

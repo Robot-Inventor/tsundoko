@@ -17,6 +17,7 @@ import { formatSiteName } from "../lib/localizedNames";
 import { getBookmarkCardActions } from "./bookmarkCardActions";
 import { readableTagColor } from "../lib/tagColor";
 import { tagNameKey } from "../lib/tags";
+import { useBookmarkActions } from "../hooks/useBookmarkActions";
 import { useLocale } from "../hooks/useLocale";
 import { useTagListContext } from "../hooks/useTagList";
 import { useTranslation } from "react-i18next";
@@ -36,6 +37,7 @@ interface BookmarkCardMenuProps {
 }
 
 const BookmarkCardMenu = ({ archived, bookmark, onEdit, readerMode }: BookmarkCardMenuProps): ReactNode => {
+    const { requestAction } = useBookmarkActions();
     const { t: translate } = useTranslation();
 
     return (
@@ -55,6 +57,7 @@ const BookmarkCardMenu = ({ archived, bookmark, onEdit, readerMode }: BookmarkCa
                 {getBookmarkCardActions({
                     archived,
                     bookmark,
+                    onAction: requestAction,
                     onEdit,
                     readerMode
                 }).map(({ icon: Icon, label, onSelect, variant }) => (

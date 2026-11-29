@@ -1,10 +1,11 @@
-import { type CreatedApiToken, type TokenPermissions, createToken } from "../lib/tokenClient";
+import type { CreatedApiToken, TokenPermissions } from "../lib/tokenClient";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import { Input } from "./ui/Input";
+import { useCreateToken } from "../hooks/useTokenMutations";
 import { useTranslation } from "react-i18next";
 
 const expiryOptions = ["1", "7", "30", "90", "custom", "never"] as const;
@@ -161,8 +162,9 @@ const CreateTokenDialog = ({ onClose, onCreated, open }: CreateTokenDialogProps)
     const [remove, setRemove] = useState(false);
     const [expiry, setExpiry] = useState<ExpiryOption>(defaultExpiry);
     const [customDays, setCustomDays] = useState(defaultCustomDays);
-    const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const createTokenMutation = useCreateToken();
+
     const { t: translate } = useTranslation();
 
     const readRequired = write || remove;
@@ -203,18 +205,15 @@ const CreateTokenDialog = ({ onClose, onCreated, open }: CreateTokenDialogProps)
             ]
         };
 
-        setBusy(true);
         setError(null);
 
         try {
-            onCreated(await createToken({ expiresInDays: days, name: name.trim(), permissions }));
+            onCreated(await createTokenMutation.mutateAsync({ expiresInDays: days, name: name.trim(), permissions }));
             onClose();
             reset();
         } catch {
             setError(translate("errors.token.saveFailed"));
         }
-
-        setBusy(false);
     };
 
     const close = (): void => {
@@ -282,7 +281,10 @@ const CreateTokenDialog = ({ onClose, onCreated, open }: CreateTokenDialogProps)
                         <Button onClick={close} type="button" variant="outline">
                             {translate("common.cancel")}
                         </Button>
-                        <Button disabled={busy || name.trim() === "" || daysInvalid} type="submit">
+                        <Button
+                            disabled={createTokenMutation.isPending || name.trim() === "" || daysInvalid}
+                            type="submit"
+                        >
                             {translate("settings.tokenCreate")}
                         </Button>
                     </DialogFooter>

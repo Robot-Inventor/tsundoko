@@ -1,8 +1,11 @@
 import { type Account, meClient } from "../lib/meClient";
 import { authClient, clearAuthState } from "../lib/authClient";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "../lib/errorMessage";
+import { longCacheTimeMs } from "../lib/queryClient";
 import { notifyError } from "../lib/appToast";
+import { queryKeys } from "../lib/queryKeys";
 import { useRouter } from "@tanstack/react-router";
 
 interface AccountContextValue {
@@ -15,60 +18,33 @@ interface AccountContextValue {
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 
-// The /api/me payload is an account on success; failures (including a non-JSON error body)
-// collapse to null, and the caller turns null into the failed state.
-const loadAccount = async (): Promise<Account | null> => {
-    try {
-        const response = await meClient.api.me.$get();
+// A failed request is an error state rather than a missing account, so callers can tell the two apart.
+const loadAccount = async (): Promise<Account> => {
+    const response = await meClient.api.me.$get();
 
-        if (response.ok) {
-            return await response.json();
-        }
-
-        return null;
-    } catch {
-        return null;
+    if (!response.ok) {
+        throw new Error("Could not load the account.");
     }
+
+    return response.json();
 };
 
 const useAccountState = (): AccountContextValue => {
-    const [account, setAccount] = useState<Account | null>(null);
-    const [failed, setFailed] = useState(false);
-    const [reload, setReload] = useState(false);
-
-    useEffect(() => {
-        const request = {
-            cancelled: false
-        };
-
-        void (async (): Promise<void> => {
-            const nextAccount = await loadAccount();
-
-            if (request.cancelled) {
-                return;
-            }
-
-            if (nextAccount) {
-                setAccount(nextAccount);
-                setFailed(false);
-            } else {
-                setFailed(true);
-            }
-        })();
-
-        return (): void => {
-            request.cancelled = true;
-        };
-    }, [reload]);
+    const queryClient = useQueryClient();
+    const { data: account, isError } = useQuery({
+        gcTime: longCacheTimeMs,
+        queryFn: loadAccount,
+        queryKey: queryKeys.account
+    });
 
     // Settings saves through this so the sidebar picks up a new name or avatar without a reload.
     const refresh = useCallback((): void => {
-        setReload((value) => !value);
-    }, []);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.account });
+    }, [queryClient]);
 
     return {
-        account,
-        failed,
+        account: account ?? null,
+        failed: isError,
         refresh
     };
 };

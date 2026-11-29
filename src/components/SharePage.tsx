@@ -3,22 +3,16 @@
 // oxlint-disable no-magic-numbers
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ShareOutcome, useShareBookmarks } from "../hooks/useBookmarkMutations";
 import { notifyError, notifyInfo, notifySuccess } from "../lib/appToast";
 import { useLoaderData, useNavigate } from "@tanstack/react-router";
 import { Button } from "./ui/button";
 import { LoaderCircleIcon } from "lucide-react";
 import type { TFunction } from "i18next";
 import { TagInput } from "./TagInput";
-import { requestBookmark } from "../lib/addBookmark";
 import { useLoginRedirect } from "../hooks/useLoginRedirect";
 import { useTagListContext } from "../hooks/useTagList";
 import { useTranslation } from "react-i18next";
-
-interface ShareOutcome {
-    added: number;
-    duplicate: number;
-    failed: number;
-}
 
 const summarize = (outcome: ShareOutcome, translate: TFunction, separator: string): string =>
     [
@@ -106,53 +100,12 @@ const ShareConfirmation = ({
     );
 };
 
-interface AddShareUrlsInput {
-    onDone: (count: number) => void;
-    redirectToLogin: () => void;
-    tagNames: string[];
-    urls: string[];
-}
-
-// A 401 ends the run: the share route starts over after sign-in with the same URLs.
-const addShareUrls = async ({
-    onDone,
-    redirectToLogin,
-    tagNames,
-    urls
-}: AddShareUrlsInput): Promise<ShareOutcome | null> => {
-    const outcome: ShareOutcome = {
-        added: 0,
-        duplicate: 0,
-        failed: 0
-    };
-
-    for (const [index, href] of urls.entries()) {
-        // One request at a time keeps the progress count meaningful and the server load flat.
-        // oxlint-disable-next-line no-await-in-loop
-        const result = await requestBookmark(new URL(href), tagNames);
-
-        if ("bookmark" in result) {
-            outcome.added += 1;
-        } else if (result.failure === "auth") {
-            redirectToLogin();
-
-            return null;
-        } else if (result.failure === "duplicate") {
-            outcome.duplicate += 1;
-        } else {
-            outcome.failed += 1;
-        }
-
-        onDone(index + 1);
-    }
-
-    return outcome;
-};
-
 const SharePage = (): ReactNode => {
     const { requiresConfirmation, urls } = useLoaderData({ from: "/share" });
     const navigate = useNavigate();
     const redirectToLogin = useLoginRedirect();
+    const { mutateAsync: shareBookmarks } = useShareBookmarks();
+
     const [confirmed, setConfirmed] = useState(!requiresConfirmation);
     const [done, setDone] = useState(0);
     const [tagNames, setTagNames] = useState<string[]>([]);
@@ -192,7 +145,7 @@ const SharePage = (): ReactNode => {
         }
 
         void (async (): Promise<void> => {
-            const outcome = await addShareUrls({
+            const outcome = await shareBookmarks({
                 onDone: setDone,
                 redirectToLogin,
                 tagNames,
@@ -210,7 +163,7 @@ const SharePage = (): ReactNode => {
 
             reportOutcome(outcome, translate, separator);
         })();
-    }, [navigate, redirectToLogin, separator, tagNames, translate, urls, waitsForConfirmation]);
+    }, [navigate, redirectToLogin, separator, shareBookmarks, tagNames, translate, urls, waitsForConfirmation]);
 
     if (waitsForConfirmation) {
         return (

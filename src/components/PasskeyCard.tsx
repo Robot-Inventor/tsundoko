@@ -2,56 +2,43 @@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type PasskeyError, type PasskeySummary, toPasskeyError } from "../lib/passkey";
 import { type ReactNode, useState } from "react";
+import { useDeletePasskey, useRenamePasskey } from "../hooks/usePasskeyMutations";
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
 import { PencilIcon } from "lucide-react";
-import { authClient } from "../lib/authClient";
 import { authErrorMessage } from "../lib/errorMessage";
 import { formatDate } from "../lib/dateFormat";
 import { formatPasskeyName } from "../lib/localizedNames";
-import { meClient } from "../lib/meClient";
-import { type } from "arktype";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
-
-const deleteErrorBody = type({
-    error: {
-        code: "string"
-    }
-});
 
 interface RenameDialogProps {
     name: string;
     onClose: () => void;
-    onRenamed: () => void;
     open: boolean;
     passkeyId: string;
 }
 
-const RenameDialog = ({ name, onClose, onRenamed, open, passkeyId }: RenameDialogProps): ReactNode => {
+const RenameDialog = ({ name, onClose, open, passkeyId }: RenameDialogProps): ReactNode => {
     const [value, setValue] = useState(name);
-    const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const renamePasskey = useRenamePasskey();
     const { t: translate } = useTranslation();
 
     const save = async (): Promise<void> => {
-        setBusy(true);
         setError(null);
 
         try {
-            const result = await authClient.passkey.updatePasskey({ id: passkeyId, name: value.trim() });
+            const result = await renamePasskey.mutateAsync({ id: passkeyId, name: value.trim() });
 
             if (result.error) {
                 setError(authErrorMessage(toPasskeyError(result.error), "passkey.saveFailed"));
             } else {
                 onClose();
-                onRenamed();
             }
         } catch {
             setError(translate("errors.passkey.saveFailed"));
         }
-
-        setBusy(false);
     };
 
     const close = (): void => {
@@ -97,7 +84,7 @@ const RenameDialog = ({ name, onClose, onRenamed, open, passkeyId }: RenameDialo
                         <Button onClick={close} type="button" variant="outline">
                             {translate("common.cancel")}
                         </Button>
-                        <Button disabled={busy || value.trim() === ""} type="submit">
+                        <Button disabled={renamePasskey.isPending || value.trim() === ""} type="submit">
                             {translate("common.save")}
                         </Button>
                     </DialogFooter>
@@ -110,41 +97,22 @@ const RenameDialog = ({ name, onClose, onRenamed, open, passkeyId }: RenameDialo
 interface DeleteDialogProps {
     name: string;
     onClose: () => void;
-    onDeleted: () => void;
     onError: (error: PasskeyError) => void;
     open: boolean;
     passkeyId: string;
 }
 
-const DeleteDialog = ({ name, onClose, onDeleted, onError, open, passkeyId }: DeleteDialogProps): ReactNode => {
-    const [busy, setBusy] = useState(false);
+const DeleteDialog = ({ name, onClose, onError, open, passkeyId }: DeleteDialogProps): ReactNode => {
+    const deletePasskey = useDeletePasskey();
     const { t: translate } = useTranslation();
 
     const remove = async (): Promise<void> => {
-        setBusy(true);
+        const result = await deletePasskey.mutateAsync(passkeyId);
 
-        try {
-            const response = await meClient.api.passkeys[":id"].$delete({
-                param: {
-                    id: passkeyId
-                }
-            });
-
-            if (response.ok) {
-                onDeleted();
-            } else {
-                const failure = deleteErrorBody(await response.json().catch(() => null));
-
-                onError({
-                    code: failure instanceof type.errors ? "" : failure.error.code,
-                    message: ""
-                });
-            }
-        } catch {
-            onError({ code: "", message: "" });
+        if (!result.ok) {
+            onError({ code: result.code, message: "" });
         }
 
-        setBusy(false);
         onClose();
     };
 
@@ -167,7 +135,7 @@ const DeleteDialog = ({ name, onClose, onDeleted, onError, open, passkeyId }: De
                         {translate("common.cancel")}
                     </Button>
                     <Button
-                        disabled={busy}
+                        disabled={deletePasskey.isPending}
                         onClick={() => {
                             void remove();
                         }}
@@ -185,12 +153,11 @@ interface PasskeyCardProps {
     canDelete: boolean;
     // Deleting needs a fresh sign-in, so the button stays disabled while the banner explains why.
     deleteAllowed: boolean;
-    onChanged: () => void;
     onError: (error: PasskeyError) => void;
     passkey: PasskeySummary;
 }
 
-const PasskeyCard = ({ canDelete, deleteAllowed, onChanged, onError, passkey }: PasskeyCardProps): ReactNode => {
+const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCardProps): ReactNode => {
     const [renaming, setRenaming] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const { locale } = useLocale();
@@ -220,7 +187,7 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onChanged, onError, passkey }: 
                 </p>
                 <p className="text-xs text-muted-foreground">
                     {translate("common.lastUsedAt", {
-                        date: formatDate(locale, passkey.lastUsedAt, translate("common.neverUsed"))
+                        date: formatDate(locale, passkey.lastUsedAt, translate("common.unknownDate"))
                     })}
                 </p>
             </div>
@@ -242,7 +209,6 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onChanged, onError, passkey }: 
                 onClose={() => {
                     setRenaming(false);
                 }}
-                onRenamed={onChanged}
                 open={renaming}
                 passkeyId={passkey.id}
             />
@@ -251,7 +217,6 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onChanged, onError, passkey }: 
                 onClose={() => {
                     setDeleting(false);
                 }}
-                onDeleted={onChanged}
                 onError={onError}
                 open={deleting}
                 passkeyId={passkey.id}

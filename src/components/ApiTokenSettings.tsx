@@ -1,18 +1,18 @@
 // oxlint-disable import/max-dependencies -- Token settings combine API calls, dialogs, and locale-aware dates.
-import { type ApiToken, type CreatedApiToken, deleteToken, listTokens } from "../lib/tokenClient";
+import { type ApiToken, type CreatedApiToken, listTokens } from "../lib/tokenClient";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { notifyError, notifySuccess } from "../lib/appToast";
 import { Button } from "./ui/button";
 import { CreateTokenDialog } from "./CreateTokenDialog";
 import { errorMessage } from "../lib/errorMessage";
 import { formatDate } from "../lib/dateFormat";
+import { queryKeys } from "../lib/queryKeys";
 import { tokenPermissionLabelKeys } from "../lib/tokenPermissions";
+import { useDeleteToken } from "../hooks/useTokenMutations";
 import { useLocale } from "../hooks/useLocale";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-
-const refreshIncrement = 1;
-const initialRefreshKey = 0;
 
 interface CreatedTokenDialogProps {
     onClose: () => void;
@@ -69,12 +69,11 @@ const CreatedTokenDialog = ({ onClose, token }: CreatedTokenDialogProps): ReactN
 
 interface DeleteTokenDialogProps {
     onClose: () => void;
-    onDeleted: () => void;
     token: ApiToken | null;
 }
 
-const DeleteTokenDialog = ({ onClose, onDeleted, token }: DeleteTokenDialogProps): ReactNode => {
-    const [busy, setBusy] = useState(false);
+const DeleteTokenDialog = ({ onClose, token }: DeleteTokenDialogProps): ReactNode => {
+    const removeToken = useDeleteToken();
     const { t: translate } = useTranslation();
 
     const remove = async (): Promise<void> => {
@@ -82,18 +81,13 @@ const DeleteTokenDialog = ({ onClose, onDeleted, token }: DeleteTokenDialogProps
             return;
         }
 
-        setBusy(true);
-
         try {
-            await deleteToken(token.id);
+            await removeToken.mutateAsync(token.id);
             onClose();
-            onDeleted();
             notifySuccess(translate("settings.tokenDeleted"));
         } catch {
             notifyError(translate("errors.token.saveFailed"));
         }
-
-        setBusy(false);
     };
 
     return (
@@ -117,7 +111,7 @@ const DeleteTokenDialog = ({ onClose, onDeleted, token }: DeleteTokenDialogProps
                         {translate("common.cancel")}
                     </Button>
                     <Button
-                        disabled={busy}
+                        disabled={removeToken.isPending}
                         onClick={() => {
                             void remove();
                         }}
@@ -180,38 +174,15 @@ const TokenListItem = ({ onDelete, token }: TokenListItemProps): ReactNode => {
 };
 
 const ApiTokenSettings = (): ReactNode => {
-    const [tokens, setTokens] = useState<ApiToken[] | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const { data: tokens, isError } = useQuery({
+        queryFn: listTokens,
+        queryKey: queryKeys.tokens
+    });
+
     const [createOpen, setCreateOpen] = useState(false);
     const [created, setCreated] = useState<CreatedApiToken | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<ApiToken | null>(null);
-    const [refreshKey, setRefreshKey] = useState(initialRefreshKey);
     const { t: translate } = useTranslation();
-
-    useEffect(() => {
-        let cancelled = false;
-
-        listTokens()
-            .then((loaded) => {
-                if (!cancelled) {
-                    setTokens(loaded);
-                    setError(null);
-                }
-            })
-            .catch(() => {
-                if (!cancelled) {
-                    setError(errorMessage("token.loadFailed"));
-                }
-            });
-
-        return (): void => {
-            cancelled = true;
-        };
-    }, [refreshKey]);
-
-    const refresh = (): void => {
-        setRefreshKey((key) => key + refreshIncrement);
-    };
 
     return (
         <section className="space-y-4">
@@ -219,9 +190,9 @@ const ApiTokenSettings = (): ReactNode => {
                 <h2 className="text-lg font-semibold">{translate("settings.tokenTitle")}</h2>
                 <p className="text-sm text-muted-foreground">{translate("settings.tokenDescription")}</p>
             </div>
-            {error ? (
+            {isError ? (
                 <p className="text-sm text-destructive" role="alert">
-                    {error}
+                    {errorMessage("token.loadFailed")}
                 </p>
             ) : null}
             {tokens && !tokens.length ? (
@@ -246,7 +217,6 @@ const ApiTokenSettings = (): ReactNode => {
                 }}
                 onCreated={(token) => {
                     setCreated(token);
-                    refresh();
                 }}
                 open={createOpen}
             />
@@ -260,7 +230,6 @@ const ApiTokenSettings = (): ReactNode => {
                 onClose={() => {
                     setDeleteTarget(null);
                 }}
-                onDeleted={refresh}
                 token={deleteTarget}
             />
         </section>

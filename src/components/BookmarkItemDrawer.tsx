@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import type { Bookmark } from "../lib/bookmark";
 import { cn } from "../lib/utils";
 import { getBookmarkCardActions } from "./bookmarkCardActions";
+import { useBookmarkActions } from "../hooks/useBookmarkActions";
 
 interface BookmarkItemDrawerProps {
     archived: boolean;
@@ -21,6 +22,7 @@ const BookmarkItemDrawer = ({
     open,
     readerMode
 }: BookmarkItemDrawerProps): ReactNode => {
+    const { requestAction } = useBookmarkActions();
     // A deferred action belongs to the close that follows its click; a fresh open discards one
     // whose close never completed.
     const deferredAction = useRef<(() => void) | null>(null);
@@ -49,6 +51,7 @@ const BookmarkItemDrawer = ({
                     {getBookmarkCardActions({
                         archived,
                         bookmark,
+                        onAction: requestAction,
                         onEdit,
                         readerMode
                     }).map(({ deferUntilClosed, icon: Icon, label, onSelect, variant }) => (

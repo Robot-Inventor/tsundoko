@@ -21,6 +21,8 @@ import { getAuthState } from "./lib/authClient";
 import { isLoginRedirect } from "./lib/loginRedirect";
 import { loadReaderContent } from "./lib/readerContent";
 import { parseSearchQuery } from "./lib/searchQuery";
+import { queryClient } from "./lib/queryClient";
+import { queryKeys } from "./lib/queryKeys";
 import { setUnauthorizedHandler } from "./lib/authFetch";
 
 const rootRoute = createRootRoute({
@@ -178,7 +180,14 @@ const readerRoute = createRoute({
     beforeLoad: requireSignedIn,
     component: ReaderPage,
     getParentRoute: () => rootRoute,
-    loader: ({ params }) => loadReaderContent(params.bookmarkId),
+    // Prime the Query cache so the reader page and the mobile header share one request, and
+    // opening the same article again can use the cached content.
+    loader: ({ params }) =>
+        queryClient.query({
+            queryFn: () => loadReaderContent(params.bookmarkId),
+            queryKey: queryKeys.bookmarkContent(params.bookmarkId),
+            staleTime: "static"
+        }),
     path: "/reader/$bookmarkId"
 });
 

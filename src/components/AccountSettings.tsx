@@ -1,15 +1,14 @@
 // oxlint-disable import/max-dependencies -- Account settings cover avatar, name, and language.
-import { type Account, meClient } from "../lib/meClient";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { type ReactNode, useRef, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { apiErrorMessage, errorMessage } from "../lib/errorMessage";
 import { notifyError, notifySuccess } from "../lib/appToast";
+import { usePatchAccount, useUpdateAccountName, useUpdateAvatar } from "../hooks/useAccountMutations";
+import type { Account } from "../lib/meClient";
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
 import { ReaderModeSettings } from "./ReaderModeSettings";
-import { authClient } from "../lib/authClient";
-import { authFetch } from "../lib/authFetch";
+import { errorMessage } from "../lib/errorMessage";
 import { isLocale } from "../lib/locale";
 import { useAccountContext } from "../hooks/useAccount";
 import { useLocale } from "../hooks/useLocale";
@@ -17,50 +16,29 @@ import { useTranslation } from "react-i18next";
 
 const avatarAccept = "image/png,image/jpeg,image/webp";
 
-const sendAvatar = async (request: RequestInit): Promise<string | null> => {
-    const response = await authFetch("/api/me/avatar", request);
-
-    if (!response.ok) {
-        return apiErrorMessage(await response.json().catch(() => null), "avatar.changeFailed");
-    }
-
-    return null;
-};
-
 interface AvatarFormProps {
     account: Account;
-    onSaved: () => void;
 }
 
 interface AccountFormProps {
     account: Account;
-    onSaved: () => void;
 }
 
-const AvatarForm = ({ account, onSaved }: AvatarFormProps): ReactNode => {
+const AvatarForm = ({ account }: AvatarFormProps): ReactNode => {
     const fileInput = useRef<HTMLInputElement>(null);
-    const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const updateAvatar = useUpdateAvatar();
     const { t: translate } = useTranslation();
 
     const run = async (request: RequestInit): Promise<void> => {
-        setBusy(true);
         setError(null);
 
         try {
-            const failure = await sendAvatar(request);
-
-            if (failure) {
-                setError(failure);
-            } else {
-                onSaved();
-                notifySuccess(translate("settings.avatarChanged"));
-            }
-        } catch {
-            setError(errorMessage("avatar.changeFailed"));
+            await updateAvatar.mutateAsync(request);
+            notifySuccess(translate("settings.avatarChanged"));
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : errorMessage("avatar.changeFailed"));
         }
-
-        setBusy(false);
     };
 
     const hasCustomAvatar = account.avatarUrl.startsWith("data:");
@@ -74,7 +52,7 @@ const AvatarForm = ({ account, onSaved }: AvatarFormProps): ReactNode => {
                 </Avatar>
                 <div className="flex flex-wrap gap-2">
                     <Button
-                        disabled={busy}
+                        disabled={updateAvatar.isPending}
                         onClick={() => {
                             fileInput.current?.click();
                         }}
@@ -85,7 +63,7 @@ const AvatarForm = ({ account, onSaved }: AvatarFormProps): ReactNode => {
                     </Button>
                     {hasCustomAvatar ? (
                         <Button
-                            disabled={busy}
+                            disabled={updateAvatar.isPending}
                             onClick={() => {
                                 void run({
                                     method: "DELETE"
@@ -131,33 +109,24 @@ const AvatarForm = ({ account, onSaved }: AvatarFormProps): ReactNode => {
     );
 };
 
-const NameForm = ({ account, onSaved }: AccountFormProps): ReactNode => {
+const NameForm = ({ account }: AccountFormProps): ReactNode => {
     // The prop is only the initial value; the user's edit wins once they type, so an
     // account refresh after saving never clobbers or resurrects stale text.
     const [edit, setEdit] = useState<string | null>(null);
     const name = edit ?? account.name;
-    const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const updateName = useUpdateAccountName();
     const { t: translate } = useTranslation();
 
     const save = async (): Promise<void> => {
-        setBusy(true);
         setError(null);
 
         try {
-            const result = await authClient.updateUser({ name: name.trim() });
-
-            if (result.error) {
-                setError(translate("errors.auth.updateFailed"));
-            } else {
-                onSaved();
-                notifySuccess(translate("settings.saveSuccess"));
-            }
+            await updateName.mutateAsync(name.trim());
+            notifySuccess(translate("settings.saveSuccess"));
         } catch {
             setError(translate("errors.auth.updateFailed"));
         }
-
-        setBusy(false);
     };
 
     return (
@@ -181,7 +150,7 @@ const NameForm = ({ account, onSaved }: AccountFormProps): ReactNode => {
                     required
                     value={name}
                 />
-                <Button disabled={busy || name.trim() === ""} type="submit">
+                <Button disabled={updateName.isPending || name.trim() === ""} type="submit">
                     {translate("common.save")}
                 </Button>
             </div>
@@ -196,7 +165,7 @@ const NameForm = ({ account, onSaved }: AccountFormProps): ReactNode => {
 
 const LanguageForm = (): ReactNode => {
     const { locale, setLocale } = useLocale();
-    const { refresh } = useAccountContext();
+    const patchAccount = usePatchAccount();
     const { t: translate } = useTranslation();
 
     const change = (next: string | null): void => {
@@ -205,20 +174,9 @@ const LanguageForm = (): ReactNode => {
         }
 
         setLocale(next);
-        meClient.api.me
-            .$patch({
-                json: {
-                    locale: next
-                }
-            })
-            .then((response) => {
-                if (response.ok) {
-                    refresh();
-                }
-            })
-            .catch(() => {
-                notifyError(errorMessage("auth.localeSaveFailed"));
-            });
+        void patchAccount.mutateAsync({ locale: next }).catch(() => {
+            notifyError(errorMessage("auth.localeSaveFailed"));
+        });
     };
 
     // Base UI resolves the trigger text from Root's items, so the raw value is shown without them.
@@ -253,7 +211,7 @@ const LanguageForm = (): ReactNode => {
 };
 
 const AccountSettings = (): ReactNode => {
-    const { account, refresh } = useAccountContext();
+    const { account } = useAccountContext();
     const { t: translate } = useTranslation();
 
     return (
@@ -261,8 +219,8 @@ const AccountSettings = (): ReactNode => {
             <h2 className="text-lg font-semibold">{translate("settings.accountTitle")}</h2>
             {account ? (
                 <>
-                    <AvatarForm account={account} onSaved={refresh} />
-                    <NameForm account={account} onSaved={refresh} />
+                    <AvatarForm account={account} />
+                    <NameForm account={account} />
                     <LanguageForm />
                     <ReaderModeSettings />
                 </>

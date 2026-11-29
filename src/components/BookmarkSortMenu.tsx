@@ -11,9 +11,9 @@ import { ArrowDownUp } from "lucide-react";
 import type { BookmarkScope } from "../lib/bookmark";
 import { Button } from "./ui/button";
 import type { ReactNode } from "react";
-import { meClient } from "../lib/meClient";
 import { notifyError } from "../lib/appToast";
 import { useAccountContext } from "../hooks/useAccount";
+import { usePatchAccount } from "../hooks/useAccountMutations";
 import { useTranslation } from "react-i18next";
 
 const sortLabels = {
@@ -30,7 +30,8 @@ interface BookmarkSortMenuProps {
 }
 
 const BookmarkSortMenu = ({ scope }: BookmarkSortMenuProps): ReactNode => {
-    const { account, refresh } = useAccountContext();
+    const { account } = useAccountContext();
+    const patchAccount = usePatchAccount();
     const { t: translate } = useTranslation();
 
     const sortBy =
@@ -46,22 +47,9 @@ const BookmarkSortMenu = ({ scope }: BookmarkSortMenuProps): ReactNode => {
 
         const field = scope === "active" ? "sortByActive" : "sortByArchived";
 
-        meClient.api.me
-            .$patch({
-                json: {
-                    [field]: next
-                }
-            })
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error("sort save rejected");
-                }
-
-                refresh();
-            })
-            .catch(() => {
-                notifyError(translate("errors.auth.sortSaveFailed"));
-            });
+        void patchAccount.mutateAsync({ [field]: next }).catch(() => {
+            notifyError(translate("errors.auth.sortSaveFailed"));
+        });
     };
 
     return (

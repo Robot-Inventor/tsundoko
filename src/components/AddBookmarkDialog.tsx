@@ -1,8 +1,8 @@
 // oxlint-disable import/max-dependencies -- The dialog wires form state, validation, and locale.
-import { type AddBookmarkFailure, requestBookmark } from "../lib/addBookmark";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { maxBookmarkUrlLength, parseBookmarkUrl } from "../lib/bookmarkUrl";
+import type { AddBookmarkFailure } from "../lib/addBookmark";
 import type { Bookmark } from "../lib/bookmark";
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
@@ -10,6 +10,7 @@ import { PlusIcon } from "lucide-react";
 import { TagInput } from "./TagInput";
 import { cn } from "../lib/utils";
 import { i18n } from "../lib/i18n";
+import { useAddBookmark } from "../hooks/useBookmarkMutations";
 import { useLoginRedirect } from "../hooks/useLoginRedirect";
 import { useSearchContext } from "../hooks/useSearch";
 import { useTagListContext } from "../hooks/useTagList";
@@ -50,13 +51,13 @@ const BookmarkUrlForm = ({ initialTag, onAdded, onCancel, urlInput }: BookmarkUr
     const [input, setInput] = useState("");
     const [tagNames, setTagNames] = useState<string[]>(initialTag ? [initialTag] : []);
     const [error, setError] = useState("");
-    const [adding, setAdding] = useState(false);
+    const addBookmarkMutation = useAddBookmark();
     const { tags } = useTagListContext();
     const redirectToLogin = useLoginRedirect();
     const { t: translate } = useTranslation();
 
     const addBookmark = async (): Promise<void> => {
-        if (adding) {
+        if (addBookmarkMutation.isPending) {
             return;
         }
 
@@ -70,9 +71,7 @@ const BookmarkUrlForm = ({ initialTag, onAdded, onCancel, urlInput }: BookmarkUr
             return;
         }
 
-        setAdding(true);
-        const result = await requestBookmark(url, tagNames);
-        setAdding(false);
+        const result = await addBookmarkMutation.mutateAsync({ tags: tagNames, url });
 
         if ("failure" in result) {
             reportFailure(result.failure, redirectToLogin, setError);
@@ -108,7 +107,7 @@ const BookmarkUrlForm = ({ initialTag, onAdded, onCancel, urlInput }: BookmarkUr
                     setError("");
                 }}
                 placeholder={translate("bookmark.urlPlaceholder")}
-                readOnly={adding}
+                readOnly={addBookmarkMutation.isPending}
                 ref={urlInput}
                 required
                 spellCheck={false}
@@ -118,7 +117,7 @@ const BookmarkUrlForm = ({ initialTag, onAdded, onCancel, urlInput }: BookmarkUr
             <div className="space-y-1">
                 <p className="text-sm font-medium">{translate("bookmark.tagsLabel")}</p>
                 <TagInput
-                    disabled={adding}
+                    disabled={addBookmarkMutation.isPending}
                     onChange={setTagNames}
                     suggestions={tags.map((tag) => tag.name)}
                     value={tagNames}
@@ -130,14 +129,14 @@ const BookmarkUrlForm = ({ initialTag, onAdded, onCancel, urlInput }: BookmarkUr
                 </p>
             ) : null}
             <p aria-live="polite" className="sr-only">
-                {adding ? translate("bookmark.fetchingStatus") : ""}
+                {addBookmarkMutation.isPending ? translate("bookmark.fetchingStatus") : ""}
             </p>
             <DialogFooter className="flex-row justify-end">
                 <Button onClick={onCancel} type="button" variant="outline">
                     {translate("common.cancel")}
                 </Button>
-                <Button disabled={adding} type="submit">
-                    {adding ? translate("bookmark.fetchingButton") : translate("common.add")}
+                <Button disabled={addBookmarkMutation.isPending} type="submit">
+                    {addBookmarkMutation.isPending ? translate("bookmark.fetchingButton") : translate("common.add")}
                 </Button>
             </DialogFooter>
         </form>

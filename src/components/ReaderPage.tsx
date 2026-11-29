@@ -5,8 +5,9 @@ import type { ReactNode } from "react";
 import { ReaderTags } from "./ReaderTags";
 import { buttonVariants } from "./ui/button";
 import { formatDate } from "../lib/dateFormat";
-import { useLoaderData } from "@tanstack/react-router";
 import { useLocale } from "../hooks/useLocale";
+import { useParams } from "@tanstack/react-router";
+import { useReaderContent } from "../hooks/useReaderContent";
 import { useTranslation } from "react-i18next";
 
 // Words writes HTML directly, so article links need the same tab policy as the bookmark card.
@@ -18,7 +19,8 @@ const markdownComponents = {
 } as const;
 
 const ReaderPage = (): ReactNode => {
-    const bookmark = useLoaderData({ from: "/reader/$bookmarkId" });
+    const { bookmarkId } = useParams({ from: "/reader/$bookmarkId" });
+    const bookmark = useReaderContent(bookmarkId);
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
 
