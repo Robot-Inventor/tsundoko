@@ -15,6 +15,9 @@ import { userAgent } from "./userAgent";
 const fetchTimeout = 8000;
 
 const maxHtmlBytes = 2_097_152;
+// Encoding statistics are stable on far smaller prefixes; sampling keeps chardet from scanning a
+// multi-megabyte body on the event loop.
+const encodingSampleBytes = 64_000;
 const maxDescriptionLength = 1000;
 const maxSiteNameLength = 150;
 const maxTitleLength = 300;
@@ -76,7 +79,8 @@ const getPreview = async (url: URL): Promise<FetchedPage> => {
     const bytes = await readCappedBody(response.body, maxHtmlBytes);
     const html = decodeBuffer(bytes, {
         // Older pages may omit charset declarations; keep explicit encodings authoritative.
-        defaultEncoding: detect(bytes) ?? "UTF-8",
+        // oxlint-disable-next-line no-magic-numbers -- Zero is the start of the sampled prefix.
+        defaultEncoding: detect(bytes.subarray(0, encodingSampleBytes)) ?? "UTF-8",
         transportLayerEncodingLabel: contentType?.params.get("charset") ?? ""
     });
 

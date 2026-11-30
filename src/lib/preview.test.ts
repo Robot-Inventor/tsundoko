@@ -63,6 +63,7 @@ describe("getPreview without charset declarations", () => {
                 )
             );
 
+            // A literal IP keeps the stubbed fetch free of DNS lookups, as in publicAddress.test.ts.
             const { preview } = await getPreview(new URL("http://93.184.216.34/article"));
 
             expect(preview.title).toBe("アフォーダンスと宮本茂とコードについて");
