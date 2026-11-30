@@ -6,7 +6,7 @@ import { parseBookmarkUrl } from "./bookmarkUrl";
 
 type SaveBookmarkOutcome =
     | { bookmark: SavedBookmark; status: "created" }
-    | { status: "duplicate" | "fetchFailed" | "invalidUrl" | "saveFailed" };
+    | { status: "duplicate" | "invalidUrl" | "saveFailed" };
 
 interface SaveBookmarkRequest {
     tags: string[];
@@ -15,7 +15,8 @@ interface SaveBookmarkRequest {
 }
 
 // The REST route and the MCP add_bookmark tool share this pipeline so both apply the same URL
-// normalisation, duplicate check, preview fetch, and image warming.
+// normalisation, duplicate check, preview fetch, and image warming. A blocked preview still saves
+// the URL: hosts such as Amazon reject server-side fetches from datacenter IPs.
 const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): Promise<SaveBookmarkOutcome> => {
     const parsed = parseBookmarkUrl(url);
 
@@ -40,12 +41,6 @@ const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): 
     }
 
     const { preview, url: resolvedUrl, xPost } = await fetchPreview(userId, parsed);
-
-    if (!preview && !xPost) {
-        return {
-            status: "fetchFailed"
-        };
-    }
 
     try {
         const saved = await saveBookmark({
@@ -86,7 +81,6 @@ const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): 
 
 const saveBookmarkOutcomeStatus = {
     duplicate: httpStatus.conflict,
-    fetchFailed: httpStatus.badGateway,
     invalidUrl: httpStatus.badRequest,
     saveFailed: httpStatus.internalServerError
 } as const satisfies Record<Exclude<SaveBookmarkOutcome["status"], "created">, number>;

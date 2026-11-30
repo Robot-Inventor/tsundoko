@@ -179,8 +179,6 @@ const addBookmark = async (userId: string, input: typeof addBookmarkInput.infer)
             return errorResult("That URL is already saved.");
         case "invalidUrl":
             return errorResult("Enter an http:// or https:// URL.");
-        case "fetchFailed":
-            return errorResult("Could not fetch page details for that URL.");
         case "saveFailed":
             return errorResult("Could not save the bookmark.");
     }
