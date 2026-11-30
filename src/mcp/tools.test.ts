@@ -28,6 +28,12 @@ const searchResultItem = type({
     title: "string"
 });
 
+const searchResultPage = type({
+    bookmarks: searchResultItem.array(),
+    nextCursor: "string | null",
+    related: searchResultItem.array()
+});
+
 const getBookmarkResult = type({
     content: "string | null",
     id: "string"
@@ -144,16 +150,42 @@ const searchResult = async (
     scopes: string[],
     args: Record<string, unknown> = {},
     ownerId = userId
-): Promise<Array<typeof searchResultItem.infer>> => {
+): Promise<typeof searchResultPage.infer> => {
     const body = await callTool("search_bookmarks", args, scopes, ownerId);
     const text = body.result?.content?.[0]?.text;
-    const parsed = searchResultItem.array()(text ? JSON.parse(text) : []);
+    const parsed = searchResultPage(text ? JSON.parse(text) : "");
 
     if (parsed instanceof type.errors) {
         throw new Error("Unexpected search response.");
     }
 
     return parsed;
+};
+
+const collectSearchIds = async (pageSize: number): Promise<string[]> => {
+    const ids: string[] = [];
+    let cursor: string | null = null;
+
+    do {
+        // oxlint-disable-next-line no-await-in-loop -- Each page cursor comes from the previous response.
+        const page = await searchResult(
+            ["bookmarks:read"],
+            cursor
+                ? {
+                      cursor,
+                      limit: pageSize
+                  }
+                : {
+                      limit: pageSize
+                  },
+            pagerUserId
+        );
+
+        ids.push(...page.bookmarks.map((bookmark) => bookmark.id));
+        cursor = page.nextCursor;
+    } while (cursor);
+
+    return ids;
 };
 
 describe("MCP bookmark tools", () => {
@@ -176,7 +208,7 @@ describe("MCP bookmark tools", () => {
 
         const results = await searchResult(["bookmarks:read"]);
 
-        expect(results.map((bookmark) => bookmark.title)).toEqual(["example.com"]);
+        expect(results.bookmarks.map((bookmark) => bookmark.title)).toEqual(["example.com"]);
     });
 
     it("returns the article body from get_bookmark", async () => {
@@ -235,18 +267,7 @@ describe("MCP bookmark tools", () => {
             })
             .sort();
 
-        const pages = await Promise.all(
-            [...Array(Math.ceil(bookmarkCount / pageSize)).keys()].map((page) =>
-                searchResult(["bookmarks:read"], { limit: pageSize, offset: page * pageSize }, pagerUserId)
-            )
-        );
-
-        expect(
-            pages
-                .flat()
-                .map((bookmark) => bookmark.id)
-                .sort()
-        ).toEqual(expectedIds);
+        expect((await collectSearchIds(pageSize)).sort()).toEqual(expectedIds);
     });
 });
 
@@ -303,7 +324,9 @@ describe("MCP bookmark mutations", () => {
         ]);
 
         expect(body.result?.content?.[0]?.text).toContain('"deleted":true');
-        expect((await searchResult(["bookmarks:read"])).some((bookmark) => bookmark.id === saved.id)).toBe(false);
+        expect((await searchResult(["bookmarks:read"])).bookmarks.some((bookmark) => bookmark.id === saved.id)).toBe(
+            false
+        );
     });
 
     it("refuses to delete with a write-only token", async () => {

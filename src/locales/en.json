@@ -228,6 +228,7 @@
     "errors.bookmark.duplicate": "This URL is already saved.",
     "errors.bookmark.fetchFailed": "Could not fetch the page. Check the URL and try again.",
     "errors.bookmark.invalidArchivedAt": "Provide a valid date or null for archivedAt.",
+    "errors.bookmark.invalidCursor": "The page link is no longer valid. Reload the list.",
     "errors.bookmark.invalidJson": "Send the URL as JSON.",
     "errors.bookmark.invalidTitle": "Enter a title.",
     "errors.bookmark.invalidUrl": "Enter a URL starting with http:// or https://.",

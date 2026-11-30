@@ -1,16 +1,26 @@
-import type { Bookmark, BookmarkListFilter } from "../lib/bookmark";
+import {
+    type Bookmark,
+    type BookmarkListFilter,
+    type BookmarkPage,
+    type SavedBookmark,
+    bookmarkPageSize
+} from "../lib/bookmark";
 import { type SortBy, defaultSortBy } from "../lib/bookmarkSort";
 import { useCallback, useEffect, useRef } from "react";
 import { bookmarkClient } from "../lib/bookmarkClient";
 import { longCacheTimeMs } from "../lib/queryClient";
 import { queryKeys } from "../lib/queryKeys";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
 type LoadState = "error" | "loading" | "ready";
 
 interface UseBookmarkListResult {
     bookmarks: Bookmark[];
+    hasNextPage: boolean;
+    isFetchNextPageError: boolean;
+    isFetchingNextPage: boolean;
     loadState: LoadState;
+    loadMore: () => void;
     retry: () => void;
 }
 
@@ -21,14 +31,44 @@ interface UseBookmarkListInput extends BookmarkListFilter {
     sortBy: SortBy | null;
 }
 
+const firstPageCursor: string | null = null;
+
+// An optimistic insert that lands past the last loaded page leaves the item appended after the
+// page's nextCursor, so the next page fetch can return it again. The rendered list keeps the first
+// occurrence only.
+const uniqueBookmarks = (pages: BookmarkPage[]): Bookmark[] => {
+    const seen = new Set<string>();
+
+    return pages.flatMap((page) =>
+        [...page.bookmarks, ...page.related].filter((bookmark) => {
+            if (seen.has(bookmark.id)) {
+                return false;
+            }
+
+            seen.add(bookmark.id);
+
+            return true;
+        })
+    );
+};
+
+const toBookmark = (bookmark: SavedBookmark): Bookmark => ({
+    ...bookmark,
+    addedAt: new Date(bookmark.addedAt),
+    publishedAt: bookmark.publishedAt ? new Date(bookmark.publishedAt) : null
+});
+
 const fetchBookmarks = async ({
+    cursor,
     query,
     scope,
     sortBy,
     tag = ""
-}: BookmarkListFilter & { sortBy: SortBy }): Promise<Bookmark[]> => {
+}: BookmarkListFilter & { cursor: string | null; sortBy: SortBy }): Promise<BookmarkPage> => {
     const response = await bookmarkClient.api.bookmarks.$get({
         query: {
+            cursor: cursor ?? "",
+            limit: String(bookmarkPageSize),
             // oxlint-disable-next-line id-length -- "q" is the search parameter name defined by the API.
             q: query,
             scope,
@@ -41,11 +81,13 @@ const fetchBookmarks = async ({
         throw new Error("Could not load bookmarks.");
     }
 
-    return (await response.json()).map((bookmark) => ({
-        ...bookmark,
-        addedAt: new Date(bookmark.addedAt),
-        publishedAt: bookmark.publishedAt ? new Date(bookmark.publishedAt) : null
-    }));
+    const page = await response.json();
+
+    return {
+        bookmarks: page.bookmarks.map(toBookmark),
+        nextCursor: page.nextCursor,
+        related: page.related.map(toBookmark)
+    };
 };
 
 const useBookmarkList = ({
@@ -57,11 +99,24 @@ const useBookmarkList = ({
     tag = ""
 }: UseBookmarkListInput): UseBookmarkListResult => {
     const previousSortBy = useRef(sortBy);
-    const { data, isError, isFetching, isPending, refetch } = useQuery({
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isError,
+        isFetchNextPageError,
+        isFetching,
+        isFetchingNextPage,
+        isPending,
+        refetch
+    } = useInfiniteQuery({
         // The account loads asynchronously; waiting avoids fetching the default order first.
         enabled: sortBy !== null,
         gcTime: longCacheTimeMs,
-        queryFn: () => fetchBookmarks({ query, scope, sortBy: sortBy ?? defaultSortBy, tag }),
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+        initialPageParam: firstPageCursor,
+        queryFn: ({ pageParam }: { pageParam: string | null }): Promise<BookmarkPage> =>
+            fetchBookmarks({ cursor: pageParam, query, scope, sortBy: sortBy ?? defaultSortBy, tag }),
         queryKey: queryKeys.bookmarkList({ query, scope, sortBy: sortBy ?? defaultSortBy, tag })
     });
 
@@ -87,12 +142,17 @@ const useBookmarkList = ({
         void refetch();
     }, [refetch]);
 
+    const loadMore = useCallback((): void => {
+        void fetchNextPage();
+    }, [fetchNextPage]);
+
     const loadState = (): LoadState => {
         if (isPending) {
             return "loading";
         }
 
-        if (isError) {
+        // A failed next page keeps the loaded rows on screen; its retry lives in the list footer.
+        if (isError && !data?.pages.length) {
             return "error";
         }
 
@@ -100,7 +160,11 @@ const useBookmarkList = ({
     };
 
     return {
-        bookmarks: data ?? [],
+        bookmarks: data ? uniqueBookmarks(data.pages) : [],
+        hasNextPage,
+        isFetchNextPageError,
+        isFetchingNextPage,
+        loadMore,
         loadState: loadState(),
         retry
     };

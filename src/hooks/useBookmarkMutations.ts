@@ -1,12 +1,11 @@
 // The share outcome is a set of counters: zero is where they start, one is their step.
 // oxlint-disable no-magic-numbers
 import { type AddBookmarkResult, requestBookmark } from "../lib/addBookmark";
+import { type BookmarkListData, insertBookmarkIntoPages } from "../lib/bookmarkListCache";
 import { type UpdateBookmarkInput, type UpdateBookmarkResult, requestBookmarkUpdate } from "../lib/updateBookmark";
 import { parseBookmarkListFilter, queryKeys } from "../lib/queryKeys";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AsyncMutation } from "../lib/mutationTypes";
-import type { Bookmark } from "../lib/bookmark";
-import { insertBySortBy } from "../lib/bookmarkSort";
 import { tagNameKey } from "../lib/tags";
 
 interface AddBookmarkInput {
@@ -28,22 +27,30 @@ const useAddBookmark = (): AsyncMutation<AddBookmarkResult, AddBookmarkInput> =>
 
             // The server response is final, so it can go straight into every cached list the new
             // bookmark belongs to without another request.
-            queryClient.getQueriesData<Bookmark[]>({ queryKey: queryKeys.bookmarkLists }).forEach(([key, current]) => {
-                if (!current) {
-                    return;
-                }
+            queryClient
+                .getQueriesData<BookmarkListData>({ queryKey: queryKeys.bookmarkLists })
+                .forEach(([key, current]) => {
+                    if (!current) {
+                        return;
+                    }
 
-                const filter = parseBookmarkListFilter(key);
-                const belongs =
-                    filter?.scope === "active" &&
-                    !filter.query &&
-                    (!filter.tag || bookmark.tags.some((name) => tagNameKey(name) === tagNameKey(filter.tag)));
+                    const filter = parseBookmarkListFilter(key);
+                    const belongs =
+                        filter?.scope === "active" &&
+                        !filter.query &&
+                        (!filter.tag || bookmark.tags.some((name) => tagNameKey(name) === tagNameKey(filter.tag)));
 
-                if (belongs) {
-                    queryClient.setQueryData<Bookmark[]>(key, insertBySortBy(current, bookmark, filter.sortBy));
-                }
-            });
+                    if (belongs) {
+                        queryClient.setQueryData<BookmarkListData>(key, {
+                            ...current,
+                            pages: insertBookmarkIntoPages(current.pages, bookmark, filter.sortBy)
+                        });
+                    }
+                });
 
+            // The optimistic insert can predate the page the server places the bookmark on, so the
+            // list is reconciled once the write has settled.
+            void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
             void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
         }
     });

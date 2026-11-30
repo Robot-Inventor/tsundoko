@@ -36,7 +36,7 @@ const createServer = ({ authInfo }: { authInfo?: AuthInfo }): McpServer => {
                 readOnlyHint: true
             },
             description:
-                "Search the user's saved bookmarks by keyword and semantic similarity. Returns title, URL, description, tags, and dates. Use offset with limit to page through results.",
+                "Search the user's saved bookmarks by keyword and semantic similarity. Returns title, URL, description, tags, and dates. Pass the returned nextCursor with limit to page through results; the first page also lists semantic-only matches in related.",
             inputSchema: searchInput
         },
         async (input) => searchBookmarks(userId, input)

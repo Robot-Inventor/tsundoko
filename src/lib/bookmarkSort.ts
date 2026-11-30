@@ -34,7 +34,7 @@ const comparePublished = (left: Bookmark, right: Bookmark, newestFirst: boolean)
 };
 
 // Optimistic additions must land where the server would put them, not always at the top.
-// The tails mirror the SQL ORDER BY in db/bookmarks.ts.
+// The tails mirror the SQL ORDER BY in db/bookmarkOrder.ts.
 const compareBySortBy = (left: Bookmark, right: Bookmark, sortBy: SortBy): number => {
     switch (sortBy) {
         case "newest":
@@ -62,6 +62,9 @@ const compareBySortBy = (left: Bookmark, right: Bookmark, sortBy: SortBy): numbe
     }
 };
 
+// Search results keep their relevance order, so a saved sort applies only to a plain list.
+const listSortBy = (query: string, sortBy: SortBy): SortBy => (query ? defaultSortBy : sortBy);
+
 const insertBySortBy = (bookmarks: Bookmark[], bookmark: Bookmark, sortBy: SortBy): Bookmark[] => {
     // oxlint-disable-next-line no-magic-numbers
     const index = bookmarks.findIndex((existing) => compareBySortBy(bookmark, existing, sortBy) < 0);
@@ -73,4 +76,4 @@ const insertBySortBy = (bookmarks: Bookmark[], bookmark: Bookmark, sortBy: SortB
     return next;
 };
 
-export { defaultSortBy, insertBySortBy, parseSortBy, type SortBy, sortByValues };
+export { compareBySortBy, defaultSortBy, insertBySortBy, listSortBy, parseSortBy, type SortBy, sortByValues };

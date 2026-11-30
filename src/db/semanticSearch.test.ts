@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { bookmarks, embeddingDimensions } from "./schema";
 import type { SavedBookmark } from "../lib/bookmark";
 import { createServer } from "node:http";
+import { decodeBookmarkCursor } from "../lib/bookmarkCursor";
+import { defaultSortBy } from "../lib/bookmarkSort";
 import { eq } from "drizzle-orm";
 import { httpStatus } from "../lib/httpStatus";
 import { user } from "./auth-schema";
@@ -118,8 +120,9 @@ const saveSemanticBookmark = async ({ content, owner, path, tags, title }: Seman
 
 const searchBookmarks = async (query: string): Promise<SavedBookmark[]> => {
     const { listBookmarks } = await import("./bookmarks");
+    const page = await listBookmarks({ query, scope: "active" }, semanticUserId);
 
-    return listBookmarks({ query, scope: "active" }, semanticUserId);
+    return [...page.bookmarks, ...page.related];
 };
 
 const bookmarkIds = async (query: string): Promise<string[]> =>
@@ -291,6 +294,70 @@ describe("semantic search", () => {
         await backfillEmbeddings(true);
 
         expect(await bookmarkIds("dog")).toContain(wrongSizeId);
+    });
+});
+
+const singlePageSize = 1;
+
+describe("semantic pagination", () => {
+    it("keeps semantic-only matches beside the first keyword page", async () => {
+        const { listBookmarks } = await import("./bookmarks");
+
+        // Saved one after another so the keyword page order does not depend on id tie-breaks.
+        await saveSemanticBookmark({
+            content: null,
+            owner: semanticUserId,
+            path: "pagination-cat",
+            title: "Cat alpha"
+        });
+
+        await saveSemanticBookmark({
+            content: null,
+            owner: semanticUserId,
+            path: "pagination-cat-two",
+            title: "Cat alpha two"
+        });
+
+        await saveSemanticBookmark({
+            content: "feline",
+            owner: semanticUserId,
+            path: "pagination-animal",
+            title: "Pagination animal"
+        });
+
+        const first = await listBookmarks(
+            {
+                limit: singlePageSize,
+                query: "Cat alpha",
+                scope: "active"
+            },
+            semanticUserId
+        );
+
+        expect(first.bookmarks).toHaveLength(singlePageSize);
+        expect(first.related.map((bookmark) => bookmark.title)).toContain("Pagination animal");
+        expect(first.related.map((bookmark) => bookmark.title)).not.toContain("Cat alpha");
+
+        const cursor = first.nextCursor ? decodeBookmarkCursor(defaultSortBy, first.nextCursor) : null;
+        const second = await listBookmarks(
+            {
+                cursor,
+                limit: singlePageSize,
+                query: "Cat alpha",
+                scope: "active"
+            },
+            semanticUserId
+        );
+
+        expect(second.bookmarks).toHaveLength(singlePageSize);
+
+        // Related rows are semantic-only, so neither keyword page repeats them.
+        expect([...first.bookmarks, ...second.bookmarks].map((bookmark) => bookmark.title).sort()).toEqual([
+            "Cat alpha",
+            "Cat alpha two"
+        ]);
+
+        expect(second.related).toEqual([]);
     });
 });
 

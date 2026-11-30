@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { attachTags, getBookmarkTags } from "./bookmarkTags";
-import { bookmarkListItemColumns, toSavedBookmark } from "./bookmarks";
+import { bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
 import { bookmarkTags, bookmarks } from "./schema";
 import { embed, embeddingInput } from "../lib/embedding";
 import type { SavedBookmark } from "../lib/bookmark";

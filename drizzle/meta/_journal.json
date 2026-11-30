@@ -120,6 +120,13 @@
             "when": 1795892031406,
             "tag": "0016_reader_mode",
             "breakpoints": true
+        },
+        {
+            "idx": 17,
+            "version": "7",
+            "when": 1796070509738,
+            "tag": "0017_lazy_silver_fox",
+            "breakpoints": true
         }
     ]
 }

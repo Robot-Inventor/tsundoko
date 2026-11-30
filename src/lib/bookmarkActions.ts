@@ -1,12 +1,13 @@
-import type { Bookmark, BookmarkScope } from "./bookmark";
+import type { Bookmark, BookmarkPage, BookmarkScope } from "./bookmark";
+import { type BookmarkListData, insertBookmarkIntoPages, removeBookmarkFromPages } from "./bookmarkListCache";
+import { type BookmarkListKeyFilter, parseBookmarkListFilter, queryKeys } from "./queryKeys";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { type SortBy, insertBySortBy } from "./bookmarkSort";
-import { parseBookmarkListFilter, queryKeys } from "./queryKeys";
 import { bookmarkClient } from "./bookmarkClient";
+import { tagNameKey } from "./tags";
 
 type BookmarkActionKind = "archive" | "unarchive" | "delete";
 
-type QuerySnapshot = readonly [QueryKey, unknown];
+type QuerySnapshot = readonly [QueryKey, BookmarkListData | undefined];
 
 interface PendingBookmarkAction {
     bookmark: Bookmark;
@@ -25,34 +26,40 @@ const actionTargetsScope = (kind: BookmarkActionKind): BookmarkScope | null => {
 
 interface ApplyActionInput {
     action: Pick<PendingBookmarkAction, "bookmark" | "kind">;
-    bookmarks: Bookmark[];
-    scope: BookmarkScope;
-    sortBy: SortBy;
+    filter: BookmarkListKeyFilter;
+    pages: BookmarkPage[];
 }
 
-const applyAction = ({ action, bookmarks, scope, sortBy }: ApplyActionInput): Bookmark[] => {
+const applyAction = ({ action, filter, pages }: ApplyActionInput): BookmarkPage[] => {
     const targetScope = actionTargetsScope(action.kind);
-    const kept = bookmarks.filter((candidate) => candidate.id !== action.bookmark.id);
+    const kept = removeBookmarkFromPages(pages, action.bookmark.id);
+    // A cached search or tag list only receives the bookmark when it would actually show it.
+    const belongs =
+        targetScope === filter.scope &&
+        !filter.query &&
+        (!filter.tag || action.bookmark.tags.some((name) => tagNameKey(name) === tagNameKey(filter.tag)));
 
-    return targetScope === scope ? insertBySortBy(kept, action.bookmark, sortBy) : kept;
+    return belongs ? insertBookmarkIntoPages(kept, action.bookmark, filter.sortBy) : kept;
 };
 
 // A cached list's key carries the filter needed to place an optimistic insert correctly.
-const applyActionToQuery = (
+const applyActionToData = (
     key: QueryKey,
-    bookmarks: Bookmark[],
+    data: BookmarkListData,
     action: Pick<PendingBookmarkAction, "bookmark" | "kind">
-): Bookmark[] => {
+): BookmarkListData => {
     const filter = parseBookmarkListFilter(key);
 
     return filter
-        ? applyAction({
-              action,
-              bookmarks,
-              scope: filter.scope,
-              sortBy: filter.sortBy
-          })
-        : bookmarks;
+        ? {
+              ...data,
+              pages: applyAction({
+                  action,
+                  filter,
+                  pages: data.pages
+              })
+          }
+        : data;
 };
 
 // Optimistic writes go straight into every cached list, so a page remount after closing the reader
@@ -61,15 +68,15 @@ const applyOptimisticAction = (
     queryClient: QueryClient,
     action: Pick<PendingBookmarkAction, "bookmark" | "kind">
 ): void => {
-    queryClient.getQueriesData<Bookmark[]>({ queryKey: queryKeys.bookmarkLists }).forEach(([key, current]) => {
+    queryClient.getQueriesData<BookmarkListData>({ queryKey: queryKeys.bookmarkLists }).forEach(([key, current]) => {
         if (current) {
-            queryClient.setQueryData<Bookmark[]>(key, applyActionToQuery(key, current, action));
+            queryClient.setQueryData<BookmarkListData>(key, applyActionToData(key, current, action));
         }
     });
 };
 
 const captureBookmarkLists = (queryClient: QueryClient): readonly QuerySnapshot[] =>
-    queryClient.getQueriesData<Bookmark[]>({ queryKey: queryKeys.bookmarkLists });
+    queryClient.getQueriesData<BookmarkListData>({ queryKey: queryKeys.bookmarkLists });
 
 const restoreBookmarkLists = (queryClient: QueryClient, snapshots: readonly QuerySnapshot[]): void => {
     snapshots.forEach(([key, data]) => {
@@ -83,10 +90,7 @@ const applyActionToSnapshots = (
     snapshots: readonly QuerySnapshot[],
     action: Pick<PendingBookmarkAction, "bookmark" | "kind">
 ): readonly QuerySnapshot[] =>
-    snapshots.map(([key, data]) => [
-        key,
-        Array.isArray(data) ? applyActionToQuery(key, data as Bookmark[], action) : data
-    ]);
+    snapshots.map(([key, data]) => [key, data ? applyActionToData(key, data, action) : data]);
 
 const sendActionRequest = async ({ bookmark, kind }: PendingBookmarkAction): Promise<Response> => {
     const params = {

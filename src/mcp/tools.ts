@@ -1,3 +1,4 @@
+// oxlint-disable import/max-dependencies -- The tool table wires storage, limits, and search helpers.
 import { bookmarkListLimiter, bookmarkWriteLimiter, tagListLimiter, tagWriteLimiter } from "../lib/rateLimits";
 import { deleteBookmark, listBookmarks, setBookmarkArchived } from "../db/bookmarks";
 import { getBookmarkMetadata, getBookmarkWithContent } from "../db/bookmarkContent";
@@ -5,6 +6,8 @@ import { isValidTagColor, normalizeTagNames } from "../lib/tags";
 import { listTags, updateTag } from "../db/tags";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { RateLimitResult } from "../lib/rateLimit";
+import { decodeBookmarkCursor } from "../lib/bookmarkCursor";
+import { defaultSortBy } from "../lib/bookmarkSort";
 import { saveBookmarkFromUrl } from "../lib/saveBookmarkFlow";
 import { type } from "arktype";
 import { updateBookmark } from "../db/bookmarkUpdate";
@@ -12,13 +15,12 @@ import { updateBookmark } from "../db/bookmarkUpdate";
 const defaultSearchLimit = 20;
 const maxSearchLimit = 50;
 const minimumSearchLimit = 1;
-const minimumOffset = 0;
 const minimumTitleLength = 1;
 const contentCharacterLimit = 100_000;
 
 const searchInput = type({
+    "cursor?": "string",
     "limit?": type("number.integer").atLeast(minimumSearchLimit).atMost(maxSearchLimit),
-    "offset?": type("number.integer").atLeast(minimumOffset),
     "query?": "string",
     "scope?": '"active" | "archived"',
     "tag?": "string"
@@ -85,19 +87,25 @@ const searchBookmarks = async (userId: string, input: typeof searchInput.infer):
         return limited;
     }
 
-    const bookmarks = await listBookmarks(
-        {
-            query: input.query?.trim() ?? "",
-            scope: input.scope ?? "active",
-            tag: input.tag?.trim() ?? ""
-        },
-        userId
+    const query = input.query?.trim() ?? "";
+    const cursor = input.cursor ? decodeBookmarkCursor(defaultSortBy, input.cursor) : null;
+
+    if (input.cursor && !cursor) {
+        return errorResult("Invalid cursor.");
+    }
+
+    return textResult(
+        await listBookmarks(
+            {
+                cursor,
+                limit: input.limit ?? defaultSearchLimit,
+                query,
+                scope: input.scope ?? "active",
+                tag: input.tag?.trim() ?? ""
+            },
+            userId
+        )
     );
-
-    const offset = input.offset ?? minimumOffset;
-    const limit = input.limit ?? defaultSearchLimit;
-
-    return textResult(bookmarks.slice(offset, offset + limit));
 };
 
 const getBookmark = async (userId: string, id: string): Promise<CallToolResult> => {

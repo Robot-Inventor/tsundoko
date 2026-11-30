@@ -82,8 +82,8 @@ describe("bookmark ownership", () => {
         });
 
         expect(saved).not.toBeNull();
-        expect(await listBookmarks({ query: "", scope: "active" }, userId)).toHaveLength(oneBookmark);
-        expect(await listBookmarks({ query: "", scope: "active" }, otherUserId)).toHaveLength(noBookmarks);
+        expect((await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks).toHaveLength(oneBookmark);
+        expect((await listBookmarks({ query: "", scope: "active" }, otherUserId)).bookmarks).toHaveLength(noBookmarks);
     });
 
     it("allows the same URL for different users", async () => {
@@ -181,7 +181,7 @@ describe("bookmark tags", () => {
         expect(first?.tags).toEqual(["Work", "Review"]);
         expect(second?.tags).toEqual(["Work", "News"]);
 
-        const saved = await listBookmarks({ query: "", scope: "active" }, userId);
+        const saved = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks;
         // List responses use a stable alphabetical order; only the save response keeps input order.
         expect(saved.find((bookmark) => bookmark.id === first?.id)?.tags).toEqual(["Review", "Work"]);
     });
@@ -198,26 +198,30 @@ describe("bookmark tags", () => {
         });
 
         expect(saved).not.toBeNull();
-        const filtered = await listBookmarks(
-            {
-                query: "",
-                scope: "active",
-                tag: "privatetag"
-            },
-            userId
-        );
-
-        expect(filtered.map((bookmark) => bookmark.id)).toEqual([saved?.id]);
-
-        expect(
+        const filtered = (
             await listBookmarks(
                 {
                     query: "",
                     scope: "active",
-                    tag: "PrivateTag"
+                    tag: "privatetag"
                 },
-                otherUserId
+                userId
             )
+        ).bookmarks;
+
+        expect(filtered.map((bookmark) => bookmark.id)).toEqual([saved?.id]);
+
+        expect(
+            (
+                await listBookmarks(
+                    {
+                        query: "",
+                        scope: "active",
+                        tag: "PrivateTag"
+                    },
+                    otherUserId
+                )
+            ).bookmarks
         ).toEqual([]);
 
         expect(await listTags(userId)).toContainEqual(
@@ -243,7 +247,9 @@ describe("bookmark tags", () => {
 
         expect(saved).not.toBeNull();
         expect(
-            (await listBookmarks({ query: "findable", scope: "active" }, userId)).map((bookmark) => bookmark.id)
+            (await listBookmarks({ query: "findable", scope: "active" }, userId)).bookmarks.map(
+                (bookmark) => bookmark.id
+            )
         ).toContain(saved?.id);
     });
 });
