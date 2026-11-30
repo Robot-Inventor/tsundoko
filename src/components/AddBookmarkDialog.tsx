@@ -166,7 +166,7 @@ const AddBookmarkDialog = ({ initialTag, onAdd }: AddBookmarkDialogProps): React
                 inert={inactive}
                 render=<Button
                     className={cn(
-                        "fixed right-6 bottom-[calc(1.5rem_+_env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg transition-[opacity,scale] duration-200 md:hidden",
+                        "fixed right-6 bottom-[calc(1.5rem_+_env(safe-area-inset-bottom))] z-40 size-14 rounded-full shadow-lg transition-[opacity,scale] duration-200 md:hidden",
                         inactive && "scale-50 opacity-0"
                     )}
                     size="icon"

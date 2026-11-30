@@ -11,6 +11,7 @@ import { BookmarkActionsProvider } from "./BookmarkActionsProvider";
 import { HeaderSearch } from "./HeaderSearch";
 import { MainNavigation } from "./MainNavigation";
 import { MobileMenu } from "./MobileMenu";
+import { OfflineBanner } from "./OfflineBanner";
 import { PencilIcon } from "lucide-react";
 import { SearchProgress } from "./SearchProgress";
 import { cn } from "../lib/utils";
@@ -237,6 +238,8 @@ const AppLayout = (): ReactNode => {
                     tag={editingTag}
                 />
             ) : null}
+
+            <OfflineBanner />
         </TagListContext.Provider>
     );
 };
