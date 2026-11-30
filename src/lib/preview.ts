@@ -1,6 +1,7 @@
 // oxlint-disable import/max-dependencies -- Fetching, decoding, OG parsing, article extraction, and date parsing all meet here.
 import type { BookmarkPreview } from "./bookmark";
 import { decodeBuffer } from "encoding-sniffer";
+import { detect } from "chardet";
 import { extractArticleContent } from "./articleContent";
 import { extractPublishedDate } from "./publishedDate";
 import { isXPostUrl } from "./xPost";
@@ -14,6 +15,9 @@ import { userAgent } from "./userAgent";
 const fetchTimeout = 8000;
 
 const maxHtmlBytes = 2_097_152;
+// Encoding statistics are stable on far smaller prefixes; sampling keeps chardet from scanning a
+// multi-megabyte body on the event loop.
+const encodingSampleBytes = 64_000;
 const maxDescriptionLength = 1000;
 const maxSiteNameLength = 150;
 const maxTitleLength = 300;
@@ -72,8 +76,11 @@ const getPreview = async (url: URL): Promise<FetchedPage> => {
         throw new Error("Preview request did not return HTML");
     }
 
-    const html = decodeBuffer(await readCappedBody(response.body, maxHtmlBytes), {
-        defaultEncoding: "UTF-8",
+    const bytes = await readCappedBody(response.body, maxHtmlBytes);
+    const html = decodeBuffer(bytes, {
+        // Older pages may omit charset declarations; keep explicit encodings authoritative.
+        // oxlint-disable-next-line no-magic-numbers -- Zero is the start of the sampled prefix.
+        defaultEncoding: detect(bytes.subarray(0, encodingSampleBytes)) ?? "UTF-8",
         transportLayerEncodingLabel: contentType?.params.get("charset") ?? ""
     });
 
