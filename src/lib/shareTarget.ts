@@ -46,6 +46,11 @@ interface ShareRequest {
 const isExternalReferrer = (referrer: string, origin: string): boolean =>
     Boolean(referrer) && new URL(referrer).origin !== origin;
 
+// An in-app share leaves a marker in history state before navigating. Only the router can write
+// it, so a cross-site link cannot use it to add bookmarks without confirmation.
+const isInternalShare = (state: unknown): boolean =>
+    typeof state === "object" && state !== null && "internalShare" in state && state["internalShare"] === true;
+
 const urlInText = /https?:\/\/[^\s<>"'`]+/giu;
 
 // Japanese prose can touch a URL without a space. Non-ASCII text is only prose in the host;
@@ -113,6 +118,7 @@ const extractSharedUrls = ({ text, title, url }: SharedContent): URL[] => {
 export {
     extractSharedUrls,
     isExternalReferrer,
+    isInternalShare,
     isSharePath,
     needsShareConfirmation,
     pickSharedContent,

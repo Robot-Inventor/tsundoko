@@ -1,11 +1,12 @@
 // oxlint-disable import/max-dependencies -- The share page wires the confirmation form and the add loop.
 // The share outcome is a set of counters: zero is where they start, one is their step.
 // oxlint-disable no-magic-numbers
+// oxlint-disable max-statements -- The page keeps the run, its progress, and the confirmation answer together.
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type ShareOutcome, useShareBookmarks } from "../hooks/useBookmarkMutations";
 import { notifyError, notifyInfo, notifySuccess } from "../lib/appToast";
-import { useLoaderData, useNavigate } from "@tanstack/react-router";
+import { useLoaderData, useNavigate, useSearch } from "@tanstack/react-router";
 import { Button } from "./ui/button";
 import { LoaderCircleIcon } from "lucide-react";
 import type { TFunction } from "i18next";
@@ -102,13 +103,15 @@ const ShareConfirmation = ({
 
 const SharePage = (): ReactNode => {
     const { requiresConfirmation, urls } = useLoaderData({ from: "/share" });
+    // A drag-and-drop of several URLs passes the tag page's tag along; a share launch has none.
+    const { tags } = useSearch({ from: "/share" });
     const navigate = useNavigate();
     const redirectToLogin = useLoginRedirect();
     const { mutateAsync: shareBookmarks } = useShareBookmarks();
 
     const [confirmed, setConfirmed] = useState(!requiresConfirmation);
     const [done, setDone] = useState(0);
-    const [tagNames, setTagNames] = useState<string[]>([]);
+    const [tagNames, setTagNames] = useState<string[]>(tags ? [tags] : []);
     const started = useRef(false);
     const answered = useRef(false);
     const waitsForConfirmation = requiresConfirmation && urls.length > 0 && !confirmed;

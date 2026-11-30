@@ -4,6 +4,7 @@ import {
     type SharedContent,
     extractSharedUrls,
     isExternalReferrer,
+    isInternalShare,
     pickSharedContent
 } from "./lib/shareTarget";
 import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router";
@@ -85,6 +86,8 @@ const requireSignupAvailable = async (): Promise<AuthLoaderData> => {
 // like a referrer.
 interface ShareSearch extends SharedContent {
     confirm?: string;
+    // A drag-and-drop of several URLs carries the current tag page's tag with it.
+    tags?: string | undefined;
 }
 
 const shareSearch = (search: Record<string, unknown>): ShareSearch => {
@@ -92,6 +95,10 @@ const shareSearch = (search: Record<string, unknown>): ShareSearch => {
 
     if (search["confirm"] === "1") {
         content.confirm = "1";
+    }
+
+    if (typeof search["tags"] === "string" && search["tags"]) {
+        content.tags = search["tags"];
     }
 
     return content;
@@ -133,10 +140,14 @@ const shareRoute = createRoute({
     },
     component: SharePage,
     getParentRoute: () => rootRoute,
-    loader: ({ deps }): ShareRequest => {
+    loader: ({ deps, location }): ShareRequest => {
         if (Object.keys(deps).length) {
+            // A drop or paste made inside the app is a trusted navigation even when the document
+            // itself was opened from another site, which is all document.referrer can report.
+            const internalShare = isInternalShare(location.state);
+
             return {
-                requiresConfirmation: requiresShareConfirmation(deps),
+                requiresConfirmation: internalShare ? false : requiresShareConfirmation(deps),
                 urls: extractSharedUrls(deps).map((url) => url.href)
             };
         }
