@@ -57,7 +57,13 @@ const fetchPreview = async (userId: string, url: URL): Promise<FetchedPreview> =
                   return null;
               })
             : null,
-        runOutbound(userId, () => getPreview(url)).catch(() => null)
+        runOutbound(userId, () => getPreview(url)).catch((error: unknown) => {
+            // Some hosts reject server-side fetches from datacenter IPs; the URL is still worth saving.
+            // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
+            console.warn("Page preview fetch failed:", url.hostname, error);
+
+            return null;
+        })
     ]);
 
     return {

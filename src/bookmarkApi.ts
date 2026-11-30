@@ -153,7 +153,6 @@ const bookmarkApi = new Hono<{ Variables: { userId: string } }>()
 
         const errorByOutcome = {
             duplicate: "bookmark.duplicate",
-            fetchFailed: "bookmark.fetchFailed",
             invalidUrl: "bookmark.invalidUrl",
             saveFailed: "bookmark.saveFailed"
         } as const satisfies Record<typeof outcome.status, ErrorCode>;
