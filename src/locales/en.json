@@ -67,6 +67,7 @@
     "bookmark.actionUnarchive": "Restore from archive",
     "bookmark.addButton": "Add",
     "bookmark.addTitle": "Add bookmark",
+    "bookmark.dropHint": "Drop here to add a bookmark",
     "bookmark.editTitle": "Edit bookmark",
     "bookmark.emptyArchive": "No archived bookmarks.",
     "bookmark.emptyHome": "No bookmarks yet.",

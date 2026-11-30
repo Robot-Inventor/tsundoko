@@ -67,6 +67,7 @@
     "bookmark.actionUnarchive": "アーカイブから戻す",
     "bookmark.addButton": "追加",
     "bookmark.addTitle": "ブックマークを追加",
+    "bookmark.dropHint": "ここにドロップしてブックマークを追加",
     "bookmark.editTitle": "ブックマークを編集",
     "bookmark.emptyArchive": "アーカイブされたブックマークはありません。",
     "bookmark.emptyHome": "まだブックマークがありません。",

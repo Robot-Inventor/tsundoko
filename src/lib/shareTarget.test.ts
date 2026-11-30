@@ -2,6 +2,7 @@ import {
     type SharedContent,
     extractSharedUrls,
     isExternalReferrer,
+    isInternalShare,
     isSharePath,
     needsShareConfirmation
 } from "./shareTarget";
@@ -32,6 +33,18 @@ describe("share gate", () => {
     it("stops redirecting once the confirmation marker is in the URL", () => {
         expect(needsShareConfirmation("cross-site", true)).toBe(false);
         expect(needsShareConfirmation(absentSite, true)).toBe(false);
+    });
+});
+
+describe("isInternalShare", () => {
+    it("trusts only the marker the router writes", () => {
+        expect(isInternalShare({ internalShare: true })).toBe(true);
+    });
+
+    it("does not trust a truthy value or another key", () => {
+        expect(isInternalShare({ internalShare: "yes" })).toBe(false);
+        expect(isInternalShare({ confirm: "1" })).toBe(false);
+        expect(isInternalShare(null)).toBe(false);
     });
 });
 
