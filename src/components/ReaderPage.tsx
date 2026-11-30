@@ -1,10 +1,10 @@
 import "@pierre/words/styles.css";
+import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
 import { ExternalLinkIcon } from "lucide-react";
 import { Markdown } from "@pierre/words/react";
 import type { ReactNode } from "react";
 import { ReaderTags } from "./ReaderTags";
 import { buttonVariants } from "./ui/button";
-import { formatDate } from "../lib/dateFormat";
 import { useLocale } from "../hooks/useLocale";
 import { useParams } from "@tanstack/react-router";
 import { useReaderContent } from "../hooks/useReaderContent";
@@ -46,13 +46,13 @@ const ReaderPage = (): ReactNode => {
                     {bookmark.publishedAt ? (
                         <span>
                             {translate("reader.publishedAt", {
-                                date: formatDate(locale, bookmark.publishedAt, translate("common.unknownDate"))
+                                date: formatPublishedAt(locale, bookmark.publishedAt, translate("common.unknownDate"))
                             })}
                         </span>
                     ) : null}
                     <span>
                         {translate("reader.addedAt", {
-                            date: formatDate(locale, bookmark.addedAt, translate("common.unknownDate"))
+                            date: formatDateTime(locale, bookmark.addedAt, translate("common.unknownDate"))
                         })}
                     </span>
                 </div>
