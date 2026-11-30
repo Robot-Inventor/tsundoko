@@ -1,6 +1,7 @@
 // oxlint-disable import/max-dependencies -- Fetching, decoding, OG parsing, article extraction, and date parsing all meet here.
 import type { BookmarkPreview } from "./bookmark";
 import { decodeBuffer } from "encoding-sniffer";
+import { detect } from "chardet";
 import { extractArticleContent } from "./articleContent";
 import { extractPublishedDate } from "./publishedDate";
 import { isXPostUrl } from "./xPost";
@@ -72,8 +73,10 @@ const getPreview = async (url: URL): Promise<FetchedPage> => {
         throw new Error("Preview request did not return HTML");
     }
 
-    const html = decodeBuffer(await readCappedBody(response.body, maxHtmlBytes), {
-        defaultEncoding: "UTF-8",
+    const bytes = await readCappedBody(response.body, maxHtmlBytes);
+    const html = decodeBuffer(bytes, {
+        // Older pages may omit charset declarations; keep explicit encodings authoritative.
+        defaultEncoding: detect(bytes) ?? "UTF-8",
         transportLayerEncodingLabel: contentType?.params.get("charset") ?? ""
     });
 
