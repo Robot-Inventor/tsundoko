@@ -6,7 +6,7 @@ import { notifyError, notifySuccess } from "../lib/appToast";
 import { Button } from "./ui/button";
 import { CreateTokenDialog } from "./CreateTokenDialog";
 import { errorMessage } from "../lib/errorMessage";
-import { formatDate } from "../lib/dateFormat";
+import { formatDateTime } from "../lib/dateFormat";
 import { queryKeys } from "../lib/queryKeys";
 import { tokenPermissionLabelKeys } from "../lib/tokenPermissions";
 import { useDeleteToken } from "../hooks/useTokenMutations";
@@ -136,15 +136,15 @@ const TokenListItem = ({ onDelete, token }: TokenListItemProps): ReactNode => {
 
     const description = [
         translate("settings.tokenCreatedAt", {
-            date: formatDate(locale, token.createdAt, translate("common.unknownDate"))
+            date: formatDateTime(locale, token.createdAt, translate("common.unknownDate"))
         }),
         token.expiresAt
             ? translate("settings.tokenExpiresAt", {
-                  date: formatDate(locale, token.expiresAt, translate("common.unknownDate"))
+                  date: formatDateTime(locale, token.expiresAt, translate("common.unknownDate"))
               })
             : translate("settings.tokenNeverExpires"),
         translate("common.lastUsedAt", {
-            date: formatDate(locale, token.lastRequest, translate("common.neverUsed"))
+            date: formatDateTime(locale, token.lastRequest, translate("common.neverUsed"))
         })
     ].join(" · ");
 

@@ -109,6 +109,9 @@
 
     "search.resultsFor": "Results for \"{{query}}\"",
 
+    "network.offline": "Network connection lost",
+    "network.restored": "Back online",
+
     "share.adding": "Adding… ({{current}}/{{total}})",
     "share.confirmDescription_one": "Add {{count}} bookmark?",
     "share.confirmDescription_other": "Add {{count}} bookmarks?",
