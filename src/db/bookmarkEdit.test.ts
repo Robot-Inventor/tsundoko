@@ -77,7 +77,7 @@ describe("bookmark editing", () => {
         expect(updated?.title).toBe("Edited title");
         expect(updated?.tags).toEqual(["Review", "News"]);
 
-        const listed = (await listBookmarks({ query: "", scope: "active" }, userId)).find(
+        const listed = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks.find(
             (bookmark) => bookmark.id === saved?.id
         );
 
@@ -85,14 +85,16 @@ describe("bookmark editing", () => {
         // List responses use a stable alphabetical order; a changed update response keeps input order.
         expect(listed?.tags).toEqual(["News", "Review"]);
 
-        const removedTagMatches = await listBookmarks(
-            {
-                query: "",
-                scope: "active",
-                tag: "work"
-            },
-            userId
-        );
+        const removedTagMatches = (
+            await listBookmarks(
+                {
+                    query: "",
+                    scope: "active",
+                    tag: "work"
+                },
+                userId
+            )
+        ).bookmarks;
 
         expect(removedTagMatches).toEqual([]);
         expect((await listTags(userId)).map((tag) => tag.name)).not.toContain("Work");
@@ -119,7 +121,7 @@ describe("bookmark editing", () => {
             })
         ).toBeNull();
 
-        const listed = (await listBookmarks({ query: "", scope: "active" }, userId)).find(
+        const listed = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks.find(
             (bookmark) => bookmark.id === saved?.id
         );
 

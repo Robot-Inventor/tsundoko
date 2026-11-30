@@ -45,8 +45,12 @@ const TagPage = (): ReactNode => {
                 archived={false}
                 bookmarks={list.bookmarks}
                 emptyMessage={translate("bookmark.emptyTag", { tag })}
+                hasNextPage={list.hasNextPage}
+                isFetchNextPageError={list.isFetchNextPageError}
+                isFetchingNextPage={list.isFetchingNextPage}
                 listLabel={translate("bookmark.listTag", { tag })}
                 loadState={list.loadState}
+                onLoadMore={list.loadMore}
                 onRetry={list.retry}
                 query={search.query}
                 sortBy={sortBy}

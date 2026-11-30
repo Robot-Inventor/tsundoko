@@ -59,7 +59,7 @@ afterAll(async () => {
 
 const sortedTitles = async (sortBy: SortBy, query = ""): Promise<string[]> => {
     const { listBookmarks } = await import("./bookmarks");
-    const listed = await listBookmarks({ query, scope: "active", sortBy }, userId);
+    const listed = (await listBookmarks({ query, scope: "active", sortBy }, userId)).bookmarks;
 
     return listed.map((bookmark) => bookmark.title);
 };

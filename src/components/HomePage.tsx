@@ -41,8 +41,12 @@ const HomePage = (): ReactNode => {
                 archived={false}
                 bookmarks={list.bookmarks}
                 emptyMessage={translate("bookmark.emptyHome")}
+                hasNextPage={list.hasNextPage}
+                isFetchNextPageError={list.isFetchNextPageError}
+                isFetchingNextPage={list.isFetchingNextPage}
                 listLabel={translate("bookmark.listHome")}
                 loadState={list.loadState}
+                onLoadMore={list.loadMore}
                 onRetry={list.retry}
                 query={search.query}
                 sortBy={sortBy}

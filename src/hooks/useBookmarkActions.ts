@@ -83,7 +83,7 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
                 baseSnapshot.current = applyActionToSnapshots(baseSnapshot.current, action);
             }
 
-            // Other pending actions stay visible; a single refetch happens when the last one settles.
+            // Other pending actions stay visible on top of the updated base snapshot.
             if (pending.current.size) {
                 rebuild();
 
@@ -92,12 +92,15 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
 
             baseSnapshot.current = null;
 
+            // A list fetched while this action was still pending may not have seen it yet, and a
+            // concurrent mutation's invalidation can refetch it with the pre-action row. Re-applying
+            // the action is idempotent and avoids refetching every loaded page.
+            applyOptimisticAction(queryClient, action);
+
             // Deleting the last bookmark using a tag changes the sidebar, too.
             if (action.kind === "delete") {
                 void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
             }
-
-            void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
         }
     });
 

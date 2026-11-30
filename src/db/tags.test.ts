@@ -107,7 +107,7 @@ describe("tag management", () => {
         expect(renamed).toMatchObject({ color: "#30a46c", count: 2 });
 
         const tagsByBookmark = new Map(
-            (await listBookmarks({ query: "", scope: "active" }, userId)).map((bookmark) => [
+            (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks.map((bookmark) => [
                 bookmark.id,
                 bookmark.tags
             ])
@@ -157,7 +157,7 @@ describe("tag management", () => {
         expect((await listTags(userId)).map((candidate) => candidate.name)).not.toContain("MergeFrom");
 
         const { listBookmarks } = await import("./bookmarks");
-        const saved = (await listBookmarks({ query: "", scope: "active" }, userId)).find(
+        const saved = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks.find(
             (bookmark) => bookmark.id === moved
         );
 
@@ -174,7 +174,7 @@ describe("tag cleanup and ownership", () => {
 
         expect(await deleteTag(tag.id, userId)).toBe(true);
 
-        const saved = (await listBookmarks({ query: "", scope: "active" }, userId)).find(
+        const saved = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks.find(
             (bookmark) => bookmark.id === bookmarkId
         );
 

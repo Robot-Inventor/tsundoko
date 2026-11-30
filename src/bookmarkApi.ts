@@ -1,6 +1,6 @@
 // oxlint-disable import/max-dependencies -- The route module legitimately wires validation, storage, and rate limiting.
-import { type BookmarkScope, httpStatus } from "./lib/bookmark";
-import { type SortBy, parseSortBy } from "./lib/bookmarkSort";
+import { type BookmarkScope, bookmarkPageSize, httpStatus, maxBookmarkPageSize } from "./lib/bookmark";
+import { type SortBy, listSortBy, parseSortBy } from "./lib/bookmarkSort";
 import { bookmarkListRateLimit, bookmarkWriteRateLimit } from "./lib/rateLimits";
 import { deleteBookmark, listBookmarks, setBookmarkArchived } from "./db/bookmarks";
 import { saveBookmarkFromUrl, saveBookmarkOutcomeStatus } from "./lib/saveBookmarkFlow";
@@ -8,6 +8,7 @@ import type { ErrorCode } from "./lib/errorCodes";
 import { Hono } from "hono";
 import { apiError } from "./lib/apiError";
 import { bookmarkUrl } from "./lib/bookmarkUrl";
+import { decodeBookmarkCursor } from "./lib/bookmarkCursor";
 import { getBookmarkWithContent } from "./db/bookmarkContent";
 import { normalizeTagNames } from "./lib/tags";
 import { parseContentType } from "./lib/mediaType";
@@ -18,6 +19,9 @@ import { validator } from "hono/validator";
 
 // An edited title only needs to be non-empty; pages may legitimately have no title of their own.
 const minimumTitleLength = 1;
+
+// A page size below one would loop forever on an empty page.
+const minimumPageSize = 1;
 
 const previewRequest = type("string.json.parse").to({
     tags: type("string[]").optional(),
@@ -36,25 +40,39 @@ const editRequest = type({
 const bookmarkId = type("string.uuid");
 
 // oxlint-disable id-length -- "q" is the search parameter name defined by the API.
-const listQuery = validator("query", (value): { q: string; scope: BookmarkScope; sortBy: SortBy; tag: string } => {
-    // A repeated parameter arrives as an array; treat the first value as the query.
-    const q = (Array.isArray(value["q"]) ? value["q"][0] : value["q"])?.trim() ?? "";
-    const tag = (Array.isArray(value["tag"]) ? value["tag"][0] : value["tag"])?.trim() ?? "";
+const listQuery = validator(
+    "query",
+    (value): { cursor: string; limit: number; q: string; scope: BookmarkScope; sortBy: SortBy; tag: string } => {
+        // A repeated parameter arrives as an array; treat the first value as the query.
+        const first = (name: string): string => {
+            const raw = value[name];
 
-    // An unknown scope falls back to the default instead of failing, so stale clients keep working.
-    const rawScope = Array.isArray(value["scope"]) ? value["scope"][0] : value["scope"];
-    const scope: BookmarkScope = rawScope === "archived" ? "archived" : "active";
+            return (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
+        };
 
-    // An invalid sort value falls back to the default, like an unknown scope does.
-    const rawSortBy = Array.isArray(value["sortBy"]) ? value["sortBy"][0] : value["sortBy"];
+        const q = first("q");
+        const tag = first("tag");
 
-    return {
-        q,
-        scope,
-        sortBy: parseSortBy(rawSortBy),
-        tag
-    };
-});
+        // An unknown scope falls back to the default instead of failing, so stale clients keep working.
+        const scope: BookmarkScope = first("scope") === "archived" ? "archived" : "active";
+
+        // An invalid page size falls back to the default instead of failing, like an unknown scope does.
+        const requestedLimit = Number(first("limit"));
+        const limit =
+            Number.isInteger(requestedLimit) && requestedLimit >= minimumPageSize
+                ? Math.min(requestedLimit, maxBookmarkPageSize)
+                : bookmarkPageSize;
+
+        return {
+            cursor: first("cursor"),
+            limit,
+            q,
+            scope,
+            sortBy: parseSortBy(first("sortBy")),
+            tag
+        };
+    }
+);
 // oxlint-enable id-length
 
 const bookmarkIdParam = validator("param", (value): { id: string } => {
@@ -104,11 +122,19 @@ const bookmarkApi = new Hono<{ Variables: { userId: string } }>()
     .get("/api/bookmarks", bookmarkListRateLimit, listQuery, async (context) => {
         context.header("Cache-Control", "no-store");
         const query = context.req.valid("query");
+        // A search keeps its relevance order, so its cursor follows the default date sort.
+        const cursor = query.cursor ? decodeBookmarkCursor(listSortBy(query.q, query.sortBy), query.cursor) : null;
+
+        if (query.cursor && !cursor) {
+            return context.json(apiError("bookmark.invalidCursor"), httpStatus.badRequest);
+        }
 
         try {
             return context.json(
                 await listBookmarks(
                     {
+                        cursor,
+                        limit: query.limit,
                         query: query.q,
                         scope: query.scope,
                         sortBy: query.sortBy,

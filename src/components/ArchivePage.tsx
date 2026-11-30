@@ -45,8 +45,12 @@ const ArchivePage = (): ReactNode => {
                 archived
                 bookmarks={list.bookmarks}
                 emptyMessage={translate("bookmark.emptyArchive")}
+                hasNextPage={list.hasNextPage}
+                isFetchNextPageError={list.isFetchNextPageError}
+                isFetchingNextPage={list.isFetchingNextPage}
                 listLabel={translate("bookmark.listArchive")}
                 loadState={list.loadState}
+                onLoadMore={list.loadMore}
                 onRetry={list.retry}
                 query={search.query}
                 sortBy={sortBy}

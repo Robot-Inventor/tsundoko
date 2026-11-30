@@ -14,7 +14,9 @@ const thumbnailFitEnum = pgEnum("thumbnail_fit", ["top", "center"]);
 const bookmarks = pgTable(
     "bookmarks",
     {
-        addedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+        // Millisecond precision matches the JavaScript Date used by the cursor; a finer value would
+        // be truncated in the cursor and could skip or repeat a row at a page boundary.
+        addedAt: timestamp({ precision: 3, withTimezone: true }).notNull().defaultNow(),
         // Null for active bookmarks; a timestamp marks the bookmark as archived.
         archivedAt: timestamp({ withTimezone: true }),
         // Article body as sanitized Markdown, searched but never sent to the client.
@@ -26,7 +28,8 @@ const bookmarks = pgTable(
         faviconUrl: text(),
         id: uuid().primaryKey().defaultRandom(),
         // Publication date from the page's OGP or structured data. Null when the page has no usable date.
-        publishedAt: timestamp({ withTimezone: true }),
+        // Millisecond precision matches the JavaScript Date used by the pagination cursor.
+        publishedAt: timestamp({ precision: 3, withTimezone: true }),
         siteName: text().notNull(),
         // Which edge of the card the thumbnail is cropped from. Rendered X posts are tall
         // screenshots, so they keep their top; Open Graph images are cropped from the center.

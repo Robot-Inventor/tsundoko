@@ -1,8 +1,17 @@
 // oxlint-disable import/max-dependencies -- Storage, search, tags, and previews legitimately meet here.
-import type { BookmarkListFilter, BookmarkPreview, SavedBookmark } from "../lib/bookmark";
-import { type SQL, and, asc, cosineDistance, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
-import { type SortBy, defaultSortBy } from "../lib/bookmarkSort";
+import { type BookmarkCursorValues, encodeBookmarkCursor } from "../lib/bookmarkCursor";
+import {
+    type BookmarkListFilter,
+    type BookmarkPreview,
+    type SavedBookmark,
+    type SavedBookmarkPage,
+    bookmarkPageSize
+} from "../lib/bookmark";
+import { type BookmarkListItem, type BookmarkRow, bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
+import { type SortBy, defaultSortBy, listSortBy } from "../lib/bookmarkSort";
+import { and, cosineDistance, eq, isNotNull, isNull, not, sql } from "drizzle-orm";
 import { attachTags, getBookmarkTags, tagFilterCondition, textSearchCondition } from "./bookmarkTags";
+import { cursorConditions, keywordOrderBy } from "./bookmarkOrder";
 import { deleteFavicon, deleteThumbnail } from "../lib/imageCache";
 import { embed, embeddingInput } from "../lib/embedding";
 import type { PreviewData } from "../lib/preview";
@@ -10,39 +19,6 @@ import type { XPostThumbnail } from "../lib/xPost";
 import { bookmarks } from "./schema";
 import { db } from "./index";
 import { normalizeBookmarkUrl } from "../lib/normalizeBookmarkUrl";
-
-type BookmarkRow = typeof bookmarks.$inferSelect;
-
-// Client-facing columns: `content` stays search-only and `archivedAt` never leaves the server.
-const bookmarkListItemColumns = {
-    addedAt: bookmarks.addedAt,
-    description: bookmarks.description,
-    faviconUrl: bookmarks.faviconUrl,
-    id: bookmarks.id,
-    publishedAt: bookmarks.publishedAt,
-    siteName: bookmarks.siteName,
-    thumbnailFit: bookmarks.thumbnailFit,
-    thumbnailUrl: bookmarks.thumbnailUrl,
-    title: bookmarks.title,
-    url: bookmarks.url
-} as const;
-
-// `content` and `embedding` are excluded from list reads: they are search-only internals.
-type BookmarkListItem = Omit<BookmarkRow, "archivedAt" | "content" | "embedding" | "userId">;
-
-const toSavedBookmark = (row: BookmarkListItem, tagNames: string[]): SavedBookmark => ({
-    addedAt: row.addedAt.toISOString(),
-    description: row.description,
-    faviconUrl: row.faviconUrl,
-    id: row.id,
-    publishedAt: row.publishedAt?.toISOString() ?? null,
-    siteName: row.siteName,
-    tags: tagNames,
-    thumbnailFit: row.thumbnailFit,
-    thumbnailUrl: row.thumbnailUrl,
-    title: row.title,
-    url: row.url
-});
 
 const bookmarkExists = async (url: string, userId: string): Promise<boolean> => {
     const existing = await db
@@ -61,82 +37,93 @@ const likePattern = (query: string): string => `%${query.replace(/[\\%_]/gu, "\\
 const hostnamePattern = (hostname: string): string =>
     `^https?://${hostname.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&")}([/:?#]|$)`;
 
-// Semantic results are appended below the keyword matches; this bounds how far the list grows
-// when a query matches none of the stored text but is still near everything in the embedding space.
+// Bounds semantic matches appended to the first page when a query matches little stored text.
 const vectorResultLimit = 20;
 
-// A saved sort option applies to the plain list only. Search results keep their relevance order.
-// Japanese titles need ICU collation; the addedAt/id tail keeps equal titles in a stable order.
-// An undated row counts as the oldest date: first ascending, last descending.
-const keywordOrderBy = (sortBy: SortBy): SQL[] => {
-    const title = sql`${bookmarks.title} collate "ja-x-icu"`;
-
-    switch (sortBy) {
-        case "newest":
-            return [desc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "oldest":
-            return [asc(bookmarks.addedAt), asc(bookmarks.id)];
-        case "publishedNewest":
-            return [sql`${bookmarks.publishedAt} desc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "publishedOldest":
-            return [sql`${bookmarks.publishedAt} asc nulls first`, desc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "titleAsc":
-            return [sql`${title} asc`, asc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "titleDesc":
-            return [sql`${title} desc`, asc(bookmarks.addedAt), desc(bookmarks.id)];
-        default:
-            return [desc(bookmarks.addedAt), desc(bookmarks.id)];
-    }
-};
+// One extra row tells the query whether a next page exists without a second count query.
+const lookaheadRows = 1;
+const lastRowOffset = -1;
+const noRows = 0;
 
 interface ListBookmarksFilter extends BookmarkListFilter {
+    cursor?: BookmarkCursorValues | null;
+    limit?: number;
     sortBy?: SortBy;
 }
 
 const listBookmarks = async (
-    { query, scope, sortBy = defaultSortBy, tag = "" }: ListBookmarksFilter,
+    { cursor = null, limit = bookmarkPageSize, query, scope, sortBy = defaultSortBy, tag = "" }: ListBookmarksFilter,
     userId: string
-): Promise<SavedBookmark[]> => {
+): Promise<SavedBookmarkPage> => {
+    // Search keeps its relevance order, so its cursor always follows the default date sort.
+    const effectiveSortBy = listSortBy(query, sortBy);
     const pattern = query ? likePattern(query) : null;
     const tagCondition = tagFilterCondition(tag, userId);
     const searchCondition = textSearchCondition(pattern, userId);
 
     const scopeCondition = scope === "active" ? isNull(bookmarks.archivedAt) : isNotNull(bookmarks.archivedAt);
 
-    // The embedding round trip runs alongside the keyword query instead of after it.
-    const embeddingRequest = query ? embed(query, userId) : Promise.resolve(null);
+    // The embedding round trip runs alongside the keyword query instead of after it. Later pages
+    // never show semantic matches, so they skip the request entirely.
+    const embeddingRequest = query && !cursor ? embed(query, userId) : Promise.resolve(null);
 
     const keywordRows = await db
         .select(bookmarkListItemColumns)
         .from(bookmarks)
-        .where(and(eq(bookmarks.userId, userId), searchCondition, scopeCondition, tagCondition))
-        .orderBy(...keywordOrderBy(query ? defaultSortBy : sortBy));
+        .where(
+            and(
+                eq(bookmarks.userId, userId),
+                searchCondition,
+                scopeCondition,
+                tagCondition,
+                ...cursorConditions(effectiveSortBy, cursor)
+            )
+        )
+        .orderBy(...keywordOrderBy(effectiveSortBy))
+        .limit(limit + lookaheadRows);
 
-    let rows = keywordRows;
+    const pageRows = keywordRows.slice(noRows, limit);
+    const lastRow = pageRows.at(lastRowOffset);
+    const nextCursor = keywordRows.length > limit && lastRow ? encodeBookmarkCursor(effectiveSortBy, lastRow) : null;
+
+    // Semantic matches are relevance-ordered rows that keyword search did not find. They ride beside
+    // the first keyset page instead of inside it, so they never disturb the cursor and their count
+    // does not change the page size.
     const queryEmbedding = await embeddingRequest;
+    let relatedRows: BookmarkListItem[] = [];
 
     if (queryEmbedding) {
-        // Keyword matches keep their position; the vector pass is deduplicated against them below.
-        // The HNSW index is shared across users and pgvector filters after the index scan, so a user
-        // whose rows fall outside the candidate set can receive fewer results. That is acceptable for
-        // this app's small, mostly single-user deployments.
+        // Excluding the keyword condition at the source keeps related rows genuinely semantic, even
+        // when the keyword result spans several pages. The HNSW index is shared across users and
+        // pgvector filters after the index scan, so a sparse user can receive fewer matches.
         const vectorRows = await db
             .select(bookmarkListItemColumns)
             .from(bookmarks)
-            .where(and(eq(bookmarks.userId, userId), scopeCondition, tagCondition, isNotNull(bookmarks.embedding)))
+            .where(
+                and(
+                    eq(bookmarks.userId, userId),
+                    scopeCondition,
+                    tagCondition,
+                    isNotNull(bookmarks.embedding),
+                    ...(searchCondition ? [not(searchCondition)] : [])
+                )
+            )
             .orderBy(cosineDistance(bookmarks.embedding, queryEmbedding))
             .limit(vectorResultLimit);
 
-        const keywordIds = new Set(keywordRows.map((row) => row.id));
-        rows = [...keywordRows, ...vectorRows.filter((row) => !keywordIds.has(row.id))];
+        relatedRows = vectorRows;
     }
 
     const tagsByBookmark = await getBookmarkTags(
-        rows.map((row) => row.id),
+        [...pageRows, ...relatedRows].map((row) => row.id),
         userId
     );
 
-    return rows.map((row) => toSavedBookmark(row, tagsByBookmark.get(row.id) ?? []));
+    return {
+        bookmarks: pageRows.map((row) => toSavedBookmark(row, tagsByBookmark.get(row.id) ?? [])),
+        nextCursor,
+        related: relatedRows.map((row) => toSavedBookmark(row, tagsByBookmark.get(row.id) ?? []))
+    };
 };
 
 const getBookmarkImageUrls = async (
@@ -277,13 +264,4 @@ const deleteBookmark = async (id: string, userId: string): Promise<boolean> => {
     return true;
 };
 
-export {
-    bookmarkExists,
-    bookmarkListItemColumns,
-    deleteBookmark,
-    getBookmarkImageUrls,
-    listBookmarks,
-    saveBookmark,
-    setBookmarkArchived,
-    toSavedBookmark
-};
+export { bookmarkExists, deleteBookmark, getBookmarkImageUrls, listBookmarks, saveBookmark, setBookmarkArchived };

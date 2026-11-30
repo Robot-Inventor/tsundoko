@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { bookmarkListItemColumns, toSavedBookmark } from "./bookmarks";
+import { bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
 import type { SavedBookmark } from "../lib/bookmark";
 import { bookmarks } from "./schema";
 import { db } from "./index";

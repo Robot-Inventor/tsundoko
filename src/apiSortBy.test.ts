@@ -11,7 +11,10 @@ const noContent = 204;
 const badRequest = 400;
 const ok = 200;
 
-const listedBookmarks = type({ title: "string" }).array();
+const listedBookmarks = type({
+    bookmarks: type({ title: "string" }).array(),
+    nextCursor: "string | null"
+});
 
 const state: { current?: TestDatabase } = {};
 
@@ -67,7 +70,7 @@ const titles = async (response: Response): Promise<string[]> => {
         throw new Error(parsed.summary);
     }
 
-    return parsed.map((bookmark) => bookmark.title);
+    return parsed.bookmarks.map((bookmark) => bookmark.title);
 };
 
 beforeAll(async () => {
@@ -178,5 +181,12 @@ describe("bookmark list sort API", () => {
 
         expect(response.status).toBe(ok);
         expect(await titles(response)).toEqual(["middle", "alpha", "zebra"]);
+    });
+
+    it("rejects a damaged cursor", async () => {
+        const app = await bookmarkApp();
+        const response = await app.request("/api/bookmarks?scope=active&cursor=not-a-cursor");
+
+        expect(response.status).toBe(badRequest);
     });
 });
