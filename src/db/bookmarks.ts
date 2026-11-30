@@ -105,7 +105,9 @@ const listBookmarks = async (
                     scopeCondition,
                     tagCondition,
                     isNotNull(bookmarks.embedding),
-                    ...(searchCondition ? [not(searchCondition)] : [])
+                    // A nullable column makes the keyword OR evaluate to NULL, and NOT NULL is still
+                    // NULL, which would drop every row that has no content from the related list.
+                    ...(searchCondition ? [not(sql`coalesce(${searchCondition}, false)`)] : [])
                 )
             )
             .orderBy(cosineDistance(bookmarks.embedding, queryEmbedding))
