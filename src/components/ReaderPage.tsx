@@ -28,6 +28,12 @@ const ReaderPage = (): ReactNode => {
         return <p className="text-muted-foreground">{translate("reader.notFound")}</p>;
     }
 
+    const fallbackContent = bookmark.description ? (
+        <p className="wrap-anywhere">{bookmark.description}</p>
+    ) : (
+        <p className="text-muted-foreground">{translate("reader.noContent")}</p>
+    );
+
     return (
         <article className="mx-auto max-w-3xl space-y-6">
             <div className="space-y-3">
@@ -65,7 +71,7 @@ const ReaderPage = (): ReactNode => {
                     {bookmark.content}
                 </Markdown>
             ) : (
-                <p className="text-muted-foreground">{translate("reader.noContent")}</p>
+                fallbackContent
             )}
         </article>
     );
