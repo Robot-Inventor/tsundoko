@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
 import { PencilIcon } from "lucide-react";
 import { authErrorMessage } from "../lib/errorMessage";
-import { formatDate } from "../lib/dateFormat";
+import { formatDateTime } from "../lib/dateFormat";
 import { formatPasskeyName } from "../lib/localizedNames";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
@@ -182,12 +182,12 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCard
                 </div>
                 <p className="text-xs text-muted-foreground">
                     {translate("common.createdAt", {
-                        date: formatDate(locale, passkey.createdAt, translate("common.unknownDate"))
+                        date: formatDateTime(locale, passkey.createdAt, translate("common.unknownDate"))
                     })}
                 </p>
                 <p className="text-xs text-muted-foreground">
                     {translate("common.lastUsedAt", {
-                        date: formatDate(locale, passkey.lastUsedAt, translate("common.unknownDate"))
+                        date: formatDateTime(locale, passkey.lastUsedAt, translate("common.unknownDate"))
                     })}
                 </p>
             </div>

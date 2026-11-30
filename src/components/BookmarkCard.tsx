@@ -11,8 +11,8 @@ import {
     headerLayoutClass,
     thumbnailLayoutClass
 } from "./bookmarkCardLayout";
+import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
 import type { Bookmark } from "../lib/bookmark";
-import { formatDate } from "../lib/dateFormat";
 import { formatSiteName } from "../lib/localizedNames";
 import { getBookmarkCardActions } from "./bookmarkCardActions";
 import { readableTagColor } from "../lib/tagColor";
@@ -243,7 +243,9 @@ const BookmarkCard = ({
                     </span>
                     {displayedAt && (
                         <time className="shrink-0" dateTime={displayedAt.toISOString()}>
-                            {formatDate(locale, displayedAt.toISOString(), "")}
+                            {showPublishedDate
+                                ? formatPublishedAt(locale, displayedAt.toISOString(), "")
+                                : formatDateTime(locale, displayedAt.toISOString(), "")}
                         </time>
                     )}
                 </CardFooter>
