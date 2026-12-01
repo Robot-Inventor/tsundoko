@@ -3,11 +3,13 @@ import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
 import { ExternalLinkIcon } from "lucide-react";
 import { Markdown } from "@pierre/words/react";
 import type { ReactNode } from "react";
+import { ReaderRelatedArticles } from "./ReaderRelatedArticles";
 import { ReaderTags } from "./ReaderTags";
 import { buttonVariants } from "./ui/button";
 import { useLocale } from "../hooks/useLocale";
 import { useParams } from "@tanstack/react-router";
 import { useReaderContent } from "../hooks/useReaderContent";
+// oxlint-disable-next-line import/max-dependencies
 import { useTranslation } from "react-i18next";
 
 // Words writes HTML directly, so article links need the same tab policy as the bookmark card.
@@ -73,6 +75,8 @@ const ReaderPage = (): ReactNode => {
             ) : (
                 fallbackContent
             )}
+
+            <ReaderRelatedArticles bookmarkId={bookmarkId} />
         </article>
     );
 };
