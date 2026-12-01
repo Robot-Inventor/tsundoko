@@ -7,12 +7,9 @@ export const user = pgTable("user", {
     email: text("email").notNull().unique(),
     emailVerified: boolean("email_verified").default(false).notNull(),
     image: text("image"),
-    // Existing accounts keep Japanese until their owner chooses another language.
     locale: text("locale").default("ja").notNull(),
-    // Each list remembers its own sort option; existing accounts start with the current order.
     sortByActive: text("sort_by_active").default("newest").notNull(),
     sortByArchived: text("sort_by_archived").default("newest").notNull(),
-    // Existing accounts keep opening the original link until they opt into the reader view.
     readerMode: boolean("reader_mode").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
@@ -85,8 +82,6 @@ export const verification = pgTable(
     ]
 );
 
-// Personal access tokens for MCP clients. The key itself is stored as a hash by Better Auth;
-// `permissions` keeps its JSON string form because the plugin serialises it before storage.
 export const apikey = pgTable(
     "apikey",
     {
@@ -136,7 +131,6 @@ export const passkey = pgTable(
         transports: text("transports"),
         createdAt: timestamp("created_at"),
         aaguid: text("aaguid"),
-        // Set on every successful sign-in with this passkey; null means it has not been used yet.
         lastUsedAt: timestamp("last_used_at")
     },
     (table) => [index("passkey_userId_idx").on(table.userId), index("passkey_credentialID_idx").on(table.credentialID)]

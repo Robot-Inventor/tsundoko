@@ -4,8 +4,6 @@ import { countFirstViewItems } from "../lib/firstViewItems";
 const initialItemCount = 1;
 const noColumns = 0;
 
-// The grid's auto-fill tracks are resolved by CSS, so reading them keeps this measurement in
-// sync with the breakpoints, sidebar, and gaps that decide how many columns actually fit.
 const countColumns = (grid: HTMLElement): number => {
     const tracks = getComputedStyle(grid).gridTemplateColumns;
 
@@ -21,7 +19,6 @@ const useViewportItemCount = (): ViewportItemCount => {
     const [grid, setGrid] = useState<HTMLElement | null>(null);
     const [firstViewCount, setFirstViewCount] = useState(initialItemCount);
 
-    // Layout effect: the first skeleton row must already span the viewport before paint.
     useLayoutEffect(() => {
         if (!grid) {
             return;

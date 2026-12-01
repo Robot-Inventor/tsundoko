@@ -8,8 +8,6 @@ const noPage = -1;
 const lastRowOffset = -1;
 const noDifference = 0;
 
-// Related items ride beside the first page only, so the deduped list order is exactly what the
-// rendered list shows. The reader reuses it to find the article's neighbors.
 const uniqueBookmarks = (pages: readonly BookmarkPage[]): Bookmark[] => {
     const seen = new Set<string>();
 
@@ -33,9 +31,6 @@ const removeBookmarkFromPages = (pages: readonly BookmarkPage[], id: string): Bo
         related: page.related.filter((bookmark) => bookmark.id !== id)
     }));
 
-// The browser holds only the loaded pages. A bookmark that sorts after the last loaded row lands
-// at the end of the last page until a refetch reconciles the list, which is close enough for the
-// short-lived optimistic state.
 const insertBookmarkIntoPages = (
     pages: readonly BookmarkPage[],
     bookmark: Bookmark,

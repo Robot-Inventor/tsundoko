@@ -14,17 +14,6 @@ const pinchZoomThreshold = 1.001;
 const gestureOwnerSelector =
     'a, button, label, summary, input, textarea, select, [contenteditable], [role="button"], [role="checkbox"], [role="link"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [data-swipe-zone], [data-slot="toast"]';
 
-interface SwipeToOpenMenuOptions {
-    enabled: boolean;
-    onOpen: () => void;
-}
-
-interface SwipeGesture {
-    pointerId: number;
-    startX: number;
-    startY: number;
-}
-
 // The touch-action rule that keeps horizontal pans for the gesture also blocks panning a zoomed
 // page. Mark the document while zoomed so CSS can hand the pans back to the browser; the menu
 // button still opens the menu. Zoom lives on the visual viewport, not in a media query.
@@ -51,7 +40,7 @@ const useZoomedPageMarker = (): void => {
     }, []);
 };
 
-const useSwipeToOpenMenu = ({ enabled, onOpen }: SwipeToOpenMenuOptions): void => {
+const useSwipeToOpenMenu = ({ enabled, onOpen }: { enabled: boolean; onOpen: () => void }): void => {
     useZoomedPageMarker();
 
     useEffect(() => {
@@ -59,8 +48,7 @@ const useSwipeToOpenMenu = ({ enabled, onOpen }: SwipeToOpenMenuOptions): void =
             return;
         }
 
-        let gesture: SwipeGesture | null = null;
-
+        let gesture: { pointerId: number; startX: number; startY: number } | null = null;
         const endGesture = (): void => {
             gesture = null;
         };
@@ -71,7 +59,7 @@ const useSwipeToOpenMenu = ({ enabled, onOpen }: SwipeToOpenMenuOptions): void =
             // A pinch or a resting thumb adds a second finger; abandon the armed gesture instead of
             // letting either finger move 32px and open the menu mid-zoom.
             if (!event.isPrimary) {
-                gesture = null;
+                endGesture();
 
                 return;
             }
@@ -81,16 +69,14 @@ const useSwipeToOpenMenu = ({ enabled, onOpen }: SwipeToOpenMenuOptions): void =
                 return;
             }
 
+            // Bookmark rows, controls, skeletons and open modals own their own gestures.
             if (!(target instanceof Element)) {
                 return;
             }
 
-            // Bookmark rows, controls, skeletons and open modals own their own gestures.
-            if (target.closest(gestureOwnerSelector) !== null) {
-                return;
-            }
+            const ownsGesture = target.closest(gestureOwnerSelector) !== null;
 
-            if (document.querySelector(openOverlaySelector) !== null) {
+            if (ownsGesture || document.querySelector(openOverlaySelector) !== null) {
                 return;
             }
 
@@ -111,28 +97,30 @@ const useSwipeToOpenMenu = ({ enabled, onOpen }: SwipeToOpenMenuOptions): void =
 
             // A scroll that only later drifts sideways must not turn into a menu swipe.
             if (Math.abs(deltaY) > swipeActivationPx && Math.abs(deltaY) > Math.abs(deltaX)) {
-                gesture = null;
+                endGesture();
 
                 return;
             }
 
             // Rightwards only: the sheet waits at the left edge, so this pulls it in.
             if (deltaX >= swipeActivationPx && deltaX > Math.abs(deltaY)) {
-                gesture = null;
+                endGesture();
                 onOpen();
             }
         };
 
-        document.addEventListener("pointerdown", handlePointerDown);
-        document.addEventListener("pointermove", handlePointerMove);
-        document.addEventListener("pointerup", endGesture);
-        document.addEventListener("pointercancel", endGesture);
+        const controller = new AbortController();
+        const options = {
+            signal: controller.signal
+        } as const;
+
+        document.addEventListener("pointerdown", handlePointerDown, options);
+        document.addEventListener("pointermove", handlePointerMove, options);
+        document.addEventListener("pointerup", endGesture, options);
+        document.addEventListener("pointercancel", endGesture, options);
 
         return (): void => {
-            document.removeEventListener("pointerdown", handlePointerDown);
-            document.removeEventListener("pointermove", handlePointerMove);
-            document.removeEventListener("pointerup", endGesture);
-            document.removeEventListener("pointercancel", endGesture);
+            controller.abort();
         };
     }, [enabled, onOpen]);
 };

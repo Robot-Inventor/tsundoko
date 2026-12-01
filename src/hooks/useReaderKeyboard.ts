@@ -8,7 +8,6 @@ interface ReaderKeyboardOptions {
     prev: string | null;
 }
 
-// Arrow keys move between articles and Escape closes the reader, mirroring the touch gestures.
 const useReaderKeyboard = ({ close, next, open, prev }: ReaderKeyboardOptions): void => {
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent): void => {
@@ -17,7 +16,6 @@ const useReaderKeyboard = ({ close, next, open, prev }: ReaderKeyboardOptions): 
                 target instanceof HTMLElement &&
                 (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
 
-            // Modified arrows belong to browser and OS shortcuts; overlays keep their own Escape.
             const claimed =
                 event.defaultPrevented ||
                 typing ||

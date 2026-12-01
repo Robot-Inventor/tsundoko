@@ -22,8 +22,6 @@ interface BookmarkCardActionsInput {
 }
 
 interface BookmarkCardAction {
-    // The mobile drawer runs a deferred action only after it has closed, so a dialog it opens
-    // does not compete with the drawer's exit and focus handling.
     deferUntilClosed?: boolean;
     icon: LucideIcon;
     label: string;
@@ -48,7 +46,6 @@ const shareBookmark = async (bookmark: Bookmark): Promise<void> => {
             url: bookmark.url
         });
     } catch (error) {
-        // The user dismissing the share sheet rejects with AbortError; nothing went wrong.
         if (error instanceof Error && error.name === "AbortError") {
             return;
         }
@@ -57,8 +54,6 @@ const shareBookmark = async (bookmark: Bookmark): Promise<void> => {
     }
 };
 
-// One definition drives both the desktop hover menu and the mobile long-press drawer,
-// so adding an action to either one automatically adds it to the other.
 const getBookmarkCardActions = ({
     archived,
     bookmark,
@@ -68,8 +63,6 @@ const getBookmarkCardActions = ({
 }: BookmarkCardActionsInput): BookmarkCardAction[] => {
     const actions: BookmarkCardAction[] = [];
 
-    // In reader view a card click navigates to the article, so the original link needs its own
-    // explicit action. With reader view off the card click already opens it.
     if (readerMode) {
         actions.push({
             icon: ExternalLinkIcon,
@@ -88,8 +81,6 @@ const getBookmarkCardActions = ({
         }
     });
 
-    // Browsers without the Web Share API (most desktop ones) cannot share, so the item is
-    // left out instead of showing an action that always fails.
     if (typeof navigator.share === "function") {
         actions.push({
             icon: ShareIcon,

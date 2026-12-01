@@ -13,8 +13,6 @@ interface AccountSummary {
 }
 
 interface Account extends AccountSummary {
-    // When this passes, adding or removing a passkey needs a fresh sign-in; the settings page uses it
-    // to disable those actions before the server has to reject them.
     passkeyEditableUntil: string;
     locale: Locale;
     readerMode: boolean;
@@ -41,7 +39,6 @@ const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Acco
     }
 
     return {
-        // A stored image wins, so a custom avatar only has to fill user.image.
         avatarUrl: row.image ?? (await getGravatarUrl(row.email)),
         email: row.email,
         locale: isLocale(row.locale) ? row.locale : "en",

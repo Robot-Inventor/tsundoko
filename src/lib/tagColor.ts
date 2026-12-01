@@ -4,7 +4,6 @@ const hexColorPattern = /^#[0-9a-f]{6}$/iu;
 const hexChannelPattern = /^#(?<red>[0-9a-f]{2})(?<green>[0-9a-f]{2})(?<blue>[0-9a-f]{2})$/iu;
 const contrastThreshold = 4.5;
 const whiteLuminance = 1;
-// #262626, a little lighter than the dark-mode card, so the computed target is conservative.
 const darkSurfaceLuminance = 0.0194;
 const channelMaximum = 255;
 const whiteChannel = 1;
@@ -12,12 +11,7 @@ const blackChannel = 0;
 const hexRadix = 16;
 const hexDigitsPerChannel = 2;
 const searchIterations = 20;
-// Luminance where white and black text reach the same contrast ratio.
-const contrastSplitLuminance = 0.17913;
-const blackText = "#000000";
-const whiteText = "#ffffff";
 
-// The sRGB transfer curve, named after the published formulas.
 const srgbDecodeThreshold = 0.04045;
 const srgbEncodeThreshold = 0.0031308;
 const srgbOffset = 0.055;
@@ -28,7 +22,6 @@ const inverseSrgbGamma = whiteChannel / srgbGamma;
 const contrastOffset = 0.05;
 const midpointDivisor = 2;
 const iterationStep = 1;
-// The 8-bit hex round trip can land a hair below the ratio the continuous search found.
 const roundingMargin = 0.05;
 
 const luminanceWeights = {
@@ -36,6 +29,10 @@ const luminanceWeights = {
     green: 0.7152,
     red: 0.2126
 } as const;
+
+const contrastSplitLuminance = 0.17913;
+const blackText = "#000000";
+const whiteText = "#ffffff";
 
 const tagColorPresets = [
     "#e5484d",
@@ -65,8 +62,6 @@ const encode = (linear: number): number => {
     return Math.round(Math.min(whiteChannel, Math.max(blackChannel, value)) * channelMaximum);
 };
 
-// Channels stay in linear light so blending with black or white keeps the hue without
-// leaving the sRGB gamut.
 const parseHexColor = (hex: string): LinearColor | null => {
     const groups = hexChannelPattern.exec(hex)?.groups;
 
@@ -98,8 +93,6 @@ const blendToward = (color: LinearColor, target: number, amount: number): Linear
     color[2] + (target - color[2]) * amount
 ];
 
-// Moves lightness only as far as the contrast target requires, so a color that already reads
-// on the surface keeps its exact value.
 const readableOn = (color: LinearColor, surfaceLuminance: number, target: number): string => {
     if (contrastRatio(relativeLuminance(color), surfaceLuminance) >= contrastThreshold) {
         return toHex(color);
@@ -122,7 +115,6 @@ const readableOn = (color: LinearColor, surfaceLuminance: number, target: number
     return toHex(blendToward(color, target, Math.min(whiteChannel, passing + roundingMargin)));
 };
 
-// One CSS value serves both schemes: the app already sets color-scheme, and light-dark() follows it.
 const readableTagColor = (color: string | null): string | undefined => {
     const parsed = color ? parseHexColor(color) : null;
 
@@ -139,8 +131,6 @@ const tagChipTextColor = (color: string): string => {
     return parsed && relativeLuminance(parsed) > contrastSplitLuminance ? blackText : whiteText;
 };
 
-// React's CSSProperties has no index signature for custom properties; declaring the two keys
-// here lets the chip pass them inline without a cast.
 interface TagChipStyle extends CSSProperties {
     "--tag-color": string;
     "--tag-text-color": string;

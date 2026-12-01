@@ -7,9 +7,6 @@ interface ReaderNavigation {
     open: (id: string | null) => void;
 }
 
-// Swiping and keyboard navigation share one destination shape: the neighbor keeps the list
-// context in its URL, and closing returns to the list path with replace so the dismissed
-// reader drops out of history.
 const useReaderNavigation = (context: ReaderListContext): ReaderNavigation => {
     const navigate = useNavigate();
     const search = useMemo(() => serializeReaderListContext(context), [context]);

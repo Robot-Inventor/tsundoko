@@ -3,7 +3,6 @@ import { bookmarks } from "./schema";
 
 type BookmarkRow = typeof bookmarks.$inferSelect;
 
-// Client-facing columns: `content` stays search-only and `archivedAt` never leaves the server.
 const bookmarkListItemColumns = {
     addedAt: bookmarks.addedAt,
     description: bookmarks.description,
@@ -17,7 +16,6 @@ const bookmarkListItemColumns = {
     url: bookmarks.url
 } as const;
 
-// `content` and `embedding` are excluded from list reads: they are search-only internals.
 type BookmarkListItem = Omit<BookmarkRow, "archivedAt" | "content" | "embedding" | "userId">;
 
 const toSavedBookmark = (row: BookmarkListItem, tagNames: string[]): SavedBookmark => ({

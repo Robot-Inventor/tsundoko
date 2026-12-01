@@ -12,13 +12,11 @@ interface AccountContextValue {
     account: Account | null;
     // True when the last fetch failed, so the settings page can offer a retry instead of loading forever.
     failed: boolean;
-    // Settings calls this after saving so the sidebar avatar and name change without a reload.
     refresh: () => void;
 }
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 
-// A failed request is an error state rather than a missing account, so callers can tell the two apart.
 const loadAccount = async (): Promise<Account> => {
     const response = await meClient.api.me.$get();
 

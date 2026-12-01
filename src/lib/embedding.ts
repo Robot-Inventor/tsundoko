@@ -4,8 +4,6 @@ import { runOutbound } from "./outboundLimit";
 import { type } from "arktype";
 
 const requestTimeoutMs = 3000;
-// One vector per bookmark is built from the start of the article body. The models behind the
-// endpoint have token limits, and the opening section carries the topic a search is likely to match.
 const maxContentLength = 6000;
 
 const embeddingResponse = type({
@@ -30,8 +28,6 @@ const embeddingInput = ({ content, description, tags = [], title }: EmbeddingSou
         .join("\n");
 };
 
-// Search and save both treat an unavailable embedding as "no vector": the caller falls back to
-// keyword search, or stores the bookmark with a NULL embedding so it can be backfilled later.
 const embed = async (text: string, key: string): Promise<number[] | null> => {
     const apiKey = env.EMBEDDING_API_KEY;
 
@@ -40,7 +36,6 @@ const embed = async (text: string, key: string): Promise<number[] | null> => {
     }
 
     try {
-        // Provider docs usually show the base URL with a trailing slash; avoid a double slash.
         const endpoint = `${env.EMBEDDING_BASE_URL.replace(/\/+$/u, "")}/embeddings`;
         const response = await runOutbound(key, () =>
             fetch(endpoint, {
@@ -71,7 +66,6 @@ const embed = async (text: string, key: string): Promise<number[] | null> => {
 
         const vector = parsed.data[0]?.embedding;
 
-        // A vector of the wrong size cannot be stored in the column; dropping it keeps the bookmark saveable.
         if (vector?.length !== embeddingDimensions) {
             // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
             console.warn("Embedding dimensions do not match the bookmarks column.");

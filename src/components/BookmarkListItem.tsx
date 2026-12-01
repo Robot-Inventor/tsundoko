@@ -9,36 +9,17 @@ import { SwipeReveal } from "./SwipeReveal";
 import { useAccountContext } from "../hooks/useAccount";
 import { useBookmarkActions } from "../hooks/useBookmarkActions";
 
-// A swipe reveals the colored background in proportion to the finger travel; crossing
-// 30% of the row width reveals the icon, releasing past it commits the action.
 const swipeThresholdRatio = 0.3;
-// Small movements are still taps and must keep opening the bookmark link.
 const dragActivationPx = 8;
 const longPressDurationMs = 500;
 
 const clampOffset = (offset: number, width: number): number => Math.min(Math.max(offset, -width), width);
 
 const resolvePendingAction = (offsetPx: number, archived: boolean): BookmarkActionKind | null => {
-    if (offsetPx > restingOffsetPx) {
-        return archived ? "unarchive" : "archive";
-    }
+    if (offsetPx === restingOffsetPx) return null;
+    if (offsetPx < restingOffsetPx) return "delete";
 
-    if (offsetPx < restingOffsetPx) {
-        return "delete";
-    }
-
-    return null;
-};
-
-// Sends the action once the slide-out finished; the optimistic removal then unmounts the item.
-const commitAfterSlideOut = (
-    action: BookmarkActionKind,
-    bookmark: Bookmark,
-    onCommitted: (kind: BookmarkActionKind, bookmark: Bookmark) => void
-): void => {
-    window.setTimeout(() => {
-        onCommitted(action, bookmark);
-    }, exitAnimationMs);
+    return archived ? "unarchive" : "archive";
 };
 
 interface SwipeGesture {
@@ -54,19 +35,6 @@ interface SwipeGesture {
     onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => void;
 }
 
-// A swipe that moved must not also activate the stretched bookmark link under the finger.
-const createClickCaptureGuard =
-    (suppressClick: React.RefObject<boolean>) =>
-    (event: React.MouseEvent<HTMLDivElement>): void => {
-        if (!suppressClick.current) {
-            return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        suppressClick.current = false;
-    };
-
 // oxlint-disable-next-line max-lines-per-function -- Swipe and long press share one gesture state machine on the same pointer stream.
 const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: () => void): SwipeGesture => {
     const { requestAction } = useBookmarkActions();
@@ -74,8 +42,6 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
     const [dragging, setDragging] = useState(false);
     const [iconVisible, setIconVisible] = useState(false);
     const [exitAction, setExitAction] = useState<BookmarkActionKind | null>(null);
-    // Keeps the reveal's style during the return so its icon can animate out instead of
-    // vanishing the instant the offset hits rest.
     const [returnAction, setReturnAction] = useState<BookmarkActionKind | null>(null);
     const gesture = useRef<{
         longPressTimer: number | null;
@@ -87,11 +53,15 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
     const returnTimer = useRef<number | null>(null);
 
     const suppressClick = useRef(false);
-    // oxlint-disable-next-line react/refs -- Only the ref object is passed on; it is never read during render.
-    const onContentClickCapture = createClickCaptureGuard(suppressClick);
 
-    // The reveal stays mounted for one exit-animation cycle so the icon fades out and the
-    // strip collapses in step with the returning card.
+    const onContentClickCapture = (event: React.MouseEvent<HTMLDivElement>): void => {
+        if (!suppressClick.current) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClick.current = false;
+    };
+
     const resetToResting = (action: BookmarkActionKind | null): void => {
         if (returnTimer.current !== null) {
             clearTimeout(returnTimer.current);
@@ -122,19 +92,13 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
     };
 
     const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
-        // Touch-only gesture (pointer devices use the hover menu); clears the suppress flag a clickless drag may have left.
-        if (event.pointerType !== touchPointerType || exitAction) {
-            return;
-        }
+        if (event.pointerType !== touchPointerType || exitAction) return;
 
         const { clientX, pointerId } = event;
-        // A fresh press ends a collapse still animating so its style cannot bleed into the new drag.
         setReturnAction(null);
         suppressClick.current = false;
         gesture.current = {
             longPressTimer: window.setTimeout(() => {
-                // The tap ending a long press must not open the link, and the same finger
-                // must not start a swipe once the drawer has opened.
                 suppressClick.current = true;
                 gesture.current = null;
                 onLongPress();
@@ -149,13 +113,13 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
         const { current } = gesture;
         const { clientX, currentTarget, pointerId } = event;
 
-        if (!current || pointerId !== current.pointerId) {
-            return;
-        }
+        if (!current || pointerId !== current.pointerId) return;
 
-        const { startX } = current;
-        const rawOffset = clientX - startX;
-        if (!current.moved && Math.abs(rawOffset) > dragActivationPx) {
+        const rawOffset = clientX - current.startX;
+
+        if (!current.moved) {
+            if (Math.abs(rawOffset) <= dragActivationPx) return;
+
             if (current.longPressTimer !== null) {
                 clearTimeout(current.longPressTimer);
             }
@@ -163,8 +127,6 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
             current.moved = true;
             setDragging(true);
             currentTarget.setPointerCapture(pointerId);
-        } else if (!current.moved) {
-            return;
         }
 
         suppressClick.current = true;
@@ -175,25 +137,24 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
     };
 
     const handlePointerEnd = (event: React.PointerEvent<HTMLDivElement>): void => {
-        if (!releaseGesture()) {
-            return;
-        }
+        if (!releaseGesture()) return;
 
         const { offsetWidth: width } = event.currentTarget;
+        const pendingAction = resolvePendingAction(offsetPx, archived);
 
         if (Math.abs(offsetPx) < width * swipeThresholdRatio) {
-            resetToResting(resolvePendingAction(offsetPx, archived));
+            resetToResting(pendingAction);
 
             return;
         }
 
-        const action = resolvePendingAction(offsetPx, archived) ?? "delete";
+        const action = pendingAction ?? "delete";
         setExitAction(action);
         setOffsetPx(action === "delete" ? -width : width);
-        commitAfterSlideOut(action, bookmark, (kind, item) => {
-            requestAction(kind, item);
-            resetToResting(kind);
-        });
+        window.setTimeout(() => {
+            requestAction(action, bookmark);
+            resetToResting(action);
+        }, exitAnimationMs);
     };
 
     const handlePointerCancel = (): void => {
@@ -228,6 +189,10 @@ const BookmarkListItem = ({ archived, bookmark, eager, showPublishedDate }: Book
     const readerMode = account?.readerMode ?? false;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
+    const openEditor = (): void => {
+        setEditOpen(true);
+    };
+
     const swipe = useSwipeToAction(archived, bookmark, () => {
         setDrawerOpen(true);
     });
@@ -258,7 +223,6 @@ const BookmarkListItem = ({ archived, bookmark, eager, showPublishedDate }: Book
                 className="relative h-full touch-pan-y select-none [-webkit-touch-callout:none] max-sm:px-4 max-sm:py-3"
                 onClickCapture={swipe.onContentClickCapture}
                 onContextMenu={(event) => {
-                    // Only touch devices need the native menu suppressed; desktop keeps right-click actions.
                     if (window.matchMedia("(hover: none)").matches) {
                         event.preventDefault();
                     }
@@ -273,9 +237,7 @@ const BookmarkListItem = ({ archived, bookmark, eager, showPublishedDate }: Book
                     archived={archived}
                     bookmark={bookmark}
                     eager={eager}
-                    onEdit={() => {
-                        setEditOpen(true);
-                    }}
+                    onEdit={openEditor}
                     readerMode={readerMode}
                     showPublishedDate={showPublishedDate}
                 />
@@ -284,9 +246,7 @@ const BookmarkListItem = ({ archived, bookmark, eager, showPublishedDate }: Book
             <BookmarkItemDrawer
                 archived={archived}
                 bookmark={bookmark}
-                onEdit={() => {
-                    setEditOpen(true);
-                }}
+                onEdit={openEditor}
                 onOpenChange={setDrawerOpen}
                 open={drawerOpen}
                 readerMode={readerMode}

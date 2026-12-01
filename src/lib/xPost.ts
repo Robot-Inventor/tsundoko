@@ -7,14 +7,11 @@ const renderDpr = 2;
 const maxXPostTitleLength = 100;
 const maxThumbnailBytes = 5_242_880;
 
-// Matches post detail pages such as /user/status/123 and /i/status/123, including their /photo and /video variants.
-// URL parsing lowercases the hostname already, so no case handling is needed here.
 const isXPostUrl = (url: URL): boolean =>
     xPostHostnames.has(url.hostname) && url.pathname.split("/").includes("status");
 
 const titleSegmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 
-// Grapheme-aware head so the cut point never splits a surrogate pair or a ZWJ emoji sequence.
 const firstGraphemes = (text: string, length: number): string =>
     Array.from(titleSegmenter.segment(text), (segment) => segment.segment)
         // oxlint-disable-next-line no-magic-numbers -- Keep the first `length` graphemes.
@@ -29,7 +26,6 @@ interface XPostThumbnail {
 
 const renderXPost = async (url: URL): Promise<XPostThumbnail> => {
     const xeet = await loadXeet();
-    // The lookup callback enables the resolver's DNS-hop SSRF guard for user-supplied URLs.
     const host = xeet.whatwgHost({ lookup: (hostname) => dns.resolve(hostname) });
     const { post } = await xeet.resolve(
         url.href,

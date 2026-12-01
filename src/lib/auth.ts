@@ -35,8 +35,6 @@ const auth = betterAuth({
             keyExpiration: {
                 maxExpiresIn: 365
             },
-            // The app applies its own fixed-window token limit; the plugin's counter only resets
-            // after a quiet window, which throttles a steadily busy client for the wrong reason.
             rateLimit: {
                 enabled: false
             },
@@ -45,8 +43,6 @@ const auth = betterAuth({
         passkey({
             registration: {
                 afterVerification: async (contextData) => {
-                    // Only the signup flow carries the marker. A signed-in user adding a passkey from
-                    // settings has none, so the plugin's normal registration path must run.
                     if (contextData.context !== signupContextMarker) {
                         return;
                     }

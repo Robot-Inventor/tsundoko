@@ -29,10 +29,7 @@ const searchInput = type({
 
 const bookmarkIdInput = type({ id: "string.uuid" });
 
-const addBookmarkInput = type({
-    "tags?": "string[]",
-    url: "string"
-});
+const addBookmarkInput = type({ "tags?": "string[]", url: "string" });
 
 const updateBookmarkInput = type({
     id: "string.uuid",
@@ -40,10 +37,7 @@ const updateBookmarkInput = type({
     "title?": type("string.trim").to(type("string").atLeastLength(minimumTitleLength))
 });
 
-const archiveBookmarkInput = type({
-    archived: "boolean",
-    id: "string.uuid"
-});
+const archiveBookmarkInput = type({ archived: "boolean", id: "string.uuid" });
 
 const updateTagInput = type({
     color: "string | null",
@@ -81,13 +75,15 @@ const rateLimitFailure = async (
         : errorResult(`Rate limit exceeded. Retry after ${String(result.retryAfterSeconds)} seconds.`);
 };
 
-const searchBookmarks = async (userId: string, input: typeof searchInput.infer): Promise<CallToolResult> => {
-    const limited = await rateLimitFailure(bookmarkListLimiter, userId);
+const withRateLimit =
+    <TInput extends unknown[]>(
+        limiter: (key: string) => Promise<RateLimitResult>,
+        handler: (userId: string, ...input: TInput) => Promise<CallToolResult>
+    ): ((userId: string, ...input: TInput) => Promise<CallToolResult>) =>
+    async (userId, ...input) =>
+        (await rateLimitFailure(limiter, userId)) ?? handler(userId, ...input);
 
-    if (limited) {
-        return limited;
-    }
-
+const searchBookmarks = withRateLimit(bookmarkListLimiter, async (userId, input: typeof searchInput.infer) => {
     const query = input.query?.trim() ?? "";
     const cursor = input.cursor ? decodeBookmarkCursor(defaultSortBy, input.cursor) : null;
 
@@ -107,15 +103,9 @@ const searchBookmarks = async (userId: string, input: typeof searchInput.infer):
             userId
         )
     );
-};
+});
 
-const getBookmark = async (userId: string, id: string): Promise<CallToolResult> => {
-    const limited = await rateLimitFailure(bookmarkListLimiter, userId);
-
-    if (limited) {
-        return limited;
-    }
-
+const getBookmark = withRateLimit(bookmarkListLimiter, async (userId, id: string) => {
     const bookmark = await getBookmarkWithContent(id, userId);
 
     if (!bookmark) {
@@ -129,38 +119,21 @@ const getBookmark = async (userId: string, id: string): Promise<CallToolResult> 
     }
 
     const notice = `\n\n[Content truncated at ${String(contentCharacterLimit)} characters.]`;
-    // Reserve the notice so the returned body stays within the advertised limit.
     // oxlint-disable-next-line no-magic-numbers -- Zero is the start of the body.
     const truncated = body.slice(0, contentCharacterLimit - notice.length);
 
     return textResult({ ...bookmark, content: `${truncated}${notice}` });
-};
+});
 
-const listTagsForTool = async (userId: string): Promise<CallToolResult> => {
-    const limited = await rateLimitFailure(tagListLimiter, userId);
+const listTagsForTool = withRateLimit(tagListLimiter, async (userId) => textResult(await listTags(userId)));
 
-    return limited ?? textResult(await listTags(userId));
-};
-
-const listRelatedBookmarks = async (userId: string, id: string): Promise<CallToolResult> => {
-    const limited = await rateLimitFailure(bookmarkListLimiter, userId);
-
-    if (limited) {
-        return limited;
-    }
-
+const listRelatedBookmarks = withRateLimit(bookmarkListLimiter, async (userId, id: string) => {
     const related = await getRelatedBookmarks(id, userId);
 
     return related ? textResult(related) : errorResult("Bookmark not found.");
-};
+});
 
-const editTag = async (userId: string, input: typeof updateTagInput.infer): Promise<CallToolResult> => {
-    const limited = await rateLimitFailure(tagWriteLimiter, userId);
-
-    if (limited) {
-        return limited;
-    }
-
+const editTag = withRateLimit(tagWriteLimiter, async (userId, input: typeof updateTagInput.infer) => {
     const [name] = normalizeTagNames([input.name]) ?? [];
     const color = input.color?.toLowerCase() ?? null;
 
@@ -175,15 +148,9 @@ const editTag = async (userId: string, input: typeof updateTagInput.infer): Prom
     const updated = await updateTag({ color, id: input.id, name, userId });
 
     return updated ? textResult(updated) : errorResult("Tag not found.");
-};
+});
 
-const addBookmark = async (userId: string, input: typeof addBookmarkInput.infer): Promise<CallToolResult> => {
-    const limited = await rateLimitFailure(bookmarkWriteLimiter, userId);
-
-    if (limited) {
-        return limited;
-    }
-
+const addBookmark = withRateLimit(bookmarkWriteLimiter, async (userId, input: typeof addBookmarkInput.infer) => {
     const tags = normalizeTagNames(input.tags ?? []);
 
     if (!tags) {
@@ -203,7 +170,7 @@ const addBookmark = async (userId: string, input: typeof addBookmarkInput.infer)
         case "saveFailed":
             return errorResult("Could not save the bookmark.");
     }
-};
+});
 
 const editBookmark = async (userId: string, input: typeof updateBookmarkInput.infer): Promise<CallToolResult> => {
     if (!("title" in input) && !("tags" in input)) {
@@ -239,29 +206,17 @@ const editBookmark = async (userId: string, input: typeof updateBookmarkInput.in
     return updated ? textResult(updated) : errorResult("Bookmark not found.");
 };
 
-const setArchived = async (userId: string, id: string, archived: boolean): Promise<CallToolResult> => {
-    const limited = await rateLimitFailure(bookmarkWriteLimiter, userId);
-
-    if (limited) {
-        return limited;
-    }
-
+const setArchived = withRateLimit(bookmarkWriteLimiter, async (userId, id: string, archived: boolean) => {
     const updated = await setBookmarkArchived(id, archived ? new Date() : null, userId);
 
     return updated ? textResult(updated) : errorResult("Bookmark not found.");
-};
+});
 
-const removeBookmark = async (userId: string, id: string): Promise<CallToolResult> => {
-    const limited = await rateLimitFailure(bookmarkWriteLimiter, userId);
-
-    if (limited) {
-        return limited;
-    }
-
+const removeBookmark = withRateLimit(bookmarkWriteLimiter, async (userId, id: string) => {
     const deleted = await deleteBookmark(id, userId);
 
     return deleted ? textResult({ deleted: true, id }) : errorResult("Bookmark not found.");
-};
+});
 
 export {
     addBookmark,

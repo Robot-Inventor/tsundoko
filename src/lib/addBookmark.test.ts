@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { requestBookmark } from "./addBookmark";
+import { requestBookmark } from "./bookmarkClient";
 
 const unauthorized = 401;
 const forbidden = 403;

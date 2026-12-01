@@ -69,4 +69,4 @@ const deleteToken = async (id: string): Promise<void> => {
     await request(`/api/tokens/${encodeURIComponent(id)}`, { method: "DELETE" });
 };
 
-export { type ApiToken, type CreatedApiToken, type TokenPermissions, createToken, deleteToken, listTokens };
+export { type ApiToken, type CreateTokenRequest, type CreatedApiToken, createToken, deleteToken, listTokens };

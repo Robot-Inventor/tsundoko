@@ -1,9 +1,10 @@
 // oxlint-disable import/max-dependencies -- The card handles rename, deletion, and locale-aware labels.
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type PasskeyError, type PasskeySummary, toPasskeyError } from "../lib/passkey";
 import { type ReactNode, useState } from "react";
 import { useDeletePasskey, useRenamePasskey } from "../hooks/usePasskeyMutations";
 import { Button } from "./ui/button";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Input } from "./ui/Input";
 import { PencilIcon } from "lucide-react";
 import { authErrorMessage } from "../lib/errorMessage";
@@ -12,157 +13,56 @@ import { formatPasskeyName } from "../lib/localizedNames";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
 
-interface RenameDialogProps {
-    name: string;
-    onClose: () => void;
-    open: boolean;
-    passkeyId: string;
-}
-
-const RenameDialog = ({ name, onClose, open, passkeyId }: RenameDialogProps): ReactNode => {
-    const [value, setValue] = useState(name);
-    const [error, setError] = useState<string | null>(null);
-    const renamePasskey = useRenamePasskey();
-    const { t: translate } = useTranslation();
-
-    const save = async (): Promise<void> => {
-        setError(null);
-
-        try {
-            const result = await renamePasskey.mutateAsync({ id: passkeyId, name: value.trim() });
-
-            if (result.error) {
-                setError(authErrorMessage(toPasskeyError(result.error), "passkey.saveFailed"));
-            } else {
-                onClose();
-            }
-        } catch {
-            setError(translate("errors.passkey.saveFailed"));
-        }
-    };
-
-    const close = (): void => {
-        // Discard an abandoned edit so reopening starts from the saved name.
-        setValue(name);
-        onClose();
-    };
-
-    return (
-        <Dialog
-            onOpenChange={(nextOpen) => {
-                if (!nextOpen) {
-                    close();
-                }
-            }}
-            open={open}
-        >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{translate("passkey.renameTitle")}</DialogTitle>
-                </DialogHeader>
-                <form
-                    className="space-y-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void save();
-                    }}
-                >
-                    <Input
-                        aria-label={translate("passkey.nameLabel")}
-                        onChange={(event) => {
-                            setValue(event.target.value);
-                        }}
-                        required
-                        value={value}
-                    />
-                    {error ? (
-                        <p className="text-sm text-destructive" role="alert">
-                            {error}
-                        </p>
-                    ) : null}
-                    <DialogFooter className="flex-row justify-end">
-                        <Button onClick={close} type="button" variant="outline">
-                            {translate("common.cancel")}
-                        </Button>
-                        <Button disabled={renamePasskey.isPending || value.trim() === ""} type="submit">
-                            {translate("common.save")}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-    );
-};
-
-interface DeleteDialogProps {
-    name: string;
-    onClose: () => void;
-    onError: (error: PasskeyError) => void;
-    open: boolean;
-    passkeyId: string;
-}
-
-const DeleteDialog = ({ name, onClose, onError, open, passkeyId }: DeleteDialogProps): ReactNode => {
-    const deletePasskey = useDeletePasskey();
-    const { t: translate } = useTranslation();
-
-    const remove = async (): Promise<void> => {
-        const result = await deletePasskey.mutateAsync(passkeyId);
-
-        if (!result.ok) {
-            onError({ code: result.code, message: "" });
-        }
-
-        onClose();
-    };
-
-    return (
-        <Dialog
-            onOpenChange={(nextOpen) => {
-                if (!nextOpen) {
-                    onClose();
-                }
-            }}
-            open={open}
-        >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{translate("passkey.deleteTitle")}</DialogTitle>
-                    <DialogDescription>{translate("passkey.deleteDescription", { name })}</DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="flex-row justify-end">
-                    <Button onClick={onClose} type="button" variant="outline">
-                        {translate("common.cancel")}
-                    </Button>
-                    <Button
-                        disabled={deletePasskey.isPending}
-                        onClick={() => {
-                            void remove();
-                        }}
-                        variant="destructive"
-                    >
-                        {translate("common.delete")}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
-
 interface PasskeyCardProps {
     canDelete: boolean;
-    // Deleting needs a fresh sign-in, so the button stays disabled while the banner explains why.
     deleteAllowed: boolean;
     onError: (error: PasskeyError) => void;
     passkey: PasskeySummary;
 }
 
+// oxlint-disable-next-line max-lines-per-function -- Rename and delete share one card's state.
 const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCardProps): ReactNode => {
     const [renaming, setRenaming] = useState(false);
+    const [renameValue, setRenameValue] = useState(passkey.name);
+    const [renameError, setRenameError] = useState<string | null>(null);
     const [deleting, setDeleting] = useState(false);
+    const deletePasskey = useDeletePasskey();
+    const renamePasskey = useRenamePasskey();
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
     const name = formatPasskeyName(passkey.name, locale, translate("passkey.defaultName"));
+
+    const openRename = (): void => {
+        setRenameValue(passkey.name);
+        setRenameError(null);
+        setRenaming(true);
+    };
+
+    const saveName = async (): Promise<void> => {
+        setRenameError(null);
+
+        try {
+            const result = await renamePasskey.mutateAsync({ id: passkey.id, name: renameValue.trim() });
+
+            if (result.error) {
+                setRenameError(authErrorMessage(toPasskeyError(result.error), "passkey.saveFailed"));
+            } else {
+                setRenaming(false);
+            }
+        } catch {
+            setRenameError(translate("errors.passkey.saveFailed"));
+        }
+    };
+
+    const removePasskey = async (): Promise<void> => {
+        const result = await deletePasskey.mutateAsync(passkey.id);
+
+        if (!result.ok) {
+            onError({ code: result.code, message: "" });
+        }
+
+        setDeleting(false);
+    };
 
     return (
         <div className="flex flex-wrap items-start justify-between gap-3 py-4">
@@ -171,9 +71,7 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCard
                     <p className="truncate font-medium">{name}</p>
                     <Button
                         aria-label={translate("common.renamePasskeyLabel", { name })}
-                        onClick={() => {
-                            setRenaming(true);
-                        }}
+                        onClick={openRename}
                         size="icon-sm"
                         variant="ghost"
                     >
@@ -204,22 +102,68 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCard
                     {translate("common.delete")}
                 </Button>
             ) : null}
-            <RenameDialog
-                name={passkey.name}
-                onClose={() => {
-                    setRenaming(false);
+            <Dialog
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen) {
+                        setRenaming(false);
+                    }
                 }}
                 open={renaming}
-                passkeyId={passkey.id}
-            />
-            <DeleteDialog
-                name={name}
-                onClose={() => {
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{translate("passkey.renameTitle")}</DialogTitle>
+                    </DialogHeader>
+                    <form
+                        className="space-y-4"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            void saveName();
+                        }}
+                    >
+                        <Input
+                            aria-label={translate("passkey.nameLabel")}
+                            onChange={(event) => {
+                                setRenameValue(event.target.value);
+                            }}
+                            required
+                            value={renameValue}
+                        />
+                        {renameError ? (
+                            <p className="text-sm text-destructive" role="alert">
+                                {renameError}
+                            </p>
+                        ) : null}
+                        <DialogFooter className="flex-row justify-end">
+                            <Button
+                                onClick={() => {
+                                    setRenaming(false);
+                                }}
+                                type="button"
+                                variant="outline"
+                            >
+                                {translate("common.cancel")}
+                            </Button>
+                            <Button disabled={renamePasskey.isPending || renameValue.trim() === ""} type="submit">
+                                {translate("common.save")}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+            <ConfirmDialog
+                busy={deletePasskey.isPending}
+                confirmLabel={translate("common.delete")}
+                description={translate("passkey.deleteDescription", { name })}
+                onCancel={() => {
                     setDeleting(false);
                 }}
-                onError={onError}
+                onConfirm={() => {
+                    void removePasskey();
+                }}
                 open={deleting}
-                passkeyId={passkey.id}
+                title={translate("passkey.deleteTitle")}
+                variant="destructive"
             />
         </div>
     );

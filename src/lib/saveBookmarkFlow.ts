@@ -14,9 +14,6 @@ interface SaveBookmarkRequest {
     userId: string;
 }
 
-// The REST route and the MCP add_bookmark tool share this pipeline so both apply the same URL
-// normalisation, duplicate check, preview fetch, and image warming. A blocked preview still saves
-// the URL: hosts such as Amazon reject server-side fetches from datacenter IPs.
 const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): Promise<SaveBookmarkOutcome> => {
     const parsed = parseBookmarkUrl(url);
 

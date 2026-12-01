@@ -5,8 +5,6 @@ import { eq } from "drizzle-orm";
 import { passkey } from "../db/auth-schema";
 import { type } from "arktype";
 
-// The registration ceremony is two calls: options (which starts the browser prompt) and verification
-// (which stores the passkey). Guarding both means a stale session cannot start a prompt or finish one.
 const guardedPaths = new Set(["/passkey/generate-register-options", "/passkey/verify-registration"]);
 
 const signupVerifyBody = type({ createSession: "boolean = false" });
@@ -17,6 +15,10 @@ const authenticationResponse = type({
     }
 });
 
+const failPasskey = (status: "BAD_REQUEST" | "FORBIDDEN" | "UNAUTHORIZED", code: string): never => {
+    throw APIError.from(status, { code, message: code });
+};
+
 const hasSignupContext = (request: Request | undefined): boolean =>
     request ? new URL(request.url).searchParams.has("context") : false;
 
@@ -26,16 +28,10 @@ const isSignupVerify = (body: unknown): boolean => {
     return !(parsed instanceof type.errors) && parsed.createSession;
 };
 
-// Settings can add or remove passkeys only while the sign-in is recent. Signup has no session yet, so
-// it is recognised by the query marker and left to the existing validation in auth.ts.
+// Passkeys may only change while the sign-in is fresh; signup has no session and is validated elsewhere.
 const guardPasskeyChanges = createAuthMiddleware(async (context) => {
-    // Deletion runs through /api/passkeys/:id, which checks freshness and keeps the last passkey inside
-    // one transaction; the plugin's own endpoint would allow a concurrent check-then-delete race.
     if (context.path === "/passkey/delete-passkey") {
-        throw APIError.from("BAD_REQUEST", {
-            code: "auth.passkeyDeleteUnavailable",
-            message: "auth.passkeyDeleteUnavailable"
-        });
+        failPasskey("BAD_REQUEST", "auth.passkeyDeleteUnavailable");
     }
 
     if (!guardedPaths.has(context.path)) {
@@ -51,25 +47,18 @@ const guardPasskeyChanges = createAuthMiddleware(async (context) => {
                 : isSignupVerify(context.body);
 
         if (!signup) {
-            throw APIError.from("UNAUTHORIZED", {
-                code: "passkey.reauthenticate",
-                message: "passkey.reauthenticate"
-            });
+            failPasskey("UNAUTHORIZED", "passkey.reauthenticate");
         }
 
         return;
     }
 
     if (!isPasskeyEditingAllowed(getPasskeyEditingDeadline(new Date(session.session.createdAt)))) {
-        throw APIError.from("FORBIDDEN", {
-            code: "passkey.reauthenticate",
-            message: "passkey.reauthenticate"
-        });
+        failPasskey("FORBIDDEN", "passkey.reauthenticate");
     }
 });
 
 const recordPasskeyUsage = createAuthMiddleware(async (context) => {
-    // After hooks also run for failed endpoints, so only a successful verification may mark the passkey.
     if (context.path !== "/passkey/verify-authentication" || isAPIError(context.context.returned)) {
         return;
     }
@@ -80,8 +69,6 @@ const recordPasskeyUsage = createAuthMiddleware(async (context) => {
         return;
     }
 
-    // The credential ID is the WebAuthn identifier the browser just used, so it points at the row that
-    // was verified without trusting any user-supplied passkey id.
     try {
         await db.update(passkey).set({ lastUsedAt: new Date() }).where(eq(passkey.credentialID, parsed.response.id));
     } catch {

@@ -41,8 +41,6 @@ const createSignupToken = ({ email, locale, name }: SignupInfo): string => {
     return `${payload}.${sign(payload)}`;
 };
 
-// The signed token is a bearer credential, so it stays in an HttpOnly cookie instead of the
-// passkey plugin's query-string `context`.
 const setSignupCookie = (context: Context, token: string, secure: boolean): void => {
     setCookie(context, signupCookieName, token, {
         httpOnly: true,

@@ -14,8 +14,6 @@ type RateLimitKey = (context: Context<AuthEnv>) => string;
 
 const userIdRateLimitKey: RateLimitKey = (context) => context.get("userId");
 
-// A fixed window per caller is enough here: the goal is to bound outbound work, not to smooth bursts
-// precisely. A limiter can be shared by routes that spend the same resource.
 const createRateLimiter = ({ limit }: { limit: number }) => {
     const limiter = new RateLimiterMemory({ duration: rateLimitWindowSeconds, points: limit });
 

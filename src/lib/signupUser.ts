@@ -12,6 +12,10 @@ const registrationBody = type({ createSession: "boolean" });
 
 const guardExpiresAt = new Date("9999-12-31T00:00:00.000Z");
 
+const failSignup: (status: APIError["status"], code: string) => never = (status, code) => {
+    throw APIError.from(status, { code, message: code });
+};
+
 const isUniqueViolation = (error: unknown): boolean =>
     typeof error === "object" && error !== null && "code" in error && error.code === uniqueViolationCode;
 
@@ -19,10 +23,7 @@ const resolveSignupUser = (request: Request | undefined): { displayName: string;
     const signup = readSignupTokenFromRequest(request);
 
     if (!signup) {
-        throw new APIError("BAD_REQUEST", {
-            code: invalidSignupCode,
-            message: invalidSignupCode
-        });
+        failSignup("BAD_REQUEST", invalidSignupCode);
     }
 
     return {
@@ -33,23 +34,16 @@ const resolveSignupUser = (request: Request | undefined): { displayName: string;
 };
 
 const verifySignup = (body: unknown, request: Request | undefined): SignupInfo => {
-    // The plugin only opens a transaction when a session is created. Signup must use that path.
     const parsed = registrationBody(body);
 
     if (parsed instanceof type.errors || !parsed.createSession) {
-        throw new APIError("BAD_REQUEST", {
-            code: "auth.passkeyRegistrationFailed",
-            message: "auth.passkeyRegistrationFailed"
-        });
+        failSignup("BAD_REQUEST", "auth.passkeyRegistrationFailed");
     }
 
     const signup = readSignupTokenFromRequest(request);
 
     if (!signup) {
-        throw new APIError("BAD_REQUEST", {
-            code: invalidSignupCode,
-            message: invalidSignupCode
-        });
+        failSignup("BAD_REQUEST", invalidSignupCode);
     }
 
     return signup;
@@ -61,21 +55,13 @@ const createSignupUser = async (
     signup: SignupInfo
 ): Promise<{ userId: string }> => {
     if (!(await signupAllowed())) {
-        throw new APIError("FORBIDDEN", {
-            code: "auth.signupClosed",
-            message: "auth.signupClosed"
-        });
+        failSignup("FORBIDDEN", "auth.signupClosed");
     }
 
     if (await emailTaken(signup.email)) {
-        throw new APIError("CONFLICT", {
-            code: "auth.emailTaken",
-            message: "auth.emailTaken"
-        });
+        failSignup("CONFLICT", "auth.emailTaken");
     }
 
-    // A singleton row with a unique index gives first-writer-wins when signups are closed.
-    // Inserting it in this transaction rolls the claim back if a later write fails.
     if (!env.ENABLE_SIGNUP) {
         try {
             await adapter.create({
@@ -90,10 +76,7 @@ const createSignupUser = async (
             });
         } catch (error) {
             if (isUniqueViolation(error)) {
-                throw new APIError("FORBIDDEN", {
-                    code: "auth.signupClosed",
-                    message: "auth.signupClosed"
-                });
+                failSignup("FORBIDDEN", "auth.signupClosed");
             }
 
             throw error;
@@ -116,10 +99,7 @@ const createSignupUser = async (
         });
     } catch (error) {
         if (isUniqueViolation(error)) {
-            throw new APIError("CONFLICT", {
-                code: "auth.emailTaken",
-                message: "auth.emailTaken"
-            });
+            failSignup("CONFLICT", "auth.emailTaken");
         }
 
         throw error;

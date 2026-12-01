@@ -16,16 +16,11 @@ import { type } from "arktype";
 import { validator } from "hono/validator";
 
 const imageRequestLimit = 5000;
-// The cache key is the bookmark id or the site's hostname, and neither is reused for different
-// content, so a browser can keep a cached image for a month without revalidating it.
 const imageCacheControl = "private, max-age=2592000, immutable";
-// A proxy response is a temporary stand-in for an image the cache could not store, and it holds
-// third-party bytes, so it gets a shorter lifetime without the immutable promise.
 const proxyCacheControl = "private, max-age=86400";
 
 const imageRateLimit = rateLimitMiddleware(createRateLimiter({ limit: imageRequestLimit }));
 
-// The proxy is keyed by bookmark id, so only saved bookmarks' images can be fetched.
 const bookmarkId = type("string.uuid");
 
 const imageIdQuery = validator("query", (value): string | null => {
@@ -49,7 +44,6 @@ const serveCached = (context: Context<AuthEnv>, webp: Uint8Array<ArrayBuffer>): 
 };
 
 const serveImage = async (context: Context<AuthEnv>, imageUrl: string | null): Promise<Response> => {
-    // Error responses must not be cached by the browser, unlike successful ones.
     context.header("Cache-Control", "no-store");
 
     if (!imageUrl) {
@@ -57,8 +51,6 @@ const serveImage = async (context: Context<AuthEnv>, imageUrl: string | null): P
     }
 
     try {
-        // The slot stays held until the body has been read: the 10 MiB buffer is the expensive part,
-        // not just the connection.
         const image = await runImageOutbound(context.get("userId"), () => fetchValidImage(imageUrl));
 
         if (!image) {
@@ -78,9 +70,6 @@ const serveImage = async (context: Context<AuthEnv>, imageUrl: string | null): P
     }
 };
 
-// A cache miss is filled inside the request that noticed it; the same bytes are then served instead
-// of reading the file back. When the fill cannot produce a usable image, the plain proxy below is
-// still tried, so a page that sharp rejects can still render in the browser.
 const fillCache = async (
     context: Context<AuthEnv>,
     fill: () => Promise<Uint8Array<ArrayBuffer> | null>,
@@ -150,12 +139,7 @@ const imageApi = new Hono<AuthEnv>()
             return serveCached(context, stored);
         }
 
-        return fillCache(
-            context,
-            () => cacheRemoteFavicon(hostname, bookmark.faviconUrl),
-            // Google renders the sources the page favicon cannot, so retry it instead of the stored URL.
-            googleFaviconUrl(hostname)
-        );
+        return fillCache(context, () => cacheRemoteFavicon(hostname, bookmark.faviconUrl), googleFaviconUrl(hostname));
     });
 
 export { imageApi };

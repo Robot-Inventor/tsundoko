@@ -1,4 +1,11 @@
-import { type AuthInfo, McpServer, createMcpHandler } from "@modelcontextprotocol/server";
+import {
+    type AuthInfo,
+    McpServer,
+    type StandardSchemaWithJSON,
+    type ToolCallback,
+    createMcpHandler
+} from "@modelcontextprotocol/server";
+import { type TokenAction, hasTokenPermission, scopesToPermissions } from "../lib/tokenPermissions";
 import {
     addBookmark,
     addBookmarkInput,
@@ -16,11 +23,42 @@ import {
     updateBookmarkInput,
     updateTagInput
 } from "./tools";
-import { hasTokenPermission, scopesToPermissions } from "../lib/tokenPermissions";
 import packageInfo from "../../package.json";
 import { type } from "arktype";
 
-// oxlint-disable-next-line max-statements, max-lines-per-function -- Registering the tools is one linear wiring step.
+const toolHints = {
+    delete: {
+        annotations: {
+            destructiveHint: true
+        }
+    },
+    read: {
+        annotations: {
+            readOnlyHint: true
+        }
+    },
+    write: {}
+} as const;
+
+// oxlint-disable eslint-core-js/camelcase -- The keys are the published MCP tool names.
+const descriptions = {
+    add_bookmark:
+        "Save a URL as a bookmark. The server fetches the page title, description, and thumbnail, so this may take a few seconds.",
+    archive_bookmark: "Archive a bookmark, or restore it from the archive when archived is false.",
+    delete_bookmark: "Permanently delete a bookmark. This cannot be undone.",
+    get_bookmark:
+        "Fetch one saved bookmark by id, including the extracted article body as Markdown. Long articles are truncated.",
+    list_related_bookmarks:
+        "List up to 5 saved bookmarks semantically closest to one bookmark, by id. Returns title, URL, description, tags, and dates, ordered by embedding similarity.",
+    list_tags: "List the user's tags with their bookmark counts and colors.",
+    search_bookmarks:
+        "Search the user's saved bookmarks by keyword and semantic similarity. Returns title, URL, description, tags, and dates. Pass the returned nextCursor with limit to page through results; the first page also lists semantic-only matches in related.",
+    update_bookmark: "Update a bookmark's title and/or tags. Providing tags replaces the full tag list.",
+    update_tag:
+        "Update a tag's name and color. A name another tag already uses merges the two, and the existing tag keeps its name and color. Color is a hex value like #12a594, or null to clear it."
+} as const;
+// oxlint-enable eslint-core-js/camelcase
+
 const createServer = ({ authInfo }: { authInfo?: AuthInfo }): McpServer => {
     const server = new McpServer({ name: "tsundoko", version: packageInfo.version });
     const userId = authInfo?.clientId;
@@ -30,124 +68,33 @@ const createServer = ({ authInfo }: { authInfo?: AuthInfo }): McpServer => {
         return server;
     }
 
-    const searchTool = server.registerTool(
-        "search_bookmarks",
-        {
-            annotations: {
-                readOnlyHint: true
-            },
-            description:
-                "Search the user's saved bookmarks by keyword and semantic similarity. Returns title, URL, description, tags, and dates. Pass the returned nextCursor with limit to page through results; the first page also lists semantic-only matches in related.",
-            inputSchema: searchInput
-        },
-        async (input) => searchBookmarks(userId, input)
+    // oxlint-disable-next-line max-params -- The four arguments are the tool's immutable registration fields.
+    const register = <TInput extends StandardSchemaWithJSON>(
+        action: TokenAction,
+        name: keyof typeof descriptions,
+        inputSchema: TInput,
+        handler: ToolCallback<TInput>
+    ): void => {
+        const description = descriptions[name];
+        const tool = server.registerTool(name, { ...toolHints[action], description, inputSchema }, handler);
+
+        if (!hasTokenPermission(permissions, action)) {
+            tool.disable();
+        }
+    };
+
+    register("read", "search_bookmarks", searchInput, async (input) => searchBookmarks(userId, input));
+    register("read", "get_bookmark", bookmarkIdInput, async ({ id }) => getBookmark(userId, id));
+    register("read", "list_related_bookmarks", bookmarkIdInput, async ({ id }) => listRelatedBookmarks(userId, id));
+    register("read", "list_tags", type({}), async () => listTagsForTool(userId));
+    register("write", "add_bookmark", addBookmarkInput, async (input) => addBookmark(userId, input));
+    register("write", "update_bookmark", updateBookmarkInput, async (input) => editBookmark(userId, input));
+    register("write", "archive_bookmark", archiveBookmarkInput, async ({ archived, id }) =>
+        setArchived(userId, id, archived)
     );
 
-    const getTool = server.registerTool(
-        "get_bookmark",
-        {
-            annotations: {
-                readOnlyHint: true
-            },
-            description:
-                "Fetch one saved bookmark by id, including the extracted article body as Markdown. Long articles are truncated.",
-            inputSchema: bookmarkIdInput
-        },
-        async ({ id }) => getBookmark(userId, id)
-    );
-
-    const relatedTool = server.registerTool(
-        "list_related_bookmarks",
-        {
-            annotations: {
-                readOnlyHint: true
-            },
-            description:
-                "List up to 5 saved bookmarks semantically closest to one bookmark, by id. Returns title, URL, description, tags, and dates, ordered by embedding similarity.",
-            inputSchema: bookmarkIdInput
-        },
-        async ({ id }) => listRelatedBookmarks(userId, id)
-    );
-
-    const tagsTool = server.registerTool(
-        "list_tags",
-        {
-            annotations: {
-                readOnlyHint: true
-            },
-            description: "List the user's tags with their bookmark counts and colors.",
-            inputSchema: type({})
-        },
-        async () => listTagsForTool(userId)
-    );
-
-    const addTool = server.registerTool(
-        "add_bookmark",
-        {
-            description:
-                "Save a URL as a bookmark. The server fetches the page title, description, and thumbnail, so this may take a few seconds.",
-            inputSchema: addBookmarkInput
-        },
-        async (input) => addBookmark(userId, input)
-    );
-
-    const updateTool = server.registerTool(
-        "update_bookmark",
-        {
-            description: "Update a bookmark's title and/or tags. Providing tags replaces the full tag list.",
-            inputSchema: updateBookmarkInput
-        },
-        async (input) => editBookmark(userId, input)
-    );
-
-    const archiveTool = server.registerTool(
-        "archive_bookmark",
-        {
-            description: "Archive a bookmark, or restore it from the archive when archived is false.",
-            inputSchema: archiveBookmarkInput
-        },
-        async ({ archived, id }) => setArchived(userId, id, archived)
-    );
-
-    const updateTagTool = server.registerTool(
-        "update_tag",
-        {
-            description:
-                "Update a tag's name and color. A name another tag already uses merges the two, and the existing tag keeps its name and color. Color is a hex value like #12a594, or null to clear it.",
-            inputSchema: updateTagInput
-        },
-        async (input) => editTag(userId, input)
-    );
-
-    const deleteTool = server.registerTool(
-        "delete_bookmark",
-        {
-            annotations: {
-                destructiveHint: true
-            },
-            description: "Permanently delete a bookmark. This cannot be undone.",
-            inputSchema: bookmarkIdInput
-        },
-        async ({ id }) => removeBookmark(userId, id)
-    );
-
-    if (!hasTokenPermission(permissions, "read")) {
-        searchTool.disable();
-        getTool.disable();
-        relatedTool.disable();
-        tagsTool.disable();
-    }
-
-    if (!hasTokenPermission(permissions, "write")) {
-        addTool.disable();
-        updateTool.disable();
-        archiveTool.disable();
-        updateTagTool.disable();
-    }
-
-    if (!hasTokenPermission(permissions, "delete")) {
-        deleteTool.disable();
-    }
+    register("write", "update_tag", updateTagInput, async (input) => editTag(userId, input));
+    register("delete", "delete_bookmark", bookmarkIdInput, async ({ id }) => removeBookmark(userId, id));
 
     return server;
 };

@@ -1,17 +1,6 @@
 import { trackingParamRules } from "./trackingParamRules";
 
-type ParamMatcher =
-    | {
-          readonly kind: "all";
-      }
-    | {
-          readonly kind: "name";
-          readonly name: string;
-      }
-    | {
-          readonly kind: "pattern";
-          readonly pattern: RegExp;
-      };
+type ParamMatcher = (key: string, pair: string) => boolean;
 
 interface RuleTarget {
     readonly host: string;
@@ -26,7 +15,6 @@ interface TrackingParamRule {
     readonly pathPrefix: string;
 }
 
-// Commas inside a regex value must survive the option split, e.g. /^kk=\w{6,}/.
 const splitOptions = (options: string): string[] => {
     const escapedComma = "\u0001";
     const protectedOptions = options.replace(/\/(?:\\.|[^/])*\//gu, (pattern) => pattern.replaceAll(",", escapedComma));
@@ -36,18 +24,13 @@ const splitOptions = (options: string): string[] => {
 
 const parseMatcher = (option: string): ParamMatcher | null => {
     if (option === "removeparam") {
-        return {
-            kind: "all"
-        };
+        return (): boolean => true;
     }
 
     const value = option.slice("removeparam=".length);
 
     if (!value.startsWith("/")) {
-        return {
-            kind: "name",
-            name: value
-        };
+        return (key): boolean => key === value;
     }
 
     const pattern = /^\/(?<source>.*)\/(?<flags>[a-z]*)$/u.exec(value);
@@ -58,14 +41,11 @@ const parseMatcher = (option: string): ParamMatcher | null => {
         return null;
     }
 
-    return {
-        kind: "pattern",
-        pattern: new RegExp(source, flags)
-    };
+    const regex = new RegExp(source, flags);
+
+    return (_key, pair): boolean => regex.test(pair);
 };
 
-// Supports global rules, ||host^, ||host/path^ and ||host. patterns. Path prefixes are literal;
-// wildcard paths and targets with a query or fragment are skipped.
 const parseTarget = (target: string): RuleTarget | null => {
     if (target === "") {
         return {
@@ -160,26 +140,14 @@ const appliesTo = (rule: TrackingParamRule, url: URL): boolean => {
     return !rule.hosts.length || rule.hosts.some((pattern) => matchesHost(url.hostname, pattern));
 };
 
-const matchesParam = (matcher: ParamMatcher, key: string, pair: string): boolean => {
-    if (matcher.kind === "all") {
-        return true;
-    }
-
-    if (matcher.kind === "name") {
-        return key === matcher.name;
-    }
-
-    return matcher.pattern.test(pair);
-};
-
-const rules = trackingParamRules.map(parseRule).filter((rule): rule is TrackingParamRule => rule !== null);
+const rules = trackingParamRules.map(parseRule).filter((rule) => rule !== null);
 
 const shouldRemove = (key: string, pair: string, url: URL): boolean => {
     let remove = false;
     let keep = false;
 
     for (const rule of rules) {
-        if (appliesTo(rule, url) && matchesParam(rule.matcher, key, pair)) {
+        if (appliesTo(rule, url) && rule.matcher(key, pair)) {
             if (rule.exception) {
                 keep = true;
             } else {

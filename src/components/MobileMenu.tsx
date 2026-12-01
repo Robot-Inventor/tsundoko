@@ -15,11 +15,7 @@ interface MobileMenuProps {
     searchOpen: boolean;
 }
 
-// The header's sheet and the empty-space swipe share one open state, so the gesture lives
-// beside the trigger instead of in the layout that renders them.
 const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: MobileMenuProps): ReactNode => {
-    // Stays set after closing: Base UI reads finalFocus while the popup unmounts, so clearing it
-    // on close would restore focus to the trigger again. The next trigger open clears it.
     const [openedBySwipe, setOpenedBySwipe] = useState(false);
     const { t: translate } = useTranslation();
 
@@ -28,8 +24,6 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
         onOpenChange(true);
     }, [onOpenChange]);
 
-    // Base UI only reports opens that come from its own interactions, so this marks every
-    // trigger press while the swipe path above marks the gesture.
     const handleOpenChange = (nextOpen: boolean): void => {
         if (nextOpen) {
             setOpenedBySwipe(false);
@@ -38,9 +32,6 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
         onOpenChange(nextOpen);
     };
 
-    // Safari applies :focus-visible to programmatic focus, so returning focus to the trigger
-    // after a swipe leaves a ring on the hamburger button. A keyboard close keeps it for tab
-    // users, and a desktop takeover must still move focus to the sidebar's home link.
     const resolveFinalFocus = (closeType: string): HTMLElement | boolean | null => {
         const staysMobile = !window.matchMedia(desktopLayout).matches;
         const suppressReturnFocus = openedBySwipe && closeType !== "keyboard" && staysMobile;
@@ -48,7 +39,6 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
         return suppressReturnFocus ? false : finalFocus(closeType);
     };
 
-    // While the search bar is open its input owns the header, so a swipe must not fight typing.
     useSwipeToOpenMenu({
         enabled: !open && !searchOpen,
         onOpen: openBySwipe

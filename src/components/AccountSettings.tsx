@@ -4,7 +4,6 @@ import { type ReactNode, useRef, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { notifyError, notifySuccess } from "../lib/appToast";
 import { usePatchAccount, useUpdateAccountName, useUpdateAvatar } from "../hooks/useAccountMutations";
-import type { Account } from "../lib/meClient";
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
 import { ReaderModeSettings } from "./ReaderModeSettings";
@@ -16,159 +15,42 @@ import { useTranslation } from "react-i18next";
 
 const avatarAccept = "image/png,image/jpeg,image/webp";
 
-interface AvatarFormProps {
-    account: Account;
-}
-
-interface AccountFormProps {
-    account: Account;
-}
-
-const AvatarForm = ({ account }: AvatarFormProps): ReactNode => {
-    const fileInput = useRef<HTMLInputElement>(null);
-    const [error, setError] = useState<string | null>(null);
+// oxlint-disable-next-line max-lines-per-function -- The three account forms share one loaded account.
+const AccountSettings = (): ReactNode => {
+    const { account } = useAccountContext();
+    const { locale, setLocale } = useLocale();
     const updateAvatar = useUpdateAvatar();
+    const updateName = useUpdateAccountName();
+    const patchAccount = usePatchAccount();
+    const fileInput = useRef<HTMLInputElement>(null);
+    const [avatarError, setAvatarError] = useState<string | null>(null);
+    const [nameEdit, setNameEdit] = useState<string | null>(null);
+    const [nameError, setNameError] = useState<string | null>(null);
     const { t: translate } = useTranslation();
 
-    const run = async (request: RequestInit): Promise<void> => {
-        setError(null);
+    const sendAvatar = async (request: RequestInit): Promise<void> => {
+        setAvatarError(null);
 
         try {
             await updateAvatar.mutateAsync(request);
             notifySuccess(translate("settings.avatarChanged"));
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : errorMessage("avatar.changeFailed"));
+            setAvatarError(cause instanceof Error ? cause.message : errorMessage("avatar.changeFailed"));
         }
     };
 
-    const hasCustomAvatar = account.avatarUrl.startsWith("data:");
-
-    return (
-        <div className="space-y-2">
-            <div className="flex items-center gap-4">
-                <Avatar size="lg">
-                    <AvatarImage alt="" referrerPolicy="no-referrer" src={account.avatarUrl} />
-                    <AvatarFallback aria-hidden="true">{Array.from(account.name)[0] ?? ""}</AvatarFallback>
-                </Avatar>
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        disabled={updateAvatar.isPending}
-                        onClick={() => {
-                            fileInput.current?.click();
-                        }}
-                        size="sm"
-                        variant="outline"
-                    >
-                        {translate("settings.changeAvatar")}
-                    </Button>
-                    {hasCustomAvatar ? (
-                        <Button
-                            disabled={updateAvatar.isPending}
-                            onClick={() => {
-                                void run({
-                                    method: "DELETE"
-                                });
-                            }}
-                            size="sm"
-                            variant="ghost"
-                        >
-                            {translate("settings.useGravatar")}
-                        </Button>
-                    ) : null}
-                </div>
-                <input
-                    accept={avatarAccept}
-                    aria-label={translate("settings.avatarInputLabel")}
-                    className="sr-only"
-                    onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        // Clearing lets the same file be picked again after a failed upload.
-                        event.target.value = "";
-
-                        if (file) {
-                            void run({
-                                body: file,
-                                headers: {
-                                    "content-type": file.type
-                                },
-                                method: "POST"
-                            });
-                        }
-                    }}
-                    ref={fileInput}
-                    tabIndex={-1}
-                    type="file"
-                />
-            </div>
-            {error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            ) : null}
-        </div>
-    );
-};
-
-const NameForm = ({ account }: AccountFormProps): ReactNode => {
-    // The prop is only the initial value; the user's edit wins once they type, so an
-    // account refresh after saving never clobbers or resurrects stale text.
-    const [edit, setEdit] = useState<string | null>(null);
-    const name = edit ?? account.name;
-    const [error, setError] = useState<string | null>(null);
-    const updateName = useUpdateAccountName();
-    const { t: translate } = useTranslation();
-
-    const save = async (): Promise<void> => {
-        setError(null);
+    const saveName = async (nextName: string): Promise<void> => {
+        setNameError(null);
 
         try {
-            await updateName.mutateAsync(name.trim());
+            await updateName.mutateAsync(nextName);
             notifySuccess(translate("settings.saveSuccess"));
         } catch {
-            setError(translate("errors.auth.updateFailed"));
+            setNameError(translate("errors.auth.updateFailed"));
         }
     };
 
-    return (
-        <form
-            className="space-y-2"
-            onSubmit={(event) => {
-                event.preventDefault();
-                void save();
-            }}
-        >
-            <label className="block text-sm font-medium" htmlFor="account-name">
-                {translate("auth.usernameLabel")}
-            </label>
-            <div className="flex gap-2">
-                <Input
-                    autoComplete="nickname"
-                    id="account-name"
-                    onChange={(event) => {
-                        setEdit(event.target.value);
-                    }}
-                    required
-                    value={name}
-                />
-                <Button disabled={updateName.isPending || name.trim() === ""} type="submit">
-                    {translate("common.save")}
-                </Button>
-            </div>
-            {error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            ) : null}
-        </form>
-    );
-};
-
-const LanguageForm = (): ReactNode => {
-    const { locale, setLocale } = useLocale();
-    const patchAccount = usePatchAccount();
-    const { t: translate } = useTranslation();
-
-    const change = (next: string | null): void => {
+    const changeLocale = (next: string | null): void => {
         if (!isLocale(next)) {
             return;
         }
@@ -179,7 +61,16 @@ const LanguageForm = (): ReactNode => {
         });
     };
 
-    // Base UI resolves the trigger text from Root's items, so the raw value is shown without them.
+    if (!account) {
+        return (
+            <section className="space-y-4">
+                <h2 className="text-lg font-semibold">{translate("settings.accountTitle")}</h2>
+                <p className="text-muted-foreground">{translate("common.loading")}</p>
+            </section>
+        );
+    }
+
+    const name = nameEdit ?? account.name;
     const languages = [
         {
             label: translate("settings.languageJa"),
@@ -192,41 +83,113 @@ const LanguageForm = (): ReactNode => {
     ] as const;
 
     return (
-        <div className="space-y-2">
-            <p className="text-sm font-medium">{translate("settings.languageLabel")}</p>
-            <Select items={languages} onValueChange={change} value={locale}>
-                <SelectTrigger aria-label={translate("settings.languageLabel")} className="w-40">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {languages.map((language) => (
-                        <SelectItem key={language.value} value={language.value}>
-                            {language.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </div>
-    );
-};
-
-const AccountSettings = (): ReactNode => {
-    const { account } = useAccountContext();
-    const { t: translate } = useTranslation();
-
-    return (
         <section className="space-y-4">
             <h2 className="text-lg font-semibold">{translate("settings.accountTitle")}</h2>
-            {account ? (
-                <>
-                    <AvatarForm account={account} />
-                    <NameForm account={account} />
-                    <LanguageForm />
-                    <ReaderModeSettings />
-                </>
-            ) : (
-                <p className="text-muted-foreground">{translate("common.loading")}</p>
-            )}
+            <div className="space-y-2">
+                <div className="flex items-center gap-4">
+                    <Avatar size="lg">
+                        <AvatarImage alt="" referrerPolicy="no-referrer" src={account.avatarUrl} />
+                        <AvatarFallback aria-hidden="true">{Array.from(account.name)[0] ?? ""}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            disabled={updateAvatar.isPending}
+                            onClick={() => {
+                                fileInput.current?.click();
+                            }}
+                            size="sm"
+                            variant="outline"
+                        >
+                            {translate("settings.changeAvatar")}
+                        </Button>
+                        {account.avatarUrl.startsWith("data:") ? (
+                            <Button
+                                disabled={updateAvatar.isPending}
+                                onClick={() => {
+                                    void sendAvatar({ method: "DELETE" });
+                                }}
+                                size="sm"
+                                variant="ghost"
+                            >
+                                {translate("settings.useGravatar")}
+                            </Button>
+                        ) : null}
+                    </div>
+                    <input
+                        accept={avatarAccept}
+                        aria-label={translate("settings.avatarInputLabel")}
+                        className="sr-only"
+                        onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = "";
+
+                            if (file) {
+                                void sendAvatar({
+                                    body: file,
+                                    headers: {
+                                        "content-type": file.type
+                                    },
+                                    method: "POST"
+                                });
+                            }
+                        }}
+                        ref={fileInput}
+                        tabIndex={-1}
+                        type="file"
+                    />
+                </div>
+                {avatarError ? (
+                    <p className="text-sm text-destructive" role="alert">
+                        {avatarError}
+                    </p>
+                ) : null}
+            </div>
+            <form
+                className="space-y-2"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    void saveName(name.trim());
+                }}
+            >
+                <label className="block text-sm font-medium" htmlFor="account-name">
+                    {translate("auth.usernameLabel")}
+                </label>
+                <div className="flex gap-2">
+                    <Input
+                        autoComplete="nickname"
+                        id="account-name"
+                        onChange={(event) => {
+                            setNameEdit(event.target.value);
+                        }}
+                        required
+                        value={name}
+                    />
+                    <Button disabled={updateName.isPending || name.trim() === ""} type="submit">
+                        {translate("common.save")}
+                    </Button>
+                </div>
+                {nameError ? (
+                    <p className="text-sm text-destructive" role="alert">
+                        {nameError}
+                    </p>
+                ) : null}
+            </form>
+            <div className="space-y-2">
+                <p className="text-sm font-medium">{translate("settings.languageLabel")}</p>
+                <Select items={languages} onValueChange={changeLocale} value={locale}>
+                    <SelectTrigger aria-label={translate("settings.languageLabel")} className="w-40">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {languages.map((language) => (
+                            <SelectItem key={language.value} value={language.value}>
+                                {language.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <ReaderModeSettings />
         </section>
     );
 };

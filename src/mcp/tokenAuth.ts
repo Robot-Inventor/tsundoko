@@ -21,8 +21,6 @@ type McpAuthOutcome =
           status: "unauthorized";
       };
 
-// MCP clients pass the personal access token as a bearer token. Better Auth hashes the presented
-// value and also applies the token's own rate limit before the tools run.
 const authenticateMcpToken = async (request: Request): Promise<McpAuthOutcome> => {
     const match = /^Bearer\s+(?<token>\S+)$/iu.exec(request.headers.get("authorization") ?? "");
     const token = match?.groups?.["token"];

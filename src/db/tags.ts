@@ -3,7 +3,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { bookmarkTags, bookmarks, tags } from "./schema";
 import { db } from "./index";
 
-// Tags with no remaining bookmark are hidden: they cannot be created or edited on their own yet.
 const listTags = async (userId: string): Promise<TagSummary[]> => {
     const rows = await db
         .select({
@@ -34,8 +33,6 @@ interface TagUpdateResult {
     name: string;
 }
 
-// Renaming onto a name another tag already owns merges the two: the bookmarks move to the
-// existing tag, which keeps its spelling and color, and the edited tag disappears.
 const updateTag = async ({ color, id, name, userId }: TagUpdate): Promise<TagUpdateResult | null> =>
     db.transaction(async (tx) => {
         const [source] = await tx
@@ -84,7 +81,6 @@ const updateTag = async ({ color, id, name, userId }: TagUpdate): Promise<TagUpd
         };
     });
 
-// bookmark_tags rows go with the tag through their foreign key.
 const deleteTag = async (id: string, userId: string): Promise<boolean> => {
     const [deleted] = await db
         .delete(tags)

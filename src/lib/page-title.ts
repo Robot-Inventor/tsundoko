@@ -1,10 +1,11 @@
 import type { TFunction } from "i18next";
 
+const home = {
+    label: "page.home",
+    searchLabel: "page.homeSearch"
+} as const;
+
 const pages = {
-    "/": {
-        label: "page.home",
-        searchLabel: "page.homeSearch"
-    },
     "/archive": {
         label: "page.archive",
         searchLabel: "page.archiveSearch"
@@ -30,43 +31,16 @@ const pages = {
     }
 } as const;
 
-type Page = (typeof pages)[keyof typeof pages];
+type Page = typeof home | (typeof pages)[keyof typeof pages];
+
+const pagePrefixes = Object.entries(pages);
 
 const getPage = (pathname: string): Page => {
-    if (pathname.startsWith("/archive")) {
-        return pages["/archive"];
-    }
+    const [, page = home] = pagePrefixes.find(([prefix]) => pathname.startsWith(prefix)) ?? [];
 
-    if (pathname.startsWith("/settings")) {
-        return pages["/settings"];
-    }
-
-    if (pathname.startsWith("/login")) {
-        return pages["/login"];
-    }
-
-    if (pathname.startsWith("/reader")) {
-        return pages["/reader"];
-    }
-
-    if (pathname.startsWith("/signup")) {
-        return pages["/signup"];
-    }
-
-    if (pathname.startsWith("/share")) {
-        return pages["/share"];
-    }
-
-    if (pathname.startsWith("/tags")) {
-        return pages["/tags"];
-    }
-
-    return pages["/"];
+    return page;
 };
 
-// Tag pages are the only pages whose title comes from a path parameter. The router's params flip
-// to the destination while a navigation is still pending, so the title derives the tag from the
-// presented pathname instead of useParams to stay on the page that is actually rendered.
 const tagPathPrefix = "/tags/";
 
 const getTagParam = (pathname: string): string | null => {
@@ -79,12 +53,10 @@ const getTagParam = (pathname: string): string | null => {
     return tag === "" ? null : tag;
 };
 
-// Only pages with a bookmark list define a search label; the home label covers any future page that
-// stays searchable without listing bookmarks itself.
 const getSearchLabel = (pathname: string): string => {
     const page = getPage(pathname);
 
-    return "searchLabel" in page ? page.searchLabel : pages["/"].searchLabel;
+    return "searchLabel" in page ? page.searchLabel : home.searchLabel;
 };
 
 const getPageTitle = (label: string, translate: TFunction): string => translate("page.title", { page: label });

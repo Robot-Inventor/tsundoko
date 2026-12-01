@@ -3,10 +3,8 @@ import { isLocale, localeCookieName } from "./lib/locale";
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
 import { httpStatus } from "./lib/httpStatus";
-import { themeCookieName } from "./lib/appTheme";
+import { themeCookieName } from "./lib/theme";
 
-// The installed app's icon, splash, and shortcut names follow the OS theme and the chosen locale,
-// so the manifest is built per request from client hints and the cookies the page sets.
 const manifestApi = new Hono().get("/manifest.webmanifest", (context) => {
     const theme = parseTheme({
         cookie: getCookie(context, themeCookieName),

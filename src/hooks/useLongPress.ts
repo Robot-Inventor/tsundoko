@@ -1,7 +1,6 @@
 import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react";
 
 const longPressDurationMs = 500;
-// A finger that travels further than this is scrolling, not holding.
 const moveTolerancePx = 10;
 
 interface LongPressHandlers {
@@ -13,8 +12,6 @@ interface LongPressHandlers {
     onPointerUp: () => void;
 }
 
-// Touch only: mouse users reach the same action through the hover menu, and a long mouse press
-// would otherwise fire while selecting text.
 const useLongPress = (onLongPress: () => void): LongPressHandlers => {
     const timer = useRef<number | null>(null);
     const origin = useRef<{ x: number; y: number } | null>(null);
@@ -29,7 +26,6 @@ const useLongPress = (onLongPress: () => void): LongPressHandlers => {
         origin.current = null;
     };
 
-    // A row removed while held must not open the drawer after the fact.
     useEffect(
         () => (): void => {
             if (timer.current !== null) {
@@ -44,14 +40,12 @@ const useLongPress = (onLongPress: () => void): LongPressHandlers => {
             return;
         }
 
-        // The tap that ended the hold must not navigate.
         event.preventDefault();
         event.stopPropagation();
         suppressClick.current = false;
     };
 
     const handleContextMenu = (event: ReactMouseEvent<HTMLElement>): void => {
-        // Only touch devices need the native menu suppressed; desktop keeps right-click actions.
         if (window.matchMedia("(hover: none)").matches) {
             event.preventDefault();
         }
@@ -64,7 +58,6 @@ const useLongPress = (onLongPress: () => void): LongPressHandlers => {
 
         suppressClick.current = false;
 
-        // Capture keeps the release on this row even when the finger drifts off it.
         event.currentTarget.setPointerCapture(event.pointerId);
 
         origin.current = {

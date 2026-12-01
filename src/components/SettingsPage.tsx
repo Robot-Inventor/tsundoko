@@ -6,12 +6,13 @@ import type { ReactNode } from "react";
 import { useAccountContext } from "../hooks/useAccount";
 import { useTranslation } from "react-i18next";
 
-const SettingsContent = (): ReactNode => {
+const SettingsPage = (): ReactNode => {
     const { account, failed, refresh } = useAccountContext();
     const { t: translate } = useTranslation();
+    let content: ReactNode = <p className="text-muted-foreground">{translate("common.loading")}</p>;
 
     if (failed) {
-        return (
+        content = (
             <div className="space-y-3">
                 <p className="text-sm text-destructive" role="alert">
                     {translate("settings.loadFailed")}
@@ -21,31 +22,20 @@ const SettingsContent = (): ReactNode => {
                 </Button>
             </div>
         );
-    }
-
-    if (!account) {
-        return <p className="text-muted-foreground">{translate("common.loading")}</p>;
+    } else if (account) {
+        content = (
+            <>
+                <AccountSettings />
+                <PasskeySettings />
+                <ApiTokenSettings />
+            </>
+        );
     }
 
     return (
         <>
-            <AccountSettings />
-            <PasskeySettings />
-            <ApiTokenSettings />
-        </>
-    );
-};
-
-const SettingsPage = (): ReactNode => {
-    const { t: translate } = useTranslation();
-
-    return (
-        <>
-            {/* The mobile header carries the page title, so the in-page h1 shows on desktop only. */}
             <h1 className="hidden text-xl font-semibold md:block">{translate("page.settings")}</h1>
-            <div className="mt-4 max-w-2xl space-y-10">
-                <SettingsContent />
-            </div>
+            <div className="mt-4 max-w-2xl space-y-10">{content}</div>
         </>
     );
 };

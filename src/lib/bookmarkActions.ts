@@ -15,7 +15,6 @@ interface PendingBookmarkAction {
     timer: number;
 }
 
-// The scope the bookmark belongs to while the action is pending; deletes belong to neither.
 const actionTargetsScope = (kind: BookmarkActionKind): BookmarkScope | null => {
     if (kind === "archive") {
         return "archived";
@@ -33,7 +32,6 @@ interface ApplyActionInput {
 const applyAction = ({ action, filter, pages }: ApplyActionInput): BookmarkPage[] => {
     const targetScope = actionTargetsScope(action.kind);
     const kept = removeBookmarkFromPages(pages, action.bookmark.id);
-    // A cached search or tag list only receives the bookmark when it would actually show it.
     const belongs =
         targetScope === filter.scope &&
         !filter.query &&
@@ -42,7 +40,6 @@ const applyAction = ({ action, filter, pages }: ApplyActionInput): BookmarkPage[
     return belongs ? insertBookmarkIntoPages(kept, action.bookmark, filter.sortBy) : kept;
 };
 
-// A cached list's key carries the filter needed to place an optimistic insert correctly.
 const applyActionToData = (
     key: QueryKey,
     data: BookmarkListData,
@@ -62,8 +59,6 @@ const applyActionToData = (
         : data;
 };
 
-// Optimistic writes go straight into every cached list, so a page remount after closing the reader
-// already sees the pending result. Reconciliation always rebuilds from one base snapshot.
 const applyOptimisticAction = (
     queryClient: QueryClient,
     action: Pick<PendingBookmarkAction, "bookmark" | "kind">
@@ -84,8 +79,6 @@ const restoreBookmarkLists = (queryClient: QueryClient, snapshots: readonly Quer
     });
 };
 
-// A committed action changes the base snapshot: remaining pending actions must be replayed on top
-// of the server's new truth, not on top of the pre-action state.
 const applyActionToSnapshots = (
     snapshots: readonly QuerySnapshot[],
     action: Pick<PendingBookmarkAction, "bookmark" | "kind">
@@ -105,12 +98,10 @@ const sendActionRequest = async ({ bookmark, kind }: PendingBookmarkAction): Pro
             : await bookmarkClient.api.bookmarks[":id"].$patch({
                   ...params,
                   json: {
-                      // A Date serializes to the ISO string the server's date morph expects.
                       archivedAt: kind === "archive" ? new Date() : null
                   }
               });
 
-    // A resolved Response can still be a 401, 404 or 500; those must roll the optimistic write back.
     if (!response.ok) {
         throw new Error("Bookmark action failed.");
     }

@@ -1,8 +1,7 @@
 // oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 import type { BookmarkScope } from "./bookmark";
+import { parseSearchQuery } from "./searchQuery";
 
-// The reader carries the list it was opened from in its URL: swiping follows that list's order
-// and closing returns to it. Values other than the recognized ones fall back to the home list.
 interface ReaderListContext {
     query: string;
     scope: BookmarkScope;
@@ -22,13 +21,8 @@ interface ReaderListPath {
 }
 
 const parseReaderListSearch = (search: Record<string, unknown>): ReaderListSearch => {
-    const query = typeof search["q"] === "string" ? search["q"].trim() : "";
     const tag = typeof search["tag"] === "string" ? search["tag"].trim() : "";
-    const parsed: ReaderListSearch = {};
-
-    if (query) {
-        parsed.q = query;
-    }
+    const parsed: ReaderListSearch = parseSearchQuery(search);
 
     if (search["scope"] === "archived") {
         parsed.scope = "archived";
@@ -47,14 +41,18 @@ const toReaderListContext = (search: ReaderListSearch): ReaderListContext => ({
     tag: search.tag ?? ""
 });
 
-// Default values stay out of the URL so a plain home link keeps its short shape.
-const serializeReaderListContext = (context: ReaderListContext): ReaderListSearch => {
+const listQuery = (query: string): ReaderListSearch => {
     const search: ReaderListSearch = {};
 
-    if (context.query) {
-        search.q = context.query;
+    if (query) {
+        search.q = query;
     }
 
+    return search;
+};
+
+const serializeReaderListContext = (context: ReaderListContext): ReaderListSearch => {
+    const search = listQuery(context.query);
     if (context.scope !== "active") {
         search.scope = context.scope;
     }
@@ -67,12 +65,7 @@ const serializeReaderListContext = (context: ReaderListContext): ReaderListSearc
 };
 
 const readerListPath = (context: ReaderListContext): ReaderListPath => {
-    // The scope decides which route the list lives on; the list URL itself only carries the query.
-    const search: ReaderListSearch = {};
-
-    if (context.query) {
-        search.q = context.query;
-    }
+    const search = listQuery(context.query);
 
     if (context.tag) {
         return {

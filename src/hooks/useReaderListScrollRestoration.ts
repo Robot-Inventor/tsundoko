@@ -1,14 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
-import type { LoadState } from "./useBookmarkList";
+import type { BookmarkListResult } from "./useBookmarkList";
 import { useLocation } from "@tanstack/react-router";
 
-interface ScrollRestorationOptions {
-    hasNextPage: boolean;
-    isFetchNextPageError: boolean;
-    isFetchingNextPage: boolean;
-    loadState: LoadState;
-    onLoadMore: () => void;
-}
+type ScrollRestorationOptions = Omit<BookmarkListResult, "bookmarks" | "onRetry">;
 
 const useReaderListScrollRestoration = ({
     hasNextPage,

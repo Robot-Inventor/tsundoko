@@ -8,9 +8,6 @@ import { useMatch } from "@tanstack/react-router";
 import { useReaderContent } from "../hooks/useReaderContent";
 import { useTranslation } from "react-i18next";
 
-// Stays mounted so both the entrance and the exit animate; inert keeps the hidden input unreachable.
-// start-4 matches the bookmark thumbnails' inset; end-16 covers the header's 12px padding,
-// the toggle's 44px, and the 8px gap, so the bar ends beside it.
 const MobileSearch = ({ search }: { search: UseSearchResult }): ReactNode => (
     <div
         className={cn(
@@ -19,15 +16,7 @@ const MobileSearch = ({ search }: { search: UseSearchResult }): ReactNode => (
         )}
         inert={!search.searchOpen}
     >
-        <SearchBar
-            className="w-full"
-            focusOnOpen={search.searchOpen}
-            inputRef={search.mobileSearchInput}
-            onClear={search.clearSearch}
-            onSearch={search.runSearch}
-            onSearchTextChange={search.setSearchText}
-            searchText={search.searchText}
-        />
+        <SearchBar mobile search={search} />
     </div>
 );
 
@@ -57,7 +46,6 @@ const MobileSearchToggle = ({ search, visible }: { search: UseSearchResult; visi
         : translate(searchLabel);
 
     useLayoutEffect(() => {
-        // Enter runs the search without touching this button, so give keyboard users their place back.
         const restoreFocus = visible && wasOpen.current && !search.searchOpen;
 
         if (restoreFocus) {
@@ -114,13 +102,7 @@ const HeaderSearch = ({ search, visible }: { search: UseSearchResult; visible: b
                 )}
                 inert={!visible}
             >
-                <SearchBar
-                    inputRef={search.desktopSearchInput}
-                    onClear={search.clearSearch}
-                    onSearch={search.runSearch}
-                    onSearchTextChange={search.setSearchText}
-                    searchText={search.searchText}
-                />
+                <SearchBar search={search} />
             </div>
         </div>
         <MobileSearch search={search} />

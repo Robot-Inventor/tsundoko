@@ -24,7 +24,6 @@ const needsSetup = async (): Promise<boolean> => {
     }
 
     const value = (await countUsers()) === noAccounts;
-    // The flag flips from true to false only once, so a short window cannot keep it stale for long.
     needsSetupCache.set(needsSetupCacheKey, {
         expiresAt: now + needsSetupCacheMs,
         value

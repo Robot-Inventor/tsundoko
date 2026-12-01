@@ -17,9 +17,27 @@ interface TagUpdateInput {
     name: string;
 }
 
-const requestTagUpdate = async ({ color, id, name }: TagUpdateInput): Promise<TagMutationResult> => {
+const requestTagMutation = async (request: () => Promise<Response>): Promise<TagMutationResult> => {
     try {
-        const response = await tagClient.api.tags[":id"].$patch({
+        const response = await request();
+
+        return response.ok
+            ? {
+                  ok: true
+              }
+            : {
+                  failure: failureByStatus[response.status] ?? "save"
+              };
+    } catch {
+        return {
+            failure: "save"
+        };
+    }
+};
+
+const requestTagUpdate = ({ color, id, name }: TagUpdateInput): Promise<TagMutationResult> =>
+    requestTagMutation(() =>
+        tagClient.api.tags[":id"].$patch({
             json: {
                 color,
                 name
@@ -27,42 +45,16 @@ const requestTagUpdate = async ({ color, id, name }: TagUpdateInput): Promise<Ta
             param: {
                 id
             }
-        });
+        })
+    );
 
-        return response.ok
-            ? {
-                  ok: true
-              }
-            : {
-                  failure: failureByStatus[response.status] ?? "save"
-              };
-    } catch {
-        return {
-            failure: "save"
-        };
-    }
-};
-
-const requestTagDelete = async (id: string): Promise<TagMutationResult> => {
-    try {
-        const response = await tagClient.api.tags[":id"].$delete({
+const requestTagDelete = (id: string): Promise<TagMutationResult> =>
+    requestTagMutation(() =>
+        tagClient.api.tags[":id"].$delete({
             param: {
                 id
             }
-        });
-
-        return response.ok
-            ? {
-                  ok: true
-              }
-            : {
-                  failure: failureByStatus[response.status] ?? "save"
-              };
-    } catch {
-        return {
-            failure: "save"
-        };
-    }
-};
+        })
+    );
 
 export { type TagMutationFailure, type TagMutationResult, type TagUpdateInput, requestTagDelete, requestTagUpdate };

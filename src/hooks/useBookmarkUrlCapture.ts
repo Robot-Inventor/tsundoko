@@ -1,26 +1,21 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useEffectEvent, useState } from "react";
 import { isUrlDrag, urlsFromDrop, urlsFromPaste } from "../lib/linkDrop";
 
 interface BookmarkUrlCaptureOptions {
     dialogRef: RefObject<HTMLElement | null>;
     onUrls: (urls: URL[]) => void;
-    // The search overlay owns the keyboard while it is open.
     suspended: boolean;
 }
 
 interface CaptureHandlers {
     blocked: () => boolean;
+    onDraggingChange: (dragging: boolean) => void;
     onUrls: (urls: URL[]) => void;
+    signal: AbortSignal;
 }
 
-// Toasts also use role="dialog", so the query names the modal surfaces the app renders.
-// A toast must not hold the drop and paste handlers back for its five seconds on screen.
-const modalSelector = [
-    '[data-slot="alert-dialog-content"]',
-    '[data-slot="dialog-content"]',
-    '[data-slot="drawer-popup"]',
-    '[data-slot="sheet-content"]'
-].join(", ");
+const modalSelector =
+    '[data-slot="alert-dialog-content"], [data-slot="dialog-content"], [data-slot="drawer-popup"], [data-slot="sheet-content"]';
 
 const noDragDepth = 0;
 const dragDepthStep = 1;
@@ -29,11 +24,7 @@ const isEditable = (target: EventTarget | null): boolean =>
     target instanceof HTMLElement &&
     (target.isContentEditable || target.closest('input, textarea, select, [contenteditable="true"]') !== null);
 
-const registerDragCapture = ({
-    blocked,
-    onDraggingChange,
-    onUrls
-}: CaptureHandlers & { onDraggingChange: (dragging: boolean) => void }): (() => void) => {
+const registerDragCapture = ({ blocked, onDraggingChange, onUrls, signal }: CaptureHandlers): void => {
     let dragDepth = noDragDepth;
 
     const stopDrag = (): void => {
@@ -42,38 +33,29 @@ const registerDragCapture = ({
     };
 
     const onDragEnter = (event: DragEvent): void => {
-        // Every enter is counted so the matching leave can decrement; only the overlay itself
-        // is gated, otherwise one skipped enter unbalances the counter for the rest of the drag.
         dragDepth += dragDepthStep;
+        const data = event.dataTransfer;
+        const urlDrag = data !== null && isUrlDrag(data.types);
+        const ignored = !urlDrag || isEditable(event.target);
 
-        const urlDrag = event.dataTransfer;
-        const noUrl = !urlDrag || !isUrlDrag(urlDrag.types);
-        const ignored = noUrl || isEditable(event.target);
-
-        if (ignored || blocked()) {
-            return;
-        }
+        if (ignored || blocked()) return;
 
         onDraggingChange(true);
     };
 
     const onDragOver = (event: DragEvent): void => {
-        const urlDrag = event.dataTransfer;
-        const textDrag = urlDrag !== null && isUrlDrag(urlDrag.types);
+        const data = event.dataTransfer;
+        const urlDrag = data !== null && isUrlDrag(data.types);
 
-        // A text drag over a field belongs to the field, but a file drag there must not navigate.
-        if (textDrag && isEditable(event.target)) {
+        if (urlDrag && isEditable(event.target)) {
             return;
         }
 
-        // Claim every other drop so the browser never opens whatever was dragged.
         event.preventDefault();
 
-        if (!urlDrag || !textDrag) {
-            return;
+        if (data && urlDrag) {
+            data.dropEffect = "copy";
         }
-
-        urlDrag.dropEffect = "copy";
     };
 
     const onDragLeave = (): void => {
@@ -85,17 +67,16 @@ const registerDragCapture = ({
     };
 
     const onDrop = (event: DragEvent): void => {
-        const urlDrag = event.dataTransfer;
-        const textDrag = urlDrag !== null && isUrlDrag(urlDrag.types);
-        const keepForField = textDrag && isEditable(event.target);
+        const data = event.dataTransfer;
+        const urlDrag = data !== null && isUrlDrag(data.types);
+        const keepForField = urlDrag && isEditable(event.target);
 
         stopDrag();
 
-        if (!urlDrag || keepForField) {
+        if (!data || keepForField) {
             return;
         }
 
-        // Claim the drop even when it is ignored, so the page does not navigate away.
         event.preventDefault();
 
         if (blocked()) {
@@ -103,8 +84,8 @@ const registerDragCapture = ({
         }
 
         const urls = urlsFromDrop({
-            text: urlDrag.getData("text/plain"),
-            uriList: urlDrag.getData("text/uri-list")
+            text: data.getData("text/plain"),
+            uriList: data.getData("text/uri-list")
         });
 
         if (urls.length) {
@@ -112,98 +93,62 @@ const registerDragCapture = ({
         }
     };
 
-    window.addEventListener("dragenter", onDragEnter);
-    window.addEventListener("dragover", onDragOver);
-    window.addEventListener("dragleave", onDragLeave);
-    window.addEventListener("drop", onDrop);
-    // A cancelled drag can end without the matching dragleave, leaving the overlay up.
-    window.addEventListener("dragend", stopDrag);
-
-    return (): void => {
-        window.removeEventListener("dragenter", onDragEnter);
-        window.removeEventListener("dragover", onDragOver);
-        window.removeEventListener("dragleave", onDragLeave);
-        window.removeEventListener("drop", onDrop);
-        window.removeEventListener("dragend", stopDrag);
-    };
+    window.addEventListener("dragenter", onDragEnter, { signal });
+    window.addEventListener("dragover", onDragOver, { signal });
+    window.addEventListener("dragleave", onDragLeave, { signal });
+    window.addEventListener("drop", onDrop, { signal });
+    window.addEventListener("dragend", stopDrag, { signal });
 };
 
-const registerPasteCapture = ({ blocked, onUrls }: CaptureHandlers): (() => void) => {
+const registerPasteCapture = ({ blocked, onUrls, signal }: CaptureHandlers): void => {
     const onPaste = (event: ClipboardEvent): void => {
         const fieldHandled = event.defaultPrevented || isEditable(event.target);
 
-        if (fieldHandled || blocked()) {
-            return;
-        }
+        if (fieldHandled || blocked()) return;
 
         const text = event.clipboardData?.getData("text");
 
-        if (!text) {
-            return;
-        }
+        if (!text) return;
 
         const urls = urlsFromPaste(text);
 
-        if (!urls.length) {
-            return;
-        }
+        if (!urls.length) return;
 
         event.preventDefault();
         onUrls(urls);
     };
 
-    document.addEventListener("paste", onPaste);
-
-    return (): void => {
-        document.removeEventListener("paste", onPaste);
-    };
+    document.addEventListener("paste", onPaste, { signal });
 };
 
-// A dropped or pasted link opens the add dialog on a bookmark list page. The handlers live on
-// window, so the page behind a modal must stay untouched: a dialog other than the add dialog,
-// or a focused text field, keeps its own drop and paste behaviour.
 const useBookmarkUrlCapture = ({ dialogRef, onUrls, suspended }: BookmarkUrlCaptureOptions): boolean => {
     const [dragging, setDragging] = useState(false);
-    const options = useRef({
-        dialogRef,
-        onUrls,
-        suspended
+    const blocked = useEffectEvent((): boolean => {
+        if (suspended) return true;
+
+        const ownDialog = dialogRef.current;
+
+        return Array.from(document.querySelectorAll(modalSelector)).some((modal) => !ownDialog?.contains(modal));
     });
 
-    useEffect(() => {
-        options.current = {
-            dialogRef,
-            onUrls,
-            suspended
-        };
-    });
+    const capture = useEffectEvent(onUrls);
 
     useEffect(() => {
-        const blocked = (): boolean => {
-            if (options.current.suspended) {
-                return true;
-            }
-
-            const ownDialog = options.current.dialogRef.current;
-
-            return Array.from(document.querySelectorAll(modalSelector)).some(
-                (modal) => ownDialog?.contains(modal) !== true
-            );
-        };
-
+        const controller = new AbortController();
         const handlers = {
-            blocked,
+            blocked: (): boolean => blocked(),
+            onDraggingChange: setDragging,
             onUrls: (urls: URL[]): void => {
-                options.current.onUrls(urls);
-            }
+                capture(urls);
+            },
+            signal: controller.signal
         } as const;
 
-        const removeDrag = registerDragCapture({ ...handlers, onDraggingChange: setDragging });
-        const removePaste = registerPasteCapture(handlers);
+        registerDragCapture(handlers);
+        registerPasteCapture(handlers);
 
         return (): void => {
-            removeDrag();
-            removePaste();
+            controller.abort();
         };
     }, []);
 

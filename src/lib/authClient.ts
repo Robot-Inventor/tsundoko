@@ -41,18 +41,14 @@ const loadAuthState = async (): Promise<AuthState> => {
     };
 };
 
-// Route guards fetch outside React, so they use the Query cache as their single source of truth.
-// queryClient.query also deduplicates concurrent guard calls into one status request.
 const getAuthState = (): Promise<AuthState> =>
     queryClient.query({
         queryFn: loadAuthState,
         queryKey: queryKeys.auth
     });
 
-// A different account must never see the previous one's cached lists, so a session change drops
-// every cached response, not just the status entry.
 const clearAuthState = (): void => {
     queryClient.clear();
 };
 
-export { authClient, clearAuthState, getAuthState };
+export { type AuthState, authClient, clearAuthState, getAuthState };

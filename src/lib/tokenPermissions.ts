@@ -18,8 +18,6 @@ const tokenPermissions = type({
     bookmarks: type.enumerated(...tokenActions).array()
 });
 
-// Write and delete only make sense when the token can also inspect what it changes, so read is
-// always present in a non-empty permission set.
 const normalizeTokenPermissions = (actions: TokenAction[]): TokenPermissions => {
     const selected = new Set(actions);
 
@@ -40,8 +38,6 @@ const permissionsToScopes = (permissions: TokenPermissions): string[] =>
 const scopesToPermissions = (scopes: string[]): TokenPermissions =>
     normalizeTokenPermissions(tokenActions.filter((action) => scopes.includes(mcpScope(action))));
 
-// A stored key may predate the current action list or contain a hand-edited value; an unreadable
-// set grants no access instead of failing the whole MCP request.
 const parseTokenPermissions = (value: unknown): TokenPermissions => {
     const parsed = tokenPermissions(value);
 
@@ -80,6 +76,7 @@ export {
     parseTokenPermissions,
     permissionsToScopes,
     scopesToPermissions,
+    tokenActions,
     tokenPermissionLabelKeys,
     tokenPermissions
 };

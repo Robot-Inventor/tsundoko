@@ -1,11 +1,10 @@
-import { createContext, useCallback, useContext } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
 import type { TagSummary } from "../lib/tags";
 import { queryKeys } from "../lib/queryKeys";
 import { tagClient } from "../lib/tagClient";
+import { useQuery } from "@tanstack/react-query";
 
 interface TagListState {
-    reload: () => void;
     tags: TagSummary[];
 }
 
@@ -20,18 +19,12 @@ const fetchTags = async (): Promise<TagSummary[]> => {
 };
 
 const useTagList = (): TagListState => {
-    const queryClient = useQueryClient();
     const { data: tags } = useQuery({
         queryFn: fetchTags,
         queryKey: queryKeys.tags
     });
 
-    const reload = useCallback((): void => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
-    }, [queryClient]);
-
     return {
-        reload,
         tags: tags ?? []
     };
 };

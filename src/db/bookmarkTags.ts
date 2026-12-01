@@ -3,7 +3,6 @@ import { bookmarkTags, bookmarks, tags } from "./schema";
 import { tagNameKey, trimTagName } from "../lib/tags";
 import { db } from "./index";
 
-// The transaction client and the plain database expose the same insert/select surface here.
 type TagClient = Pick<typeof db, "insert" | "select">;
 
 interface AttachTagsInput {
@@ -12,15 +11,12 @@ interface AttachTagsInput {
     userId: string;
 }
 
-// Inserts run inside the bookmark's transaction; an existing tag keeps the spelling it was first
-// saved with, and its id is reused instead of creating a second row for another spelling.
 const attachTags = async (client: TagClient, { bookmarkId, names, userId }: AttachTagsInput): Promise<string[]> => {
     if (!names.length) {
         return [];
     }
 
     const trimmed = names.map(trimTagName);
-    // A repeated key would insert the same join row twice and break its primary key.
     const keys = Array.from(new Set(trimmed.map(tagNameKey)));
 
     await client
@@ -61,7 +57,6 @@ const attachTags = async (client: TagClient, { bookmarkId, names, userId }: Atta
         await client.insert(bookmarkTags).values(values);
     }
 
-    // Return the names actually stored, in the order the user entered them.
     return keys.flatMap((key) => byKey.get(key)?.name ?? []);
 };
 
@@ -88,24 +83,19 @@ const getBookmarkTags = async (ids: string[], userId: string): Promise<Map<strin
     return byBookmark;
 };
 
-// Correlated subqueries keep the bookmark row set flat; a join would need de-duplication once a
-// bookmark has several matching tags.
-const tagFilterCondition = (tag: string, userId: string): SQL | undefined => {
-    const key = tagNameKey(tag);
-
-    if (!key) {
-        return sql`true`;
-    }
-
-    return exists(
+const bookmarkHasTag = (userId: string, condition: SQL): SQL =>
+    exists(
         db
             .select({ bookmarkId: bookmarkTags.bookmarkId })
             .from(bookmarkTags)
             .innerJoin(tags, eq(tags.id, bookmarkTags.tagId))
-            .where(
-                and(eq(bookmarkTags.bookmarkId, bookmarks.id), eq(tags.userId, userId), eq(tags.normalizedName, key))
-            )
+            .where(and(eq(bookmarkTags.bookmarkId, bookmarks.id), eq(tags.userId, userId), condition))
     );
+
+const tagFilterCondition = (tag: string, userId: string): SQL | undefined => {
+    const key = tagNameKey(tag);
+
+    return key ? bookmarkHasTag(userId, eq(tags.normalizedName, key)) : sql`true`;
 };
 
 const textSearchCondition = (pattern: string | null, userId: string): SQL | undefined => {
@@ -119,15 +109,7 @@ const textSearchCondition = (pattern: string | null, userId: string): SQL | unde
         ilike(bookmarks.content, pattern),
         ilike(bookmarks.siteName, pattern),
         ilike(bookmarks.url, pattern),
-        exists(
-            db
-                .select({ bookmarkId: bookmarkTags.bookmarkId })
-                .from(bookmarkTags)
-                .innerJoin(tags, eq(tags.id, bookmarkTags.tagId))
-                .where(
-                    and(eq(bookmarkTags.bookmarkId, bookmarks.id), eq(tags.userId, userId), ilike(tags.name, pattern))
-                )
-        )
+        bookmarkHasTag(userId, ilike(tags.name, pattern))
     );
 };
 

@@ -25,9 +25,6 @@ interface TagNavItemProps {
     tag: TagSummary;
 }
 
-// Desktop reveals the menu on hover, while touch devices hold the row; both paths lead to the
-// same editor. The trigger stays focusable so it also opens from the keyboard. The row highlight
-// belongs to the wrapper: on the link it would vanish while the trigger, a sibling, is hovered.
 const TagNavItem = ({ onEdit, onLongPress, onNavigate, tag }: TagNavItemProps): ReactNode => {
     const longPress = useLongPress(onLongPress);
     const { t: translate } = useTranslation();
