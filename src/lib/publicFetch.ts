@@ -13,7 +13,6 @@ const redirectStatuses = new Set<number>([
     httpStatus.temporaryRedirect
 ]);
 
-// Bun's fetch extensions that are not part of RequestInit.
 interface FetchOptions extends RequestInit {
     proxy?: false;
     tls?: {
@@ -21,7 +20,6 @@ interface FetchOptions extends RequestInit {
     };
 }
 
-// URL.hostname keeps the brackets around an IPv6 literal; DNS and URL APIs want the bare address.
 const stripBrackets = (hostname: string): string =>
     hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(bracketOffset, -bracketOffset) : hostname;
 
@@ -34,8 +32,7 @@ type AddressLookup = (hostname: string) => Promise<LookupAddress[]>;
 
 const defaultLookup: AddressLookup = (hostname) => lookup(hostname, { all: true, order: "verbatim" });
 
-// Resolve and validate before connecting. If any resolved address is private, the whole hostname is
-// rejected, so round-robin DNS cannot alternate a public and an internal answer.
+// Reject the hostname when any resolved address is private, so DNS round-robin cannot reach the network.
 const resolvePublicAddresses = async (hostname: string, lookupAddresses: AddressLookup): Promise<string[]> => {
     const literal = stripBrackets(hostname);
 
@@ -57,8 +54,6 @@ const resolvePublicAddresses = async (hostname: string, lookupAddresses: Address
     return addresses.map((entry) => entry.address);
 };
 
-// Connect through the validated IP so a second DNS answer cannot move the connection to an internal
-// address. The Host header and TLS server name keep the request addressed to the original host.
 const fetchFromAddress = async (url: URL, address: string, init: RequestInit): Promise<Response> => {
     const target = new URL(url);
 
@@ -67,8 +62,6 @@ const fetchFromAddress = async (url: URL, address: string, init: RequestInit): P
     const headers = new Headers(init.headers);
     headers.set("host", url.host);
 
-    // A proxy decision based on the rewritten IP would be wrong, and an HTTPS proxy would receive
-    // the target's TLS options. This app talks to the internet directly.
     const options: FetchOptions = {
         ...init,
         headers,
@@ -85,13 +78,10 @@ const fetchFromAddress = async (url: URL, address: string, init: RequestInit): P
     return fetch(target, options);
 };
 
-// Resolves the hostname to validated public addresses and dials the first one that connects.
 const fetchResolvedAddress = async (url: URL, init: RequestInit, resolve: AddressLookup): Promise<Response> => {
     const addresses = await resolvePublicAddresses(url.hostname, resolve);
     let failure: unknown = null;
 
-    // A name with several validated addresses needs its own fallback: the baked-in connection has no
-    // Happy Eyeballs, so a dual-stack host whose first record is unusable would otherwise fail.
     for (const address of addresses) {
         try {
             // oxlint-disable-next-line no-await-in-loop -- The next address is only dialed after this one fails.
@@ -104,15 +94,9 @@ const fetchResolvedAddress = async (url: URL, init: RequestInit, resolve: Addres
     throw failure;
 };
 
-// Only http(s) without embedded credentials is fetchable. Redirect targets come from the remote
-// server, so every hop is held to this rule before it is resolved and dialed.
 const isFetchableUrl = (url: URL): boolean =>
     (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password;
 
-// Follows redirects itself so each hop is re-resolved and re-validated; a 302 can never move an
-// approved URL onto an internal address. The shared deadline travels in `init.signal`, covering the
-// whole chain. The final `url` is reported in original-hostname form because `response.url` holds
-// the rewritten IP this fetch dialed.
 const publicFetch = async (
     input: URL,
     init: RequestInit = {},

@@ -1,3 +1,5 @@
+import { ArchivePage, HomePage, TagPage } from "./components/BookmarkListPage";
+import { type AuthState, getAuthState } from "./lib/authClient";
 // oxlint-disable import/max-dependencies -- The route tree lives in one module.
 import {
     type ShareRequest,
@@ -9,16 +11,12 @@ import {
 } from "./lib/shareTarget";
 import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router";
 import { savePendingShare, takePendingShare } from "./lib/pendingShare";
-import { ArchivePage } from "./components/ArchivePage";
-import { HomePage } from "./components/HomePage";
 import { LoginPage } from "./components/LoginPage";
 import { ReaderPage } from "./components/ReaderPage";
 import { RootComponent } from "./components/RootComponent";
 import { SettingsPage } from "./components/SettingsPage";
 import { SharePage } from "./components/SharePage";
 import { SignupPage } from "./components/SignupPage";
-import { TagPage } from "./components/TagPage";
-import { getAuthState } from "./lib/authClient";
 import { isLoginRedirect } from "./lib/loginRedirect";
 import { loadReaderContent } from "./lib/readerContent";
 import { parseReaderListSearch } from "./lib/readerListContext";
@@ -35,25 +33,19 @@ const requireSignedIn = async (): Promise<void> => {
     const state = await getAuthState();
 
     if (!state.signedIn) {
-        // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are thrown by design.
-        throw redirect({
+        redirect({
+            throw: true,
             to: state.needsSetup ? "/signup" : "/login"
         });
     }
 };
 
-interface AuthLoaderData {
-    needsSetup: boolean;
-    signupEnabled: boolean;
-    signedIn: boolean;
-}
-
-const requireGuest = async (): Promise<AuthLoaderData> => {
+const requireGuest = async (): Promise<AuthState> => {
     const state = await getAuthState();
 
     if (state.signedIn) {
-        // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are thrown by design.
-        throw redirect({
+        redirect({
+            throw: true,
             to: "/"
         });
     }
@@ -61,19 +53,12 @@ const requireGuest = async (): Promise<AuthLoaderData> => {
     return state;
 };
 
-const requireSignupAvailable = async (): Promise<AuthLoaderData> => {
-    const state = await getAuthState();
-
-    if (state.signedIn) {
-        // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are thrown by design.
-        throw redirect({
-            to: "/"
-        });
-    }
+const requireSignupAvailable = async (): Promise<AuthState> => {
+    const state = await requireGuest();
 
     if (!state.needsSetup && !state.signupEnabled) {
-        // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are thrown by design.
-        throw redirect({
+        redirect({
+            throw: true,
             to: "/login"
         });
     }
@@ -81,13 +66,8 @@ const requireSignupAvailable = async (): Promise<AuthLoaderData> => {
     return state;
 };
 
-// A share target delivers its payload as query parameters. Only strings are kept; anything
-// else is ignored rather than failing the whole share. The server adds "confirm" when the
-// navigation came from another site or has no Sec-Fetch-Site header, which cannot be suppressed
-// like a referrer.
 interface ShareSearch extends SharedContent {
     confirm?: string;
-    // A drag-and-drop of several URLs carries the current tag page's tag with it.
     tags?: string | undefined;
 }
 
@@ -116,9 +96,6 @@ const shareRoute = createRoute({
             return;
         }
 
-        // The login route cannot carry the shared text in its URL, so hand the payload over
-        // through session storage and read it back when the share route runs after sign-in.
-        // The confirmation decision has to travel with it: after sign-in the referrer is gone.
         if (Object.keys(search).length) {
             savePendingShare({
                 content: pickSharedContent(search),
@@ -127,15 +104,17 @@ const shareRoute = createRoute({
         }
 
         if (state.needsSetup) {
-            // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are thrown by design.
-            throw redirect({ to: "/signup" });
+            redirect({
+                throw: true,
+                to: "/signup"
+            });
         }
 
-        // oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are thrown by design.
-        throw redirect({
+        redirect({
             search: {
                 redirect: "/share"
             },
+            throw: true,
             to: "/login"
         });
     },
@@ -143,8 +122,6 @@ const shareRoute = createRoute({
     getParentRoute: () => rootRoute,
     loader: ({ deps, location }): ShareRequest => {
         if (Object.keys(deps).length) {
-            // A drop or paste made inside the app is a trusted navigation even when the document
-            // itself was opened from another site, which is all document.referrer can report.
             const internalShare = isInternalShare(location.state);
 
             return {
@@ -192,8 +169,6 @@ const readerRoute = createRoute({
     beforeLoad: requireSignedIn,
     component: ReaderPage,
     getParentRoute: () => rootRoute,
-    // Prime the Query cache so the reader page and the mobile header share one request, and
-    // opening the same article again can use the cached content.
     loader: ({ params }) =>
         queryClient.query({
             queryFn: () => loadReaderContent(params.bookmarkId),
@@ -201,7 +176,6 @@ const readerRoute = createRoute({
             staleTime: "static"
         }),
     path: "/reader/$bookmarkId",
-    // The list context in the URL decides the swipe order and the close destination.
     validateSearch: parseReaderListSearch
 });
 
@@ -217,9 +191,8 @@ const loginRoute = createRoute({
     beforeLoad: requireGuest,
     component: LoginPage,
     getParentRoute: () => rootRoute,
-    loader: (): Promise<AuthLoaderData> => getAuthState(),
+    loader: getAuthState,
     path: "/login",
-    // A failed write can send the user here from any page, so the return URL is the current one.
     validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
         const target = search["redirect"];
 
@@ -235,7 +208,7 @@ const signupRoute = createRoute({
     beforeLoad: requireSignupAvailable,
     component: SignupPage,
     getParentRoute: () => rootRoute,
-    loader: (): Promise<AuthLoaderData> => getAuthState(),
+    loader: getAuthState,
     path: "/signup"
 });
 
@@ -258,8 +231,6 @@ const router = createRouter({
     scrollRestoration: true
 });
 
-// A 401 invalidates the cached signed-in flag, so the guards have to run again to send the user
-// to the login or signup page instead of leaving them on a page whose requests keep failing.
 setUnauthorizedHandler(() => {
     void router.invalidate();
 });

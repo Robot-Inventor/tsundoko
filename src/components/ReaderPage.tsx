@@ -20,9 +20,7 @@ import { useReaderNavigation } from "../hooks/useReaderNavigation";
 import { useReaderNeighbors } from "../hooks/useReaderNeighbors";
 import { useTranslation } from "react-i18next";
 
-// Words writes HTML directly, so article links need the same tab policy as the bookmark card.
 const openInNewTab = (html: string): string => html.replace("<a ", '<a rel="noopener noreferrer" target="_blank" ');
-// Words names its HTML hooks after tag names, so the one-letter key is part of its API.
 const markdownComponents = {
     // oxlint-disable-next-line id-length
     a: openInNewTab
@@ -35,7 +33,6 @@ const panePosition: Record<NeighborDirection, string> = {
 
 interface ReaderArticleProps {
     bookmark: ReaderContent;
-    // Only the page's own article takes focus; a neighbor pane carries no heading ref.
     headingRef?: React.Ref<HTMLHeadingElement>;
     showRelated?: boolean;
 }
@@ -67,13 +64,13 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
                 </h1>
 
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    {bookmark.publishedAt ? (
+                    {bookmark.publishedAt && (
                         <span>
                             {translate("reader.publishedAt", {
                                 date: formatPublishedAt(locale, bookmark.publishedAt, translate("common.unknownDate"))
                             })}
                         </span>
-                    ) : null}
+                    )}
                     <span>
                         {translate("reader.addedAt", {
                             date: formatDateTime(locale, bookmark.addedAt, translate("common.unknownDate"))
@@ -104,8 +101,6 @@ interface ReaderNeighborPaneProps {
 }
 
 const ReaderNeighborPane = ({ content, direction, paneRef }: ReaderNeighborPaneProps): ReactNode => (
-    // The pane is a visual preview during the drag only: hidden from interaction and assistive
-    // tech, it becomes the real article once the route catches up.
     <div
         aria-hidden="true"
         className={`absolute inset-y-0 w-full overflow-hidden bg-background pt-4 [transform:translateX(var(--reader-slide,0px))] md:pt-6 ${panePosition[direction]}`}
@@ -152,11 +147,7 @@ const ReaderPage = (): ReactNode => {
     const previousId = useRef(bookmarkId);
 
     useEffect(() => {
-        // A reader navigation swaps the whole article; moving focus to the new title keeps
-        // screen readers on the article that just arrived.
-        if (previousId.current === bookmarkId) {
-            return;
-        }
+        if (previousId.current === bookmarkId) return;
 
         previousId.current = bookmarkId;
         gestures.reset();
@@ -170,12 +161,11 @@ const ReaderPage = (): ReactNode => {
         prev: neighbors.prev
     });
 
-    if (!bookmark) {
-        return <p className="text-muted-foreground">{translate("reader.notFound")}</p>;
-    }
+    if (!bookmark) return <p className="text-muted-foreground">{translate("reader.notFound")}</p>;
+
+    const pane = gestures.paneDirection;
 
     return (
-        // data-swipe-zone keeps the empty-space menu swipe from fighting the article gestures.
         <div
             className="relative -mt-4 touch-pan-y overflow-x-clip [-webkit-touch-callout:none] max-md:select-none md:-mt-6"
             data-reader-gesture=""
@@ -187,11 +177,12 @@ const ReaderPage = (): ReactNode => {
                 <ReaderArticle bookmark={bookmark} headingRef={headingRef} showRelated />
             </div>
 
-            {gestures.paneDirection === "next" && neighbors.next && (
-                <ReaderNeighborPane content={nextContent} direction="next" paneRef={gestures.paneRef} />
-            )}
-            {gestures.paneDirection === "prev" && neighbors.prev && (
-                <ReaderNeighborPane content={prevContent} direction="prev" paneRef={gestures.paneRef} />
+            {pane && neighbors[pane] && (
+                <ReaderNeighborPane
+                    content={pane === "next" ? nextContent : prevContent}
+                    direction={pane}
+                    paneRef={gestures.paneRef}
+                />
             )}
         </div>
     );

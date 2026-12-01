@@ -37,7 +37,6 @@ const BookmarkSortMenu = ({ scope }: BookmarkSortMenuProps): ReactNode => {
     const sortBy =
         scope === "active" ? (account?.sortByActive ?? defaultSortBy) : (account?.sortByArchived ?? defaultSortBy);
 
-    // Radio groups can emit null on clear; an unknown value must never be sent to the server.
     const change = (value: string | null): void => {
         const next = sortByValues.find((candidate) => candidate === value);
 

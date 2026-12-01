@@ -15,8 +15,6 @@ import { userAgent } from "./userAgent";
 const fetchTimeout = 8000;
 
 const maxHtmlBytes = 2_097_152;
-// Encoding statistics are stable on far smaller prefixes; sampling keeps chardet from scanning a
-// multi-megabyte body on the event loop.
 const encodingSampleBytes = 64_000;
 const maxDescriptionLength = 1000;
 const maxSiteNameLength = 150;
@@ -43,13 +41,11 @@ const imageUrl = (value: string | undefined, pageUrl: URL): string | null => {
     }
 };
 
-// `url` is filled by the save path, so the preview carries the rest only.
 type PreviewData = Omit<BookmarkPreview, "url"> & {
     content: string | null;
     publishedAt?: Date | null;
 };
 
-// Redirects can land on a different URL, which the save path normalises.
 interface FetchedPage {
     pageUrl: URL;
     preview: PreviewData;
@@ -78,7 +74,6 @@ const getPreview = async (url: URL): Promise<FetchedPage> => {
 
     const bytes = await readCappedBody(response.body, maxHtmlBytes);
     const html = decodeBuffer(bytes, {
-        // Older pages may omit charset declarations; keep explicit encodings authoritative.
         // oxlint-disable-next-line no-magic-numbers -- Zero is the start of the sampled prefix.
         defaultEncoding: detect(bytes.subarray(0, encodingSampleBytes)) ?? "UTF-8",
         transportLayerEncodingLabel: contentType?.params.get("charset") ?? ""
@@ -89,8 +84,6 @@ const getPreview = async (url: URL): Promise<FetchedPage> => {
     return {
         pageUrl,
         preview: {
-            // X post pages have no article body: xeet renders the text into the title instead,
-            // so the expensive extraction is skipped rather than discarded afterwards.
             content: isXPostUrl(url) ? null : await extractArticleContent(html),
             description:
                 cleanText(result.ogDescription, maxDescriptionLength) ??

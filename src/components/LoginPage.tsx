@@ -24,10 +24,6 @@ const LoginPage = (): ReactNode => {
                 setError(authErrorMessage(result.error, "auth.loginFailed"));
             } else {
                 clearAuthState();
-                // Navigating first lets the target route's guard read the fresh session; invalidating here
-                // would run the login route's guest guard and drop the redirect before it is used.
-                // The redirect is a full in-app URL, including any query or fragment, so it
-                // cannot be passed as a route name.
                 await router.navigate({
                     href: redirect ?? "/",
                     to: "/"

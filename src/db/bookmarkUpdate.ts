@@ -19,7 +19,6 @@ interface BookmarkChanges {
     title: string;
 }
 
-// Tag spelling is kept from the first save, so only the case-insensitive key decides equality.
 const sameTags = (left: string[], right: string[]): boolean => {
     if (left.length !== right.length) {
         return false;
@@ -43,7 +42,6 @@ const updateBookmark = async ({ id, tags, title, userId }: UpdateBookmarkInput):
         return null;
     }
 
-    // Saving an untouched dialog must not spend an embedding request or rewrite the tag links.
     if (existing.title === title) {
         const storedTags = (await getBookmarkTags([id], userId)).get(id) ?? [];
 
@@ -52,8 +50,6 @@ const updateBookmark = async ({ id, tags, title, userId }: UpdateBookmarkInput):
         }
     }
 
-    // Title and tags are part of the search text, so the vector is rebuilt with them. A failed
-    // regeneration keeps the stored vector instead of erasing it.
     const embedding = await embed(embeddingInput({ ...existing, tags, title }), userId);
 
     const updated = await db.transaction(async (tx) => {

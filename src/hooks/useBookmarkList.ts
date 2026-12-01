@@ -1,27 +1,27 @@
-import type { Bookmark, BookmarkListFilter, BookmarkPage } from "../lib/bookmark";
+import type { Bookmark, BookmarkListFilter, BookmarkPage, BookmarkScope } from "../lib/bookmark";
 import { type SortBy, defaultSortBy } from "../lib/bookmarkSort";
 import { useCallback, useEffect, useRef } from "react";
-import { fetchBookmarks } from "../lib/bookmarkListFetch";
+import { fetchBookmarks } from "../lib/bookmarkClient";
 import { longCacheTimeMs } from "../lib/queryClient";
 import { queryKeys } from "../lib/queryKeys";
 import { uniqueBookmarks } from "../lib/bookmarkListCache";
+import { useAccountContext } from "./useAccount";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 type LoadState = "error" | "loading" | "ready";
 
-interface UseBookmarkListResult {
+interface BookmarkListResult {
     bookmarks: Bookmark[];
     hasNextPage: boolean;
     isFetchNextPageError: boolean;
     isFetchingNextPage: boolean;
     loadState: LoadState;
-    loadMore: () => void;
-    retry: () => void;
+    onLoadMore: () => void;
+    onRetry: () => void;
 }
 
 interface UseBookmarkListInput extends BookmarkListFilter {
     onSettled?: (query: string) => void;
-    // Runs only when a saved sort change triggers a refetch, not on the initial load.
     onSortStart?: () => void;
     sortBy: SortBy | null;
 }
@@ -35,7 +35,7 @@ const useBookmarkList = ({
     scope,
     sortBy,
     tag = ""
-}: UseBookmarkListInput): UseBookmarkListResult => {
+}: UseBookmarkListInput): BookmarkListResult => {
     const previousSortBy = useRef(sortBy);
     const {
         data,
@@ -48,7 +48,6 @@ const useBookmarkList = ({
         isPending,
         refetch
     } = useInfiniteQuery({
-        // The account loads asynchronously; waiting avoids fetching the default order first.
         enabled: sortBy !== null,
         gcTime: longCacheTimeMs,
         getNextPageParam: (lastPage) => lastPage.nextCursor,
@@ -58,8 +57,6 @@ const useBookmarkList = ({
         queryKey: queryKeys.bookmarkList({ query, scope, sortBy: sortBy ?? defaultSortBy, tag })
     });
 
-    // A changed sort order replaces the list; the progress bar starts here, then stops when the
-    // new query settles. The first settled value after the account loads is not a sort change.
     useEffect(() => {
         if (previousSortBy.current !== null && previousSortBy.current !== sortBy) {
             onSortStart?.();
@@ -84,28 +81,24 @@ const useBookmarkList = ({
         void fetchNextPage();
     }, [fetchNextPage]);
 
-    const loadState = (): LoadState => {
-        if (isPending) {
-            return "loading";
-        }
-
-        // A failed next page keeps the loaded rows on screen; its retry lives in the list footer.
-        if (isError && !data?.pages.length) {
-            return "error";
-        }
-
-        return "ready";
-    };
+    const settledState = isError && !data?.pages.length ? "error" : "ready";
 
     return {
         bookmarks: data ? uniqueBookmarks(data.pages) : [],
         hasNextPage,
         isFetchNextPageError,
         isFetchingNextPage,
-        loadMore,
-        loadState: loadState(),
-        retry
+        loadState: isPending ? "loading" : settledState,
+        onLoadMore: loadMore,
+        onRetry: retry
     };
 };
 
-export { type LoadState, useBookmarkList };
+const useBookmarkSort = (scope: BookmarkScope): SortBy | null => {
+    const { account, failed } = useAccountContext();
+    const savedSort = scope === "archived" ? account?.sortByArchived : account?.sortByActive;
+
+    return savedSort ?? (failed ? defaultSortBy : null);
+};
+
+export { type BookmarkListResult, useBookmarkList, useBookmarkSort };

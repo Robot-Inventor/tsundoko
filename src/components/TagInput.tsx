@@ -17,42 +17,21 @@ import { useTagListContext } from "../hooks/useTagList";
 import { useTranslation } from "react-i18next";
 
 interface TagInputProps {
-    disabled: boolean;
+    disabled?: boolean;
     onChange: (tags: string[]) => void;
-    suggestions: string[];
     value: string[];
 }
 
-interface TagChipProps {
-    color: string | null;
-    name: string;
-}
-
-// The registry chip owns its text styles, so the colored variant is a separate branch instead of
-// an inline style that would also apply when the tag has no color.
-const TagChip = ({ color, name }: TagChipProps): ReactNode => {
-    if (!color) {
-        return <ComboboxChip className="bg-primary text-primary-foreground">{name}</ComboboxChip>;
-    }
-
-    return (
-        <ComboboxChip className="tag-color-chip" style={tagChipStyle(color)}>
-            {name}
-        </ComboboxChip>
-    );
-};
-
-const TagInput = ({ disabled, onChange, suggestions, value }: TagInputProps): ReactNode => {
+const TagInput = ({ disabled = false, onChange, value }: TagInputProps): ReactNode => {
     const [input, setInput] = useState("");
     const [error, setError] = useState("");
     const anchor = useComboboxAnchor();
     const { tags } = useTagListContext();
     const { t: translate } = useTranslation();
     const typed = trimTagName(input);
+    const suggestions = tags.map((tag) => tag.name);
     const colorByKey = new Map(tags.map((tag) => [tagNameKey(tag.name), tag.color]));
 
-    // A typed name that only differs in case from an existing tag selects that tag instead of
-    // creating a second spelling of it.
     const items =
         typed && !suggestions.some((name) => tagNameKey(name) === tagNameKey(typed))
             ? [...suggestions, typed]
@@ -71,6 +50,7 @@ const TagInput = ({ disabled, onChange, suggestions, value }: TagInputProps): Re
 
     return (
         <div className="space-y-1">
+            <p className="text-sm font-medium">{translate("bookmark.tagsLabel")}</p>
             <Combobox
                 autoHighlight
                 disabled={disabled}
@@ -85,9 +65,19 @@ const TagInput = ({ disabled, onChange, suggestions, value }: TagInputProps): Re
                     <ComboboxValue>
                         {(values: string[]) => (
                             <>
-                                {values.map((tag) => (
-                                    <TagChip color={colorByKey.get(tagNameKey(tag)) ?? null} key={tag} name={tag} />
-                                ))}
+                                {values.map((tag) => {
+                                    const color = colorByKey.get(tagNameKey(tag)) ?? null;
+
+                                    return color ? (
+                                        <ComboboxChip className="tag-color-chip" key={tag} style={tagChipStyle(color)}>
+                                            {tag}
+                                        </ComboboxChip>
+                                    ) : (
+                                        <ComboboxChip className="bg-primary text-primary-foreground" key={tag}>
+                                            {tag}
+                                        </ComboboxChip>
+                                    );
+                                })}
                                 <ComboboxChipsInput
                                     aria-label={translate("bookmark.tagsLabel")}
                                     maxLength={maxTagLength}

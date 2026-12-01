@@ -9,13 +9,19 @@ const noMatch = -1;
 const sortsBefore = -1;
 const sortsAfter = 1;
 
-// Unknown values come from stale clients or hand-written URLs; they must not break the list.
 const parseSortBy = (value?: unknown): SortBy => sortByValues.find((candidate) => candidate === value) ?? defaultSortBy;
 
 const byAddedDesc = (left: Bookmark, right: Bookmark): number =>
     right.addedAt.getTime() - left.addedAt.getTime() || right.id.localeCompare(left.id);
 
-// A missing publication date sorts as the oldest one: first ascending, last descending.
+const compareTitle = (left: Bookmark, right: Bookmark, descending: boolean): number => {
+    const titleOrder = descending
+        ? right.title.localeCompare(left.title, "ja")
+        : left.title.localeCompare(right.title, "ja");
+
+    return titleOrder || left.addedAt.getTime() - right.addedAt.getTime() || right.id.localeCompare(left.id);
+};
+
 const comparePublished = (left: Bookmark, right: Bookmark, newestFirst: boolean): number => {
     const leftTime = left.publishedAt?.getTime() ?? null;
     const rightTime = right.publishedAt?.getTime() ?? null;
@@ -33,36 +39,24 @@ const comparePublished = (left: Bookmark, right: Bookmark, newestFirst: boolean)
     return difference || byAddedDesc(left, right);
 };
 
-// Optimistic additions must land where the server would put them, not always at the top.
-// The tails mirror the SQL ORDER BY in db/bookmarkOrder.ts.
 const compareBySortBy = (left: Bookmark, right: Bookmark, sortBy: SortBy): number => {
     switch (sortBy) {
-        case "newest":
-            return right.addedAt.getTime() - left.addedAt.getTime() || right.id.localeCompare(left.id);
         case "oldest":
-            return left.addedAt.getTime() - right.addedAt.getTime() || left.id.localeCompare(right.id);
+            return byAddedDesc(right, left);
         case "publishedNewest":
             return comparePublished(left, right, true);
         case "publishedOldest":
             return comparePublished(left, right, false);
         case "titleAsc":
-            return (
-                left.title.localeCompare(right.title, "ja") ||
-                left.addedAt.getTime() - right.addedAt.getTime() ||
-                right.id.localeCompare(left.id)
-            );
+            return compareTitle(left, right, false);
         case "titleDesc":
-            return (
-                right.title.localeCompare(left.title, "ja") ||
-                left.addedAt.getTime() - right.addedAt.getTime() ||
-                right.id.localeCompare(left.id)
-            );
+            return compareTitle(left, right, true);
+        case "newest":
         default:
-            return right.addedAt.getTime() - left.addedAt.getTime() || right.id.localeCompare(left.id);
+            return byAddedDesc(left, right);
     }
 };
 
-// Search results keep their relevance order, so a saved sort applies only to a plain list.
 const listSortBy = (query: string, sortBy: SortBy): SortBy => (query ? defaultSortBy : sortBy);
 
 const insertBySortBy = (bookmarks: Bookmark[], bookmark: Bookmark, sortBy: SortBy): Bookmark[] => {

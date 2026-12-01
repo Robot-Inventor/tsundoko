@@ -18,17 +18,15 @@ import { user } from "./db/auth-schema";
 
 const maxAvatarBytes = 5_242_880;
 const avatarRequestLimit = 10;
-// A decode can expand a 5 MiB upload to 16 megapixels, so only a couple may run at once. One slot
-// per account keeps parallel uploads from filling the pool on their own.
 const maxConcurrentAvatarDecodes = 2;
 const maxConcurrentAvatarDecodesPerUser = 1;
 
 const avatarRateLimit = createRateLimit({ limit: avatarRequestLimit });
 const runAvatarDecode = createGate(maxConcurrentAvatarDecodes, maxConcurrentAvatarDecodesPerUser);
-// Distinguishes a busy decoder from a corrupt upload: both have no URL, but only one is retriable.
 const avatarBusy = Symbol("avatarBusy");
 
 const accountPatchRequest = type({
+    "+": "delete",
     "locale?": '"ja" | "en"',
     "readerMode?": "boolean",
     "sortByActive?": type.enumerated(...sortByValues),
@@ -71,30 +69,10 @@ const accountApi = new Hono<AuthEnv>()
             return context.json(apiError(invalidPatchError(body)), httpStatus.badRequest);
         }
 
-        const update: Partial<
-            Pick<typeof user.$inferInsert, "locale" | "readerMode" | "sortByActive" | "sortByArchived">
-        > = {};
-
-        if ("locale" in parsed) {
-            update.locale = parsed.locale;
-        }
-
-        if ("readerMode" in parsed) {
-            update.readerMode = parsed.readerMode;
-        }
-
-        if ("sortByActive" in parsed) {
-            update.sortByActive = parsed.sortByActive;
-        }
-
-        if ("sortByArchived" in parsed) {
-            update.sortByArchived = parsed.sortByArchived;
-        }
-
-        if (Object.keys(update).length) {
+        if (Object.keys(parsed).length) {
             await db
                 .update(user)
-                .set(update)
+                .set(parsed)
                 .where(eq(user.id, context.get("userId")));
         }
 
@@ -116,8 +94,6 @@ const accountApi = new Hono<AuthEnv>()
 
             const bytes = new Uint8Array(await context.req.arrayBuffer());
 
-            // sharp reports unsupported or corrupt data by throwing; both mean the upload is unusable.
-            // The gate rejects with RateLimiterRes when all decode slots are taken.
             const avatarUrl = await runAvatarDecode(context.get("userId"), () =>
                 renderAvatar(bytes).catch(() => null)
             ).catch((error: unknown): string | null | typeof avatarBusy => {
@@ -154,7 +130,6 @@ const accountApi = new Hono<AuthEnv>()
 
         return context.body(null, httpStatus.noContent);
     })
-    // The passkey routes live in their own module; they share this API's auth variables.
     .route("/", passkeyApi);
 
 type AccountApi = typeof accountApi;

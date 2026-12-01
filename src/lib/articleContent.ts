@@ -6,11 +6,8 @@ import rehypeRemark from "rehype-remark";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 
-// ~100 KB of Markdown is already far beyond useful search hits, and the cap keeps rows bounded.
 const maxContentLength = 100_000;
 
-// The GitHub-style defaults already drop script/style/iframe; the protocols list also
-// keeps javascript: and data: URLs out, so the stored Markdown stays safe to search.
 const sanitizeSchema: Options = {
     ...defaultSchema,
     protocols: {
@@ -26,14 +23,10 @@ const htmlToMarkdown = unified()
     .use(rehypeRemark)
     .use(remarkStringify);
 
-// Extraction failure must never fail the bookmark itself: the OG preview is still saved,
-// so every error from parsing, readability or conversion collapses to null here.
 const extractArticleContent = async (html: string): Promise<string | null> => {
     try {
         const { document } = parseHTML(html);
 
-        // The gate keeps fallback dumps (nav menus, meta-only pages) out of the search index:
-        // only pages Readability itself considers articles get content stored.
         if (!isProbablyReaderable(document)) {
             return null;
         }

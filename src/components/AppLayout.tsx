@@ -1,6 +1,5 @@
 // oxlint-disable import/max-dependencies -- The layout wires navigation, search, tags, and account state.
 import { AccountProvider, MobileAccountMenu, SidebarAccountMenu } from "./AccountMenu";
-import { Drawer, DrawerContent, DrawerTitle } from "./ui/drawer";
 import { Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SearchContext, desktopLayout, useSearch } from "../hooks/useSearch";
@@ -8,6 +7,7 @@ import { type TagChange, TagEditDialog } from "./TagEditDialog";
 import { TagListContext, useTagList } from "../hooks/useTagList";
 import { type TagSummary, tagNameKey } from "../lib/tags";
 import { getPage, getTagParam } from "../lib/page-title";
+import { ActionDrawer } from "./ActionDrawer";
 import { BookmarkActionsProvider } from "./BookmarkActionsProvider";
 import { HeaderSearch } from "./HeaderSearch";
 import { MainNavigation } from "./MainNavigation";
@@ -25,9 +25,6 @@ const Logo = ({ className }: { className: string }): ReactNode => (
     <img alt="Tsundoko" className={className} height={370} src="/logo.svg" width={1666} />
 );
 
-// The mobile header carries the page title; each page hides its own h1 on mobile so exactly one
-// h1 is visible per breakpoint. On a list page an active query is more important than the page name,
-// so the title states which keyword the displayed results belong to.
 const MobilePageTitle = ({ query, searchOpen }: { query: string; searchOpen: boolean }): ReactNode => {
     const { pathname } = usePresentedLocation();
     const { t: translate } = useTranslation();
@@ -52,21 +49,14 @@ const MobilePageTitle = ({ query, searchOpen }: { query: string; searchOpen: boo
 
 // oxlint-disable-next-line max-lines-per-function, max-statements -- The layout composes the header, sidebar, and overlays in one tree; splitting it would only thread the same state through props.
 const AppLayout = (): ReactNode => {
-    // The chrome must describe the page the Outlet renders, which lags the location while a
-    // loader is pending; see usePresentedLocation.
     const { pathname } = usePresentedLocation();
-    // Bookmark list pages put the sort button in their leading row, so on mobile that row replaces
-    // the top content padding instead of sitting below it. They also carry the search bar and the
-    // search progress indicator.
     const isBookmarkListPage = pathname === "/" || pathname === "/archive" || pathname.startsWith("/tags/");
     const search = useSearch(isBookmarkListPage, pathname);
     const tagList = useTagList();
     const [menuOpen, setMenuOpen] = useState(false);
     const [editingTag, setEditingTag] = useState<TagSummary | null>(null);
     const [actionsTag, setActionsTag] = useState<TagSummary | null>(null);
-    // A tag picked in the action drawer waits in a ref until the drawer has finished closing,
-    // so the editor never mounts while the drawer still owns focus.
-    const pendingEditTag = useRef<TagSummary | null>(null);
+    const [shownActionsTag, setShownActionsTag] = useState<TagSummary | null>(null);
     const desktopHomeLink = useRef<HTMLAnchorElement>(null);
     const accountState = useAccountState();
     const { account } = accountState;
@@ -82,8 +72,8 @@ const AppLayout = (): ReactNode => {
     };
 
     const openTagActions = (tag: TagSummary): void => {
-        // The drawer layers over the open sheet, so the menu stays where the user left it.
         setActionsTag(tag);
+        setShownActionsTag(tag);
     };
 
     const followRenamedTag = ({ from, to }: TagChange): void => {
@@ -105,8 +95,6 @@ const AppLayout = (): ReactNode => {
         }
     };
 
-    // Apply the server locale once when the account first loads. Later refreshes must not undo
-    // a locale the user just changed in settings while its save request is still in flight.
     useEffect(() => {
         if (account?.locale && !appliedAccountLocale.current) {
             appliedAccountLocale.current = true;
@@ -118,7 +106,6 @@ const AppLayout = (): ReactNode => {
     }, [account?.locale, locale, setLocale]);
 
     useEffect(() => {
-        // An open modal must release focus and scroll lock when the desktop navigation takes over.
         const desktop = window.matchMedia(desktopLayout);
         const closeOnDesktop = (event: MediaQueryListEvent): void => {
             if (event.matches) {
@@ -190,44 +177,29 @@ const AppLayout = (): ReactNode => {
                 </div>
             </AccountProvider>
 
-            <Drawer
-                onOpenChange={(open) => {
+            <ActionDrawer
+                actions={
+                    shownActionsTag
+                        ? [
+                              {
+                                  deferUntilClosed: true,
+                                  icon: PencilIcon,
+                                  label: translate("tag.edit"),
+                                  onSelect: (): void => {
+                                      setEditingTag(shownActionsTag);
+                                  }
+                              }
+                          ]
+                        : []
+                }
+                onOpenChange={(open): void => {
                     if (!open) {
                         setActionsTag(null);
                     }
                 }}
-                onOpenChangeComplete={(open) => {
-                    const tag = pendingEditTag.current;
-
-                    if (!open && tag) {
-                        pendingEditTag.current = null;
-                        setEditingTag(tag);
-                    }
-                }}
                 open={actionsTag !== null}
-                showSwipeHandle
-            >
-                <DrawerContent>
-                    <DrawerTitle className="sr-only">{actionsTag?.name ?? ""}</DrawerTitle>
-                    <ul className="py-2">
-                        <li>
-                            <button
-                                className="flex w-full items-center gap-3 px-4 py-3 text-sm hover:bg-muted"
-                                onClick={() => {
-                                    if (actionsTag) {
-                                        pendingEditTag.current = actionsTag;
-                                        setActionsTag(null);
-                                    }
-                                }}
-                                type="button"
-                            >
-                                <PencilIcon aria-hidden="true" className="size-4" />
-                                {translate("tag.edit")}
-                            </button>
-                        </li>
-                    </ul>
-                </DrawerContent>
-            </Drawer>
+                title={shownActionsTag?.name ?? ""}
+            />
 
             {editingTag ? (
                 <TagEditDialog

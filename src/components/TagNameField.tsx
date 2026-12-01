@@ -2,8 +2,6 @@ import type { ReactNode, RefObject } from "react";
 import { Input } from "./ui/Input";
 import { useTranslation } from "react-i18next";
 
-// A tag is not an identity field. Keeping "name" out of the input's id and name avoids the
-// heuristics password managers use to offer identity and login fills.
 const nameInputId = "tag-label";
 
 interface TagNameFieldProps {

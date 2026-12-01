@@ -1,14 +1,16 @@
-import { type SortBy, sortByValues } from "./bookmarkSort";
-import type { BookmarkScope } from "./bookmark";
 import type { QueryKey } from "@tanstack/react-query";
+import { sortByValues } from "./bookmarkSort";
 import { type } from "arktype";
 
-interface BookmarkListKeyFilter {
-    query: string;
-    scope: BookmarkScope;
-    sortBy: SortBy;
-    tag: string;
-}
+// Optimistic cache updates read the key leaf back, so validate it before use.
+const listFilterSchema = type({
+    query: "string",
+    scope: "'active' | 'archived'",
+    sortBy: type.enumerated(...sortByValues),
+    tag: "string"
+});
+
+type BookmarkListKeyFilter = typeof listFilterSchema.infer;
 
 const lastKeyPart = -1;
 
@@ -34,15 +36,6 @@ const queryKeys = {
     tokens: ["tokens"] as const
 } as const;
 
-// Cached list keys are read back as generic QueryKeys during optimistic writes, so validate the
-// leaf before using it to place an inserted bookmark in sorted order.
-const listFilterSchema = type({
-    query: "string",
-    scope: "string",
-    sortBy: "string",
-    tag: "string"
-});
-
 const parseBookmarkListFilter = (key: QueryKey): BookmarkListKeyFilter | null => {
     const parsed = listFilterSchema(key.at(lastKeyPart));
 
@@ -50,21 +43,13 @@ const parseBookmarkListFilter = (key: QueryKey): BookmarkListKeyFilter | null =>
         return null;
     }
 
-    if (parsed.scope !== "active" && parsed.scope !== "archived") {
-        return null;
-    }
-
-    const sortBy = sortByValues.find((candidate) => candidate === parsed.sortBy);
-
-    if (!sortBy) {
-        return null;
-    }
+    const { query, scope, sortBy, tag } = parsed;
 
     return {
-        query: parsed.query,
-        scope: parsed.scope,
+        query,
+        scope,
         sortBy,
-        tag: parsed.tag
+        tag
     };
 };
 

@@ -1,22 +1,18 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { useBookmarkList, useBookmarkSort } from "../hooks/useBookmarkList";
 import { BookmarkList } from "./BookmarkList";
 import type { ReaderListContext } from "../lib/readerListContext";
-import { defaultSortBy } from "../lib/bookmarkSort";
-import { useAccountContext } from "../hooks/useAccount";
-import { useBookmarkList } from "../hooks/useBookmarkList";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 const listTop = 0;
 
 const ReaderListPreview = ({ context }: { context: ReaderListContext }): ReactNode => {
-    const { account, failed } = useAccountContext();
     const { t: translate } = useTranslation();
     const scrollY = useLocation({ select: (location) => location.state.readerSourceGridOffset ?? listTop });
     const previewRef = useRef<HTMLDivElement>(null);
     const archived = context.scope === "archived";
-    const savedSort = archived ? account?.sortByArchived : account?.sortByActive;
-    const sortBy = savedSort ?? (failed ? defaultSortBy : null);
+    const sortBy = useBookmarkSort(context.scope);
     const list = useBookmarkList({ ...context, sortBy });
 
     useLayoutEffect(() => {
@@ -46,7 +42,7 @@ const ReaderListPreview = ({ context }: { context: ReaderListContext }): ReactNo
         const canLoadMore = list.hasNextPage && !list.isFetchingNextPage && !list.isFetchNextPageError;
 
         if (target > preview.scrollHeight - preview.clientHeight && canLoadMore) {
-            list.loadMore();
+            list.onLoadMore();
         }
 
         preview.scrollTo({ behavior: "instant", top: Math.max(listTop, target) });
@@ -63,17 +59,11 @@ const ReaderListPreview = ({ context }: { context: ReaderListContext }): ReactNo
                 <BookmarkList
                     archived={archived}
                     autoLoad={false}
-                    bookmarks={list.bookmarks}
                     emptyMessage={translate(archived ? "bookmark.emptyArchive" : "bookmark.emptyHome")}
-                    hasNextPage={list.hasNextPage}
-                    isFetchNextPageError={list.isFetchNextPageError}
-                    isFetchingNextPage={list.isFetchingNextPage}
                     listLabel={translate(archived ? "bookmark.listArchive" : "bookmark.listHome")}
-                    loadState={list.loadState}
-                    onLoadMore={list.loadMore}
-                    onRetry={list.retry}
                     query={context.query}
                     sortBy={sortBy}
+                    {...list}
                 />
             </div>
         </div>

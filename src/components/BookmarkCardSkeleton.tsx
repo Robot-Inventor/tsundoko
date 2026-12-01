@@ -9,8 +9,6 @@ import {
 import type { ReactNode } from "react";
 import { Skeleton } from "./ui/skeleton";
 
-// Mirrors BookmarkCard with one skeleton per content region: thumbnail, title, and site
-// name. Reusing the card's wrappers keeps the loading rows the same size as the real ones.
 const BookmarkCardSkeleton = (): ReactNode => (
     <Card className={cardLayoutClass}>
         <div className={thumbnailLayoutClass}>

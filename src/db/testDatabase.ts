@@ -12,8 +12,6 @@ interface TestDatabase {
     database: ReturnType<typeof drizzle>;
 }
 
-// Starts a throwaway Postgres with pgvector and replays the committed migrations against it, the
-// same way production applies them at boot.
 const startTestDatabase = async (): Promise<TestDatabase> => {
     const container = await new PostgreSqlContainer("pgvector/pgvector:pg16").start();
     const connectionUri = container.getConnectionUri();

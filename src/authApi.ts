@@ -19,8 +19,6 @@ const signupRequest = type({
     name: type("string.trim").to("string >= 1")
 });
 
-// These routes run before authentication, so userId cannot key them. A client can forge the leading
-// X-Forwarded-For entries; the last one is the address the deployment proxy actually observed.
 const authRateLimit = createRateLimit({
     key: (context) => context.req.header(forwardedForHeader)?.split(",").pop()?.trim() ?? unknownClientIp,
     limit: authRequestLimit
@@ -54,9 +52,6 @@ const authApi = new Hono()
         const email = parsed.email.toLowerCase();
         const { name } = parsed;
 
-        // A duplicate address is rejected when the user row is inserted: createSignupUser re-checks
-        // emailTaken, and the unique index on user.email catches a concurrent signup. Reporting it
-        // here would let an unauthenticated caller enumerate registered addresses through the status.
         setSignupCookie(
             context,
             createSignupToken({ email, locale: parsed.locale, name }),

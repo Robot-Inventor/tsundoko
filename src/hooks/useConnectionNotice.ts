@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { subscribeOnlineStatus } from "../lib/onlineStatus";
 
 const recoveryDisplayMs = 3000;
-// Must match the banner's duration-200, which drives the exit animation.
 const fadeOutMs = 200;
 
 interface ConnectionNotice {
@@ -21,8 +20,6 @@ const initialNotice = (): ConnectionNotice | null => {
     };
 };
 
-// The recovered notice has to outlive the event that produced it, so the browser events drive a
-// small state machine here instead of the component deriving its banner from the current status.
 const useConnectionNotice = (): ConnectionNotice | null => {
     const [notice, setNotice] = useState<ConnectionNotice | null>(initialNotice);
     const wasOffline = useRef(notice?.kind === "offline");

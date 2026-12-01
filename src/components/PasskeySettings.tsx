@@ -16,7 +16,6 @@ const PasskeySettings = (): ReactNode => {
     const { error, passkeys } = usePasskeys();
     const addPasskeyMutation = useAddPasskey();
     const withinWindow = usePasskeyEditingAllowed(account?.passkeyEditableUntil ?? "");
-    // Re-login remounts the settings page, so this flag only has to last until then.
     const [sessionStale, setSessionStale] = useState(false);
     const relogin = useRelogin();
     const { t: translate } = useTranslation();

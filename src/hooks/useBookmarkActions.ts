@@ -39,14 +39,10 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
     const toastOwner = useRef<PendingBookmarkAction | null>(null);
     const baseSnapshot = useRef<readonly QuerySnapshot[] | null>(null);
 
-    // Every visible state is `base + pending`. Rebuilding it after any action settles keeps multiple
-    // pending actions composable and makes a failed or undone action fall back to server truth.
     const rebuild = useCallback((): void => {
         const base = baseSnapshot.current;
 
-        if (!base) {
-            return;
-        }
+        if (!base) return;
 
         restoreBookmarkLists(queryClient, base);
         pending.current.forEach((action) => {
@@ -54,13 +50,17 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
         });
     }, [queryClient]);
 
+    const closeToast = useCallback((action: PendingBookmarkAction): void => {
+        if (toastOwner.current !== action) return;
+
+        toastOwner.current = null;
+        appToastManager.close(actionToastId);
+    }, []);
+
     const { mutate } = useMutation({
         mutationFn: sendActionRequest,
         onError: (_error, action) => {
-            // A superseded request must not undo the action that replaced it.
-            if (pending.current.get(action.bookmark.id) !== action) {
-                return;
-            }
+            if (pending.current.get(action.bookmark.id) !== action) return;
 
             pending.current.delete(action.bookmark.id);
             rebuild();
@@ -68,8 +68,6 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
         },
         onSuccess: (_response, action) => {
             if (pending.current.get(action.bookmark.id) !== action) {
-                // A newer action was undone while this request was in flight; the server has
-                // committed this one, so let a refetch correct the cache.
                 if (!pending.current.has(action.bookmark.id)) {
                     void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
                 }
@@ -83,7 +81,6 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
                 baseSnapshot.current = applyActionToSnapshots(baseSnapshot.current, action);
             }
 
-            // Other pending actions stay visible on top of the updated base snapshot.
             if (pending.current.size) {
                 rebuild();
 
@@ -91,13 +88,8 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
             }
 
             baseSnapshot.current = null;
-
-            // A list fetched while this action was still pending may not have seen it yet, and a
-            // concurrent mutation's invalidation can refetch it with the pre-action row. Re-applying
-            // the action is idempotent and avoids refetching every loaded page.
             applyOptimisticAction(queryClient, action);
 
-            // Deleting the last bookmark using a tag changes the sidebar, too.
             if (action.kind === "delete") {
                 void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
             }
@@ -108,9 +100,7 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
         (id: string): void => {
             const action = pending.current.get(id);
 
-            if (!action) {
-                return;
-            }
+            if (!action) return;
 
             clearTimeout(action.timer);
             pending.current.delete(id);
@@ -120,31 +110,19 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
                 baseSnapshot.current = null;
             }
 
-            if (toastOwner.current === action) {
-                toastOwner.current = null;
-                appToastManager.close(actionToastId);
-            }
+            closeToast(action);
         },
-        [rebuild]
+        [closeToast, rebuild]
     );
 
     const commit = useCallback(
         (action: PendingBookmarkAction): void => {
-            // A newer action for this bookmark may have replaced this one while its timer ran.
-            if (pending.current.get(action.bookmark.id) !== action) {
-                return;
-            }
+            if (pending.current.get(action.bookmark.id) !== action) return;
 
-            // Base UI pauses its auto-dismiss while hovered; timeout: 0 makes the commit timer
-            // the only automatic clock. A user-initiated close has its own path below.
-            if (toastOwner.current === action) {
-                toastOwner.current = null;
-                appToastManager.close(actionToastId);
-            }
-
+            closeToast(action);
             mutate(action);
         },
-        [mutate]
+        [closeToast, mutate]
     );
 
     const requestAction = useCallback(
@@ -181,11 +159,7 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
                 },
                 id: actionToastId,
                 onClose: () => {
-                    // The × button, a swipe, or Escape dismisses the toast: send the request now
-                    // instead of leaving an invisible pending action until the timer expires.
-                    if (toastOwner.current !== action || pending.current.get(bookmark.id) !== action) {
-                        return;
-                    }
+                    if (toastOwner.current !== action || pending.current.get(bookmark.id) !== action) return;
 
                     toastOwner.current = null;
                     clearTimeout(action.timer);
@@ -198,15 +172,11 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
         [commit, queryClient, rebuild, undo]
     );
 
-    // An edit while an action is pending changes the copy an unarchive would insert. Rebuild so
-    // views never show the pre-edit version.
     const refreshPendingBookmark = useCallback(
         (bookmark: Bookmark): void => {
             const action = pending.current.get(bookmark.id);
 
-            if (!action) {
-                return;
-            }
+            if (!action) return;
 
             action.bookmark = bookmark;
             rebuild();
@@ -217,7 +187,6 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
     return useMemo(() => ({ refreshPendingBookmark, requestAction }), [refreshPendingBookmark, requestAction]);
 };
 
-// Lives above the router outlet so list items and their dialogs share the same pending actions.
 const useBookmarkActions = (): BookmarkActionsValue => {
     const context = useContext(BookmarkActionsContext);
 

@@ -28,8 +28,6 @@ const createTokenRequest = type({
     permissions: tokenPermissions
 });
 
-// The plugin's create endpoint rejects permissions from browser calls, so this route runs the
-// server-side API itself after the cookie session has established the owner.
 const tokenApi = new Hono<AuthEnv>()
     .get("/api/tokens", async (context) => {
         context.header("Cache-Control", "no-store");

@@ -6,6 +6,7 @@ import { authClient } from "../lib/authClient";
 import { authFetch } from "../lib/authFetch";
 import { meClient } from "../lib/meClient";
 import { queryKeys } from "../lib/queryKeys";
+import { useInvalidatingMutation } from "./useInvalidatingMutation";
 
 interface AccountPatch {
     locale?: "ja" | "en";
@@ -38,22 +39,14 @@ const usePatchAccount = (): AsyncMutation<Response, AccountPatch> => {
     });
 };
 
-const useUpdateAccountName = (): AsyncMutation<void, string> => {
-    const queryClient = useQueryClient();
+const useUpdateAccountName = (): AsyncMutation<void, string> =>
+    useInvalidatingMutation(queryKeys.account, async (name: string) => {
+        const result = await authClient.updateUser({ name });
 
-    return useMutation({
-        mutationFn: async (name: string) => {
-            const result = await authClient.updateUser({ name });
-
-            if (result.error) {
-                throw new Error("Could not update the account name.");
-            }
-        },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: queryKeys.account });
+        if (result.error) {
+            throw new Error("Could not update the account name.");
         }
     });
-};
 
 const sendAvatar = async (request: RequestInit): Promise<void> => {
     const response = await authFetch("/api/me/avatar", request);
@@ -63,15 +56,6 @@ const sendAvatar = async (request: RequestInit): Promise<void> => {
     }
 };
 
-const useUpdateAvatar = (): AsyncMutation<void, RequestInit> => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: sendAvatar,
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: queryKeys.account });
-        }
-    });
-};
+const useUpdateAvatar = (): AsyncMutation<void, RequestInit> => useInvalidatingMutation(queryKeys.account, sendAvatar);
 
 export { usePatchAccount, useUpdateAccountName, useUpdateAvatar };

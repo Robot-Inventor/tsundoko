@@ -11,7 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-interface TagConfirmDialogProps {
+interface ConfirmDialogProps {
     busy: boolean;
     confirmLabel: string;
     description: string;
@@ -23,8 +23,7 @@ interface TagConfirmDialogProps {
     variant: "default" | "destructive";
 }
 
-// Delete and merge share one confirmation shell; only their wording and emphasis differ.
-const TagConfirmDialog = ({
+const ConfirmDialog = ({
     busy,
     confirmLabel,
     description,
@@ -34,7 +33,7 @@ const TagConfirmDialog = ({
     open,
     title,
     variant
-}: TagConfirmDialogProps): ReactNode => {
+}: ConfirmDialogProps): ReactNode => {
     const { t: translate } = useTranslation();
 
     return (
@@ -67,4 +66,4 @@ const TagConfirmDialog = ({
     );
 };
 
-export { TagConfirmDialog };
+export { ConfirmDialog };

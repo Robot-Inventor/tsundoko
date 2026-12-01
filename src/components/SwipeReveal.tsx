@@ -1,5 +1,3 @@
-// The reveal background showing through the transparent card during a swipe: its width
-// follows the finger while dragging, and its icon fades and scales in past the threshold.
 import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from "lucide-react";
 import { exitAnimationMs, restingOffsetPx } from "../lib/swipe";
 import type { BookmarkActionKind } from "../lib/bookmarkActions";
@@ -34,8 +32,6 @@ interface SwipeRevealProps {
 }
 
 const SwipeReveal = ({ action, collapsing, dragging, iconVisible, offsetPx }: SwipeRevealProps): ReactNode => {
-    // collapsing keeps the strip mounted for one exit-animation cycle so the icon can fade
-    // out while its width collapses in step with the returning card.
     const revealActive = offsetPx !== restingOffsetPx || collapsing;
 
     if (action === null || !revealActive) {
@@ -50,7 +46,6 @@ const SwipeReveal = ({ action, collapsing, dragging, iconVisible, offsetPx }: Sw
             className={`absolute inset-y-0 flex items-center justify-center ${style.backgroundClass} sm:rounded-xl`}
             style={{
                 [action === "delete" ? "right" : "left"]: restingOffsetPx,
-                // The width follows the card's return transition so the receding reveal edge stays glued to the card.
                 transition: dragging ? "none" : `width ${exitAnimationMs.toString()}ms ease-out`,
                 width: Math.abs(offsetPx)
             }}

@@ -17,16 +17,15 @@ import { Button } from "./ui/button";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-const AccountProvider = ({ children, value }: { children: ReactNode; value: AccountContextValue }): ReactNode => (
-    <AccountContext value={value}>{children}</AccountContext>
-);
-
 const AccountAvatar = ({ account }: { account: Account }): ReactNode => (
     <Avatar>
-        {/* The name sits beside the avatar, so the image itself carries no text alternative. */}
         <AvatarImage alt="" referrerPolicy="no-referrer" src={account.avatarUrl} />
         <AvatarFallback aria-hidden="true">{Array.from(account.name)[0] ?? ""}</AvatarFallback>
     </Avatar>
+);
+
+const AccountProvider = ({ children, value }: { children: ReactNode; value: AccountContextValue }): ReactNode => (
+    <AccountContext value={value}>{children}</AccountContext>
 );
 
 const AccountNames = ({ account }: { account: Account }): ReactNode => (

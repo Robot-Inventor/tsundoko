@@ -6,8 +6,6 @@ import { createRoot } from "react-dom/client";
 import { setNonce } from "react-colorful";
 import { syncThemeCookie } from "./lib/theme";
 
-// Both the color picker and Base UI's Select build stylesheets at runtime; without the document's
-// nonce a strict CSP blocks them.
 const cspNonce = document.querySelector('meta[name="csp-nonce"]')?.getAttribute("content") ?? "";
 
 if (cspNonce) {

@@ -5,7 +5,6 @@ import { bookmarks } from "./schema";
 import { db } from "./index";
 import { getBookmarkTags } from "./bookmarkTags";
 
-// Editing only needs the title and tags, so it must not pull a potentially large article body.
 const getBookmarkMetadata = async (id: string, userId: string): Promise<SavedBookmark | null> => {
     const [row] = await db
         .select(bookmarkListItemColumns)
@@ -21,8 +20,6 @@ const getBookmarkMetadata = async (id: string, userId: string): Promise<SavedBoo
     return toSavedBookmark(row, tagsByBookmark.get(row.id) ?? []);
 };
 
-// Reading the article body is deliberately separate from the list path: the reader view and the
-// MCP get_bookmark tool opt in, while list queries never pull a potentially large body.
 const getBookmarkWithContent = async (
     id: string,
     userId: string

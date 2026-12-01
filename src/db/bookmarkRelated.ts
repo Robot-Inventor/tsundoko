@@ -5,12 +5,8 @@ import { bookmarks } from "./schema";
 import { db } from "./index";
 import { getBookmarkTags } from "./bookmarkTags";
 
-// The reader shows a short list, and similarity decays fast past the closest few articles.
 const relatedArticleLimit = 5;
 
-// The anchor's stored vector drives the query, so no embedding request happens at read time and
-// rows without one cannot anchor a list.
-// Null means the anchor bookmark itself does not exist, so the API can answer 404.
 const getRelatedBookmarks = async (id: string, userId: string): Promise<SavedBookmark[] | null> => {
     const [anchor] = await db
         .select({ embedding: bookmarks.embedding })
@@ -25,8 +21,6 @@ const getRelatedBookmarks = async (id: string, userId: string): Promise<SavedBoo
         return [];
     }
 
-    // Same scoping as the list paths: only the user's own active bookmarks with a vector can
-    // appear, and the anchor is excluded by id.
     const rows = await db
         .select(bookmarkListItemColumns)
         .from(bookmarks)

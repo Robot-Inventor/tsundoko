@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { type ReactNode, useState } from "react";
 import { notifyError, notifySuccess } from "../lib/appToast";
 import { Button } from "./ui/button";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { CreateTokenDialog } from "./CreateTokenDialog";
 import { errorMessage } from "../lib/errorMessage";
 import { formatDateTime } from "../lib/dateFormat";
@@ -14,12 +15,7 @@ import { useLocale } from "../hooks/useLocale";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-interface CreatedTokenDialogProps {
-    onClose: () => void;
-    token: CreatedApiToken | null;
-}
-
-const CreatedTokenDialog = ({ onClose, token }: CreatedTokenDialogProps): ReactNode => {
+const CreatedTokenDialog = ({ onClose, token }: { onClose: () => void; token: CreatedApiToken | null }): ReactNode => {
     const { t: translate } = useTranslation();
 
     const copy = async (): Promise<void> => {
@@ -67,96 +63,31 @@ const CreatedTokenDialog = ({ onClose, token }: CreatedTokenDialogProps): ReactN
     );
 };
 
-interface DeleteTokenDialogProps {
-    onClose: () => void;
-    token: ApiToken | null;
-}
-
-const DeleteTokenDialog = ({ onClose, token }: DeleteTokenDialogProps): ReactNode => {
-    const removeToken = useDeleteToken();
-    const { t: translate } = useTranslation();
-
-    const remove = async (): Promise<void> => {
-        if (!token) {
-            return;
-        }
-
-        try {
-            await removeToken.mutateAsync(token.id);
-            onClose();
-            notifySuccess(translate("settings.tokenDeleted"));
-        } catch {
-            notifyError(translate("errors.token.saveFailed"));
-        }
-    };
-
-    return (
-        <Dialog
-            onOpenChange={(nextOpen) => {
-                if (!nextOpen) {
-                    onClose();
-                }
-            }}
-            open={token !== null}
-        >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{translate("settings.tokenDeleteTitle")}</DialogTitle>
-                    <DialogDescription>
-                        {translate("settings.tokenDeleteDescription", { name: token?.name ?? "" })}
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="flex-row justify-end">
-                    <Button onClick={onClose} type="button" variant="outline">
-                        {translate("common.cancel")}
-                    </Button>
-                    <Button
-                        disabled={removeToken.isPending}
-                        onClick={() => {
-                            void remove();
-                        }}
-                        variant="destructive"
-                    >
-                        {translate("settings.tokenDelete")}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
-
-interface TokenListItemProps {
-    onDelete: (token: ApiToken) => void;
-    token: ApiToken;
-}
-
-const TokenListItem = ({ onDelete, token }: TokenListItemProps): ReactNode => {
+const TokenListItem = ({ onDelete, token }: { onDelete: (token: ApiToken) => void; token: ApiToken }): ReactNode => {
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
 
+    const format = (isoDate: string | null, fallback: string): string =>
+        formatDateTime(locale, isoDate, translate(fallback));
+
     const description = [
-        translate("settings.tokenCreatedAt", {
-            date: formatDateTime(locale, token.createdAt, translate("common.unknownDate"))
-        }),
+        translate("settings.tokenCreatedAt", { date: format(token.createdAt, "common.unknownDate") }),
         token.expiresAt
-            ? translate("settings.tokenExpiresAt", {
-                  date: formatDateTime(locale, token.expiresAt, translate("common.unknownDate"))
-              })
+            ? translate("settings.tokenExpiresAt", { date: format(token.expiresAt, "common.unknownDate") })
             : translate("settings.tokenNeverExpires"),
-        translate("common.lastUsedAt", {
-            date: formatDateTime(locale, token.lastRequest, translate("common.neverUsed"))
-        })
+        translate("common.lastUsedAt", { date: format(token.lastRequest, "common.neverUsed") })
     ].join(" · ");
+
+    const permissions = token.permissions.bookmarks
+        .map((action) => translate(tokenPermissionLabelKeys[action]))
+        .join(", ");
 
     return (
         <li className="flex flex-wrap items-start justify-between gap-2 py-3">
             <div className="space-y-1">
                 <p className="font-medium">{token.name}</p>
                 <p className="text-xs text-muted-foreground">
-                    {token.start ?? ""}… ·{" "}
-                    {token.permissions.bookmarks
-                        .map((action) => translate(tokenPermissionLabelKeys[action]))
-                        .join(", ")}
+                    {token.start ?? ""}… · {permissions}
                 </p>
                 <p className="text-xs text-muted-foreground">{description}</p>
             </div>
@@ -182,6 +113,7 @@ const ApiTokenSettings = (): ReactNode => {
     const [createOpen, setCreateOpen] = useState(false);
     const [created, setCreated] = useState<CreatedApiToken | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<ApiToken | null>(null);
+    const removeToken = useDeleteToken();
     const { t: translate } = useTranslation();
 
     return (
@@ -190,11 +122,11 @@ const ApiTokenSettings = (): ReactNode => {
                 <h2 className="text-lg font-semibold">{translate("settings.tokenTitle")}</h2>
                 <p className="text-sm text-muted-foreground">{translate("settings.tokenDescription")}</p>
             </div>
-            {isError ? (
+            {isError && (
                 <p className="text-sm text-destructive" role="alert">
                     {errorMessage("token.loadFailed")}
                 </p>
-            ) : null}
+            )}
             {tokens && !tokens.length ? (
                 <p className="text-sm text-muted-foreground">{translate("settings.tokenEmpty")}</p>
             ) : null}
@@ -215,9 +147,7 @@ const ApiTokenSettings = (): ReactNode => {
                 onClose={() => {
                     setCreateOpen(false);
                 }}
-                onCreated={(token) => {
-                    setCreated(token);
-                }}
+                onCreated={setCreated}
                 open={createOpen}
             />
             <CreatedTokenDialog
@@ -226,11 +156,31 @@ const ApiTokenSettings = (): ReactNode => {
                 }}
                 token={created}
             />
-            <DeleteTokenDialog
-                onClose={() => {
+            <ConfirmDialog
+                busy={removeToken.isPending}
+                confirmLabel={translate("settings.tokenDelete")}
+                description={translate("settings.tokenDeleteDescription", { name: deleteTarget?.name ?? "" })}
+                onCancel={() => {
                     setDeleteTarget(null);
                 }}
-                token={deleteTarget}
+                onConfirm={() => {
+                    if (!deleteTarget) {
+                        return;
+                    }
+
+                    void removeToken
+                        .mutateAsync(deleteTarget.id)
+                        .then(() => {
+                            setDeleteTarget(null);
+                            notifySuccess(translate("settings.tokenDeleted"));
+                        })
+                        .catch(() => {
+                            notifyError(translate("errors.token.saveFailed"));
+                        });
+                }}
+                open={deleteTarget !== null}
+                title={translate("settings.tokenDeleteTitle")}
+                variant="destructive"
             />
         </section>
     );

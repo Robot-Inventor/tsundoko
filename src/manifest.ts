@@ -1,7 +1,5 @@
-// Web app manifest members are snake_case by specification.
 // oxlint-disable eslint-core-js/camelcase
-
-import type { AppTheme } from "./lib/appTheme";
+import type { AppTheme } from "./lib/theme";
 import type { Locale } from "./lib/locale";
 
 interface AppIcon {
@@ -11,36 +9,6 @@ interface AppIcon {
     type: string;
 }
 
-interface AppManifest {
-    background_color: string;
-    description: string;
-    dir: string;
-    display: string;
-    icons: AppIcon[];
-    id: string;
-    lang: string;
-    name: string;
-    scope: string;
-    share_target: {
-        action: string;
-        method: string;
-        params: {
-            text: string;
-            title: string;
-            url: string;
-        };
-    };
-    short_name: string;
-    shortcuts: Array<{
-        icons: AppIcon[];
-        name: string;
-        url: string;
-    }>;
-    start_url: string;
-    theme_color: string;
-}
-
-// Keep in sync with the theme-color meta tags in index.html.
 const manifestColors = {
     dark: {
         background: "#0a0a0a",
@@ -71,13 +39,7 @@ const appIcons = (theme: AppTheme): AppIcon[] => [
     }
 ];
 
-const shortcutIcons = (theme: AppTheme): AppIcon[] => [
-    {
-        sizes: "192x192",
-        src: `/icons/${theme}/icon-192.png`,
-        type: "image/png"
-    }
-];
+const shortcutIcons = (theme: AppTheme): AppIcon[] => appIcons(theme).filter((icon) => icon.sizes === "192x192");
 
 const shortcutNames = {
     en: {
@@ -90,7 +52,7 @@ const shortcutNames = {
     }
 } as const satisfies Record<Locale, { archive: string; home: string }>;
 
-const appManifest = (theme: AppTheme, locale: Locale): AppManifest => ({
+const appManifest = (theme: AppTheme, locale: Locale): Record<string, unknown> => ({
     background_color: manifestColors[theme].background,
     description: "Lightweight, AI-first bookmarking app",
     dir: "ltr",
@@ -138,7 +100,6 @@ const parseTheme = ({ cookie, hint }: ThemePreference): AppTheme => {
         return hinted;
     }
 
-    // The cookie mirrors the last theme the page saw; anything other than "dark" means light.
     return cookie === "dark" ? "dark" : "light";
 };
 
