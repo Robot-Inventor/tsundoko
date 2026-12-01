@@ -1,15 +1,10 @@
-import {
-    type Bookmark,
-    type BookmarkListFilter,
-    type BookmarkPage,
-    type SavedBookmark,
-    bookmarkPageSize
-} from "../lib/bookmark";
+import type { Bookmark, BookmarkListFilter, BookmarkPage } from "../lib/bookmark";
 import { type SortBy, defaultSortBy } from "../lib/bookmarkSort";
 import { useCallback, useEffect, useRef } from "react";
-import { bookmarkClient } from "../lib/bookmarkClient";
+import { fetchBookmarks } from "../lib/bookmarkListFetch";
 import { longCacheTimeMs } from "../lib/queryClient";
 import { queryKeys } from "../lib/queryKeys";
+import { uniqueBookmarks } from "../lib/bookmarkListCache";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 type LoadState = "error" | "loading" | "ready";
@@ -32,63 +27,6 @@ interface UseBookmarkListInput extends BookmarkListFilter {
 }
 
 const firstPageCursor: string | null = null;
-
-// An optimistic insert that lands past the last loaded page leaves the item appended after the
-// page's nextCursor, so the next page fetch can return it again. The rendered list keeps the first
-// occurrence only.
-const uniqueBookmarks = (pages: BookmarkPage[]): Bookmark[] => {
-    const seen = new Set<string>();
-
-    return pages.flatMap((page) =>
-        [...page.bookmarks, ...page.related].filter((bookmark) => {
-            if (seen.has(bookmark.id)) {
-                return false;
-            }
-
-            seen.add(bookmark.id);
-
-            return true;
-        })
-    );
-};
-
-const toBookmark = (bookmark: SavedBookmark): Bookmark => ({
-    ...bookmark,
-    addedAt: new Date(bookmark.addedAt),
-    publishedAt: bookmark.publishedAt ? new Date(bookmark.publishedAt) : null
-});
-
-const fetchBookmarks = async ({
-    cursor,
-    query,
-    scope,
-    sortBy,
-    tag = ""
-}: BookmarkListFilter & { cursor: string | null; sortBy: SortBy }): Promise<BookmarkPage> => {
-    const response = await bookmarkClient.api.bookmarks.$get({
-        query: {
-            cursor: cursor ?? "",
-            limit: String(bookmarkPageSize),
-            // oxlint-disable-next-line id-length -- "q" is the search parameter name defined by the API.
-            q: query,
-            scope,
-            sortBy,
-            tag
-        }
-    });
-
-    if (!response.ok) {
-        throw new Error("Could not load bookmarks.");
-    }
-
-    const page = await response.json();
-
-    return {
-        bookmarks: page.bookmarks.map(toBookmark),
-        nextCursor: page.nextCursor,
-        related: page.related.map(toBookmark)
-    };
-};
 
 const useBookmarkList = ({
     onSettled,

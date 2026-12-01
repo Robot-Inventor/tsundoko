@@ -21,6 +21,7 @@ import { TagPage } from "./components/TagPage";
 import { getAuthState } from "./lib/authClient";
 import { isLoginRedirect } from "./lib/loginRedirect";
 import { loadReaderContent } from "./lib/readerContent";
+import { parseReaderListSearch } from "./lib/readerListContext";
 import { parseSearchQuery } from "./lib/searchQuery";
 import { queryClient } from "./lib/queryClient";
 import { queryKeys } from "./lib/queryKeys";
@@ -199,7 +200,9 @@ const readerRoute = createRoute({
             queryKey: queryKeys.bookmarkContent(params.bookmarkId),
             staleTime: "static"
         }),
-    path: "/reader/$bookmarkId"
+    path: "/reader/$bookmarkId",
+    // The list context in the URL decides the swipe order and the close destination.
+    validateSearch: parseReaderListSearch
 });
 
 const tagRoute = createRoute({
@@ -248,6 +251,9 @@ const routeTree = rootRoute.addChildren([
 ]);
 
 const router = createRouter({
+    getScrollRestorationKey: (location) =>
+        // oxlint-disable-next-line no-underscore-dangle -- Match TanStack Router's default history key.
+        location.state.restoredListScrollKey ?? location.state.__TSR_key ?? location.href,
     routeTree,
     scrollRestoration: true
 });
@@ -259,6 +265,14 @@ setUnauthorizedHandler(() => {
 });
 
 declare module "@tanstack/react-router" {
+    interface HistoryState {
+        readerSourceScrollKey?: string | undefined;
+        readerSourceGridOffset?: number | undefined;
+        readerSourceScrollY?: number | undefined;
+        restoredListScrollKey?: string | undefined;
+        restoredListScrollY?: number | undefined;
+    }
+
     interface Register {
         router: typeof router;
     }

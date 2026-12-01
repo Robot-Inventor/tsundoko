@@ -2,7 +2,7 @@
 import { Card, CardFooter, CardHeader } from "./ui/Card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { EllipsisVerticalIcon, GlobeIcon, ImageOffIcon, TagIcon } from "lucide-react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import {
     cardLayoutClass,
@@ -16,9 +16,11 @@ import type { Bookmark } from "../lib/bookmark";
 import { formatSiteName } from "../lib/localizedNames";
 import { getBookmarkCardActions } from "./bookmarkCardActions";
 import { readableTagColor } from "../lib/tagColor";
+import { serializeReaderListContext } from "../lib/readerListContext";
 import { tagNameKey } from "../lib/tags";
 import { useBookmarkActions } from "../hooks/useBookmarkActions";
 import { useLocale } from "../hooks/useLocale";
+import { useSearchContext } from "../hooks/useSearch";
 import { useTagListContext } from "../hooks/useTagList";
 import { useTranslation } from "react-i18next";
 
@@ -110,12 +112,17 @@ const BookmarkCardTags = ({ tags }: BookmarkCardTagsProps): ReactNode => {
 const primaryMouseButton = 0;
 
 interface BookmarkCardTitleProps {
+    archived: boolean;
     bookmark: Bookmark;
     readerMode: boolean;
 }
 
-const BookmarkCardTitle = ({ bookmark, readerMode }: BookmarkCardTitleProps): ReactNode => {
+const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitleProps): ReactNode => {
     const navigate = useNavigate();
+    const router = useRouter();
+    // The tag is only present on the tag route, so the context resolves per page.
+    const params = useParams({ strict: false });
+    const { query } = useSearchContext();
     const { t: translate } = useTranslation();
 
     return (
@@ -138,9 +145,28 @@ const BookmarkCardTitle = ({ bookmark, readerMode }: BookmarkCardTitleProps): Re
                     }
 
                     event.preventDefault();
+                    // The reader follows the list it was opened from and closes back onto it.
+                    const source = router.state.location;
+                    const grid = event.currentTarget.closest("ul");
+                    const header = document.querySelector("header");
+                    const gridOffset =
+                        grid && header
+                            ? header.getBoundingClientRect().bottom - grid.getBoundingClientRect().top
+                            : window.scrollY;
+
                     void navigate({
                         params: {
                             bookmarkId: bookmark.id
+                        },
+                        search: serializeReaderListContext({
+                            query,
+                            scope: archived ? "archived" : "active",
+                            tag: typeof params.tag === "string" ? params.tag : ""
+                        }),
+                        state: {
+                            readerSourceGridOffset: gridOffset,
+                            readerSourceScrollKey: router.options.getScrollRestorationKey?.(source) ?? source.href,
+                            readerSourceScrollY: window.scrollY
                         },
                         to: "/reader/$bookmarkId"
                     });
@@ -211,7 +237,7 @@ const BookmarkCard = ({
 
             <div className={contentLayoutClass}>
                 <CardHeader className={headerLayoutClass}>
-                    <BookmarkCardTitle bookmark={bookmark} readerMode={readerMode} />
+                    <BookmarkCardTitle archived={archived} bookmark={bookmark} readerMode={readerMode} />
                     {bookmark.description && (
                         <p className="hidden wrap-anywhere text-muted-foreground sm:line-clamp-3">
                             {bookmark.description}
