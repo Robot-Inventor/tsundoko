@@ -1,12 +1,13 @@
 // oxlint-disable import/max-dependencies -- The layout wires navigation, search, tags, and account state.
 import { AccountProvider, MobileAccountMenu, SidebarAccountMenu } from "./AccountMenu";
 import { Drawer, DrawerContent, DrawerTitle } from "./ui/drawer";
-import { Outlet, useLocation, useNavigate, useParams } from "@tanstack/react-router";
+import { Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SearchContext, desktopLayout, useSearch } from "../hooks/useSearch";
 import { type TagChange, TagEditDialog } from "./TagEditDialog";
 import { TagListContext, useTagList } from "../hooks/useTagList";
 import { type TagSummary, tagNameKey } from "../lib/tags";
+import { getPage, getTagParam } from "../lib/page-title";
 import { BookmarkActionsProvider } from "./BookmarkActionsProvider";
 import { HeaderSearch } from "./HeaderSearch";
 import { MainNavigation } from "./MainNavigation";
@@ -15,9 +16,9 @@ import { OfflineBanner } from "./OfflineBanner";
 import { PencilIcon } from "lucide-react";
 import { SearchProgress } from "./SearchProgress";
 import { cn } from "../lib/utils";
-import { getPage } from "../lib/page-title";
 import { useAccountState } from "../hooks/useAccount";
 import { useLocale } from "../hooks/useLocale";
+import { usePresentedLocation } from "../hooks/usePresentedLocation";
 import { useTranslation } from "react-i18next";
 
 const Logo = ({ className }: { className: string }): ReactNode => (
@@ -28,11 +29,10 @@ const Logo = ({ className }: { className: string }): ReactNode => (
 // h1 is visible per breakpoint. On a list page an active query is more important than the page name,
 // so the title states which keyword the displayed results belong to.
 const MobilePageTitle = ({ query, searchOpen }: { query: string; searchOpen: boolean }): ReactNode => {
-    const { pathname } = useLocation();
-    const params = useParams({ strict: false });
+    const { pathname } = usePresentedLocation();
     const { t: translate } = useTranslation();
     const page = getPage(pathname);
-    const pageLabel = params.tag ?? translate(page.label);
+    const pageLabel = getTagParam(pathname) ?? translate(page.label);
     const label = query === "" ? pageLabel : translate("search.resultsFor", { query });
 
     return (
@@ -52,7 +52,9 @@ const MobilePageTitle = ({ query, searchOpen }: { query: string; searchOpen: boo
 
 // oxlint-disable-next-line max-lines-per-function, max-statements -- The layout composes the header, sidebar, and overlays in one tree; splitting it would only thread the same state through props.
 const AppLayout = (): ReactNode => {
-    const { pathname } = useLocation();
+    // The chrome must describe the page the Outlet renders, which lags the location while a
+    // loader is pending; see usePresentedLocation.
+    const { pathname } = usePresentedLocation();
     // Bookmark list pages put the sort button in their leading row, so on mobile that row replaces
     // the top content padding instead of sitting below it. They also carry the search bar and the
     // search progress indicator.
