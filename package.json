@@ -22,7 +22,7 @@
   "scripts": {
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "lint": "knip && tsrs && oxlint src scripts",
+    "lint": "knip && oxlint --type-check src scripts",
     "dev": "bun run --parallel dev:ui dev:server",
     "dev:ui": "vite",
     "dev:server": "bun --watch src/server.ts",
@@ -96,7 +96,6 @@
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "tailwindcss": "^4.3.5",
-    "tsrs": "^7.1.0-beta.tsrs6",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
