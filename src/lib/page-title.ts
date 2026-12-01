@@ -64,6 +64,21 @@ const getPage = (pathname: string): Page => {
     return pages["/"];
 };
 
+// Tag pages are the only pages whose title comes from a path parameter. The router's params flip
+// to the destination while a navigation is still pending, so the title derives the tag from the
+// presented pathname instead of useParams to stay on the page that is actually rendered.
+const tagPathPrefix = "/tags/";
+
+const getTagParam = (pathname: string): string | null => {
+    if (!pathname.startsWith(tagPathPrefix)) {
+        return null;
+    }
+
+    const tag = decodeURIComponent(pathname.slice(tagPathPrefix.length));
+
+    return tag === "" ? null : tag;
+};
+
 // Only pages with a bookmark list define a search label; the home label covers any future page that
 // stays searchable without listing bookmarks itself.
 const getSearchLabel = (pathname: string): string => {
@@ -74,4 +89,4 @@ const getSearchLabel = (pathname: string): string => {
 
 const getPageTitle = (label: string, translate: TFunction): string => translate("page.title", { page: label });
 
-export { getPage, getPageTitle, getSearchLabel };
+export { getTagParam, getPage, getPageTitle, getSearchLabel };
