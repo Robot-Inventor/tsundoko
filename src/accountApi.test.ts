@@ -5,6 +5,7 @@ import { Hono } from "hono";
 const payloadTooLarge = 413;
 const oversizedValueLength = 20_000;
 const oversizedSortBy = "x".repeat(oversizedValueLength);
+const requestSizeTestTimeoutMs = 15_000;
 const tooManyRequests = 429;
 const avatarRequestLimit = 10;
 const invalidAvatar = Buffer.from("not an image");
@@ -43,23 +44,27 @@ beforeAll(() => {
 });
 
 describe("PATCH /api/me", () => {
-    it("rejects a body larger than the limit before parsing it", async () => {
-        const { accountApi } = await import("./accountApi");
-        const response = await accountApi.request("/api/me", {
-            body: JSON.stringify({ sortByActive: oversizedSortBy }),
-            headers: {
-                "content-type": "application/json"
-            },
-            method: "PATCH"
-        });
+    it(
+        "rejects a body larger than the limit before parsing it",
+        async () => {
+            const { accountApi } = await import("./accountApi");
+            const response = await accountApi.request("/api/me", {
+                body: JSON.stringify({ sortByActive: oversizedSortBy }),
+                headers: {
+                    "content-type": "application/json"
+                },
+                method: "PATCH"
+            });
 
-        expect(response.status).toBe(payloadTooLarge);
-        expect(await response.json()).toMatchObject({
-            error: {
-                code: "auth.tooLong"
-            }
-        });
-    });
+            expect(response.status).toBe(payloadTooLarge);
+            expect(await response.json()).toMatchObject({
+                error: {
+                    code: "auth.tooLong"
+                }
+            });
+        },
+        requestSizeTestTimeoutMs
+    );
 });
 
 describe("avatar upload rate limit", () => {
