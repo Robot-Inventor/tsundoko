@@ -8,6 +8,7 @@ import { ExternalLinkIcon } from "lucide-react";
 import { Markdown } from "@pierre/words/react";
 import type { ReaderContent } from "../lib/readerContent";
 import { ReaderListPreview } from "./ReaderListPreview";
+import { ReaderRelatedArticles } from "./ReaderRelatedArticles";
 import { ReaderTags } from "./ReaderTags";
 import { Skeleton } from "./ui/skeleton";
 import { buttonVariants } from "./ui/button";
@@ -36,9 +37,10 @@ interface ReaderArticleProps {
     bookmark: ReaderContent;
     // Only the page's own article takes focus; a neighbor pane carries no heading ref.
     headingRef?: React.Ref<HTMLHeadingElement>;
+    showRelated?: boolean;
 }
 
-const ReaderArticle = ({ bookmark, headingRef }: ReaderArticleProps): ReactNode => {
+const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArticleProps): ReactNode => {
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
 
@@ -89,6 +91,8 @@ const ReaderArticle = ({ bookmark, headingRef }: ReaderArticleProps): ReactNode 
             ) : (
                 fallbackContent
             )}
+
+            {showRelated && <ReaderRelatedArticles bookmarkId={bookmark.id} />}
         </article>
     );
 };
@@ -180,7 +184,7 @@ const ReaderPage = (): ReactNode => {
         >
             {gestures.pullingDown && <ReaderListPreview context={context} />}
             <div className="relative bg-background pt-4 md:pt-6" ref={gestures.currentRef}>
-                <ReaderArticle bookmark={bookmark} headingRef={headingRef} />
+                <ReaderArticle bookmark={bookmark} headingRef={headingRef} showRelated />
             </div>
 
             {gestures.paneDirection === "next" && neighbors.next && (

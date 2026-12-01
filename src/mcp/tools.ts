@@ -8,6 +8,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { RateLimitResult } from "../lib/rateLimit";
 import { decodeBookmarkCursor } from "../lib/bookmarkCursor";
 import { defaultSortBy } from "../lib/bookmarkSort";
+import { getRelatedBookmarks } from "../db/bookmarkRelated";
 import { saveBookmarkFromUrl } from "../lib/saveBookmarkFlow";
 import { type } from "arktype";
 import { updateBookmark } from "../db/bookmarkUpdate";
@@ -141,6 +142,18 @@ const listTagsForTool = async (userId: string): Promise<CallToolResult> => {
     return limited ?? textResult(await listTags(userId));
 };
 
+const listRelatedBookmarks = async (userId: string, id: string): Promise<CallToolResult> => {
+    const limited = await rateLimitFailure(bookmarkListLimiter, userId);
+
+    if (limited) {
+        return limited;
+    }
+
+    const related = await getRelatedBookmarks(id, userId);
+
+    return related ? textResult(related) : errorResult("Bookmark not found.");
+};
+
 const editTag = async (userId: string, input: typeof updateTagInput.infer): Promise<CallToolResult> => {
     const limited = await rateLimitFailure(tagWriteLimiter, userId);
 
@@ -258,6 +271,7 @@ export {
     editBookmark,
     editTag,
     getBookmark,
+    listRelatedBookmarks,
     listTagsForTool,
     removeBookmark,
     searchBookmarks,

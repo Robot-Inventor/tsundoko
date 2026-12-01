@@ -64,7 +64,7 @@ describe("MCP tool visibility", () => {
         const body = await callMcp({ method: "tools/list" }, ["bookmarks:read"]);
         const names = body.result?.tools?.map((tool) => tool.name) ?? [];
 
-        expect(names).toEqual(["search_bookmarks", "get_bookmark", "list_tags"]);
+        expect(names).toEqual(["search_bookmarks", "get_bookmark", "list_related_bookmarks", "list_tags"]);
     });
 
     it("lists read and write tools for a write token", async () => {
@@ -74,6 +74,7 @@ describe("MCP tool visibility", () => {
         expect(names).toEqual([
             "search_bookmarks",
             "get_bookmark",
+            "list_related_bookmarks",
             "list_tags",
             "add_bookmark",
             "update_bookmark",
@@ -89,6 +90,7 @@ describe("MCP tool visibility", () => {
         expect(names).toEqual([
             "search_bookmarks",
             "get_bookmark",
+            "list_related_bookmarks",
             "list_tags",
             "add_bookmark",
             "update_bookmark",

@@ -7,6 +7,7 @@ import {
     editBookmark,
     editTag,
     getBookmark,
+    listRelatedBookmarks,
     listTagsForTool,
     removeBookmark,
     searchBookmarks,
@@ -53,6 +54,19 @@ const createServer = ({ authInfo }: { authInfo?: AuthInfo }): McpServer => {
             inputSchema: bookmarkIdInput
         },
         async ({ id }) => getBookmark(userId, id)
+    );
+
+    const relatedTool = server.registerTool(
+        "list_related_bookmarks",
+        {
+            annotations: {
+                readOnlyHint: true
+            },
+            description:
+                "List up to 5 saved bookmarks semantically closest to one bookmark, by id. Returns title, URL, description, tags, and dates, ordered by embedding similarity.",
+            inputSchema: bookmarkIdInput
+        },
+        async ({ id }) => listRelatedBookmarks(userId, id)
     );
 
     const tagsTool = server.registerTool(
@@ -120,6 +134,7 @@ const createServer = ({ authInfo }: { authInfo?: AuthInfo }): McpServer => {
     if (!hasTokenPermission(permissions, "read")) {
         searchTool.disable();
         getTool.disable();
+        relatedTool.disable();
         tagsTool.disable();
     }
 

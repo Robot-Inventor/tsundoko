@@ -1,7 +1,8 @@
 // oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "@tanstack/react-router";
 import { parseSearchQuery } from "../lib/searchQuery";
+import { useNavigate } from "@tanstack/react-router";
+import { usePresentedLocation } from "./usePresentedLocation";
 
 const desktopLayout = "(min-width: 48rem)";
 
@@ -120,11 +121,14 @@ const useSearchState = (query: string): SearchState => {
     };
 };
 
-const useSearchQuery = (): string =>
-    // useLocation exposes the parsed but unvalidated search, so route validation alone is not enough.
-    useLocation({
-        select: (location) => parseSearchQuery({ ...location.search }).q ?? ""
-    });
+const useSearchQuery = (): string => {
+    // The presented location exposes the parsed but unvalidated search, so route validation
+    // alone is not enough, and keeping it presented keeps the query on the page that is
+    // actually rendered while its replacement is still loading.
+    const { search } = usePresentedLocation();
+
+    return parseSearchQuery({ ...search }).q ?? "";
+};
 
 const useSearch = (searchEnabled: boolean, pathname: string): UseSearchResult => {
     const navigate = useNavigate();

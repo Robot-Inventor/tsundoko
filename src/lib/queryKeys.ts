@@ -29,6 +29,7 @@ const queryKeys = {
         ] as const,
     bookmarkLists: ["bookmarks", "list"] as const,
     passkeys: ["passkeys"] as const,
+    relatedBookmarkList: (id: string) => ["bookmarks", "related", id] as const,
     tags: ["tags"] as const,
     tokens: ["tokens"] as const
 } as const;
