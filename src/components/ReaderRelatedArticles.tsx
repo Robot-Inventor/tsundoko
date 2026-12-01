@@ -49,6 +49,8 @@ const RelatedArticleRow = ({ bookmark }: RelatedArticleRowProps): ReactNode => {
                     <Link
                         className="rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:focus-outline"
                         params={{ bookmarkId: bookmark.id }}
+                        search
+                        state
                         to="/reader/$bookmarkId"
                     >
                         <span className="line-clamp-2 wrap-anywhere">{bookmark.title}</span>

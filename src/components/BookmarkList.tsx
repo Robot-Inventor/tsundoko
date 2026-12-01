@@ -1,3 +1,4 @@
+// oxlint-disable import/max-dependencies -- Restoration needs the rendered list height and pagination state.
 import { type ReactNode, useEffect } from "react";
 import type { Bookmark } from "../lib/bookmark";
 import { BookmarkCardSkeleton } from "./BookmarkCardSkeleton";
@@ -6,6 +7,7 @@ import { Button } from "./ui/button";
 import type { LoadState } from "../hooks/useBookmarkList";
 import type { SortBy } from "../lib/bookmarkSort";
 import { useInView } from "react-intersection-observer";
+import { useReaderListScrollRestoration } from "../hooks/useReaderListScrollRestoration";
 import { useTranslation } from "react-i18next";
 import { useViewportItemCount } from "../hooks/useViewportItemCount";
 
@@ -35,6 +37,7 @@ const BookmarkGridSkeleton = ({ count, gridRef }: BookmarkGridSkeletonProps): Re
 );
 
 interface BookmarkListFooterProps {
+    autoLoad: boolean;
     count: number;
     hasNextPage: boolean;
     isFetchNextPageError: boolean;
@@ -45,6 +48,7 @@ interface BookmarkListFooterProps {
 // The sentinel sits one screen below the end of the list: entering it starts the next page fetch
 // early, so the user keeps scrolling through loaded rows instead of waiting on a skeleton.
 const BookmarkListFooter = ({
+    autoLoad,
     count,
     hasNextPage,
     isFetchNextPageError,
@@ -53,7 +57,8 @@ const BookmarkListFooter = ({
 }: BookmarkListFooterProps): ReactNode => {
     const { t: translate } = useTranslation();
     const { ref, inView } = useInView({ rootMargin: "800px 0px" });
-    const shouldLoadMore = inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError;
+    const canLoadMore = autoLoad && inView && hasNextPage;
+    const shouldLoadMore = canLoadMore && !isFetchingNextPage && !isFetchNextPageError;
 
     useEffect(() => {
         if (shouldLoadMore) {
@@ -90,6 +95,7 @@ const BookmarkListFooter = ({
 };
 
 interface BookmarkListProps {
+    autoLoad?: boolean;
     archived: boolean;
     bookmarks: Bookmark[];
     emptyMessage: string;
@@ -106,6 +112,7 @@ interface BookmarkListProps {
 
 const BookmarkList = ({
     archived,
+    autoLoad = true,
     bookmarks,
     emptyMessage,
     hasNextPage,
@@ -120,6 +127,13 @@ const BookmarkList = ({
 }: BookmarkListProps): ReactNode => {
     const { t: translate } = useTranslation();
     const { firstViewCount, gridRef } = useViewportItemCount();
+    useReaderListScrollRestoration({
+        hasNextPage,
+        isFetchNextPageError,
+        isFetchingNextPage,
+        loadState,
+        onLoadMore
+    });
 
     // Search keeps relevance order and hides the sort menu, so only a plain published-date list
     // swaps the card's added date for the publication date.
@@ -178,6 +192,7 @@ const BookmarkList = ({
                 </ul>
             )}
             <BookmarkListFooter
+                autoLoad={autoLoad}
                 count={firstViewCount}
                 hasNextPage={hasNextPage}
                 isFetchNextPageError={isFetchNextPageError}

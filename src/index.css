@@ -173,6 +173,10 @@
     }
 }
 
+html:has([data-reader-gesture]) {
+    overscroll-behavior-y: none;
+}
+
 /* A tag chip wears the color chosen in the tag editor. The variable is the fallback for browsers
    without the newer color functions; contrast-color() then picks the readable label color. */
 .tag-color-chip {

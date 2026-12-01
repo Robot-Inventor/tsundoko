@@ -8,6 +8,24 @@ const noPage = -1;
 const lastRowOffset = -1;
 const noDifference = 0;
 
+// Related items ride beside the first page only, so the deduped list order is exactly what the
+// rendered list shows. The reader reuses it to find the article's neighbors.
+const uniqueBookmarks = (pages: readonly BookmarkPage[]): Bookmark[] => {
+    const seen = new Set<string>();
+
+    return pages.flatMap((page) =>
+        [...page.bookmarks, ...page.related].filter((bookmark) => {
+            if (seen.has(bookmark.id)) {
+                return false;
+            }
+
+            seen.add(bookmark.id);
+
+            return true;
+        })
+    );
+};
+
 const removeBookmarkFromPages = (pages: readonly BookmarkPage[], id: string): BookmarkPage[] =>
     pages.map((page) => ({
         ...page,
@@ -41,4 +59,4 @@ const insertBookmarkIntoPages = (
     );
 };
 
-export { type BookmarkListData, insertBookmarkIntoPages, removeBookmarkFromPages };
+export { type BookmarkListData, insertBookmarkIntoPages, removeBookmarkFromPages, uniqueBookmarks };
