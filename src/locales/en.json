@@ -106,6 +106,7 @@
     "reader.noContent": "The article body was not saved for this item.",
     "reader.notFound": "This bookmark could not be found.",
     "reader.publishedAt": "Published {{date}}",
+    "reader.relatedTitle": "Related articles",
 
     "search.resultsFor": "Results for \"{{query}}\"",
 

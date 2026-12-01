@@ -106,6 +106,7 @@
     "reader.noContent": "このアイテムの本文は保存されていません。",
     "reader.notFound": "ブックマークが見つかりませんでした。",
     "reader.publishedAt": "公開日：{{date}}",
+    "reader.relatedTitle": "関連記事",
 
     "search.resultsFor": "「{{query}}」の検索結果",
 

@@ -10,6 +10,7 @@ import { apiError } from "./lib/apiError";
 import { bookmarkUrl } from "./lib/bookmarkUrl";
 import { decodeBookmarkCursor } from "./lib/bookmarkCursor";
 import { getBookmarkWithContent } from "./db/bookmarkContent";
+import { getRelatedBookmarks } from "./db/bookmarkRelated";
 import { normalizeTagNames } from "./lib/tags";
 import { parseContentType } from "./lib/mediaType";
 import { requestBodyLimit } from "./lib/requestBodyLimit";
@@ -114,6 +115,20 @@ const bookmarkApi = new Hono<{ Variables: { userId: string } }>()
 
             return bookmark
                 ? context.json(bookmark, httpStatus.ok)
+                : context.json(apiError("bookmark.notFound"), httpStatus.notFound);
+        } catch {
+            return context.json(apiError("bookmark.loadFailed"), httpStatus.internalServerError);
+        }
+    })
+    .get("/api/bookmarks/:id/related", bookmarkListRateLimit, bookmarkIdParam, async (context) => {
+        context.header("Cache-Control", "no-store");
+        const { id } = context.req.valid("param");
+
+        try {
+            const related = await getRelatedBookmarks(id, context.get("userId"));
+
+            return related
+                ? context.json(related, httpStatus.ok)
                 : context.json(apiError("bookmark.notFound"), httpStatus.notFound);
         } catch {
             return context.json(apiError("bookmark.loadFailed"), httpStatus.internalServerError);
