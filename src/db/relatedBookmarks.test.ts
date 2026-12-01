@@ -1,11 +1,10 @@
 import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { bookmarks, embeddingDimensions } from "./schema";
 import { eq } from "drizzle-orm";
 import { user } from "./auth-schema";
 
-const relatedUserId = "related-user";
-const otherRelatedUserId = "other-related-user";
+const otherUserId = "other-related-user";
 
 const catDimension = 0;
 const dogDimension = 1;
@@ -37,6 +36,10 @@ const getSetup = (): TestDatabase => {
     return state.current;
 };
 
+// The container database keeps every scenario's rows, so each scenario owns a fresh user and the
+// exact assertions only ever see that scenario's bookmarks.
+let ownerId = "";
+
 // The save flow has its own tests; inserting rows directly keeps the fixture on the embedding
 // column, which is all the related query reads. Scenarios edit the archived flag or owner row
 // afterwards.
@@ -53,38 +56,29 @@ const insertVectorBookmark = async (path: string, title: string, embedding: numb
             siteName: "example.com",
             title,
             url: `https://example.com/${path}`,
-            userId: relatedUserId
+            userId: ownerId
         });
 
     return id;
 };
 
-const relatedTitles = async (id: string, userId = relatedUserId): Promise<string[]> => {
+const relatedTitles = async (id: string): Promise<string[]> => {
     const { getRelatedBookmarks } = await import("./bookmarkRelated");
 
-    return ((await getRelatedBookmarks(id, userId)) ?? []).map((bookmark) => bookmark.title);
+    return ((await getRelatedBookmarks(id, ownerId)) ?? []).map((bookmark) => bookmark.title);
 };
 
 beforeAll(async () => {
     const setup = await startTestDatabase();
     const { database } = setup;
 
-    await database.insert(user).values([
-        {
-            createdAt: new Date(),
-            email: "related@example.com",
-            id: relatedUserId,
-            name: "Related",
-            updatedAt: new Date()
-        },
-        {
-            createdAt: new Date(),
-            email: "other-related@example.com",
-            id: otherRelatedUserId,
-            name: "Other related",
-            updatedAt: new Date()
-        }
-    ]);
+    await database.insert(user).values({
+        createdAt: new Date(),
+        email: "other-related@example.com",
+        id: otherUserId,
+        name: "Other related",
+        updatedAt: new Date()
+    });
 
     process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
     process.env.BETTER_AUTH_URL = "http://localhost:3300";
@@ -95,6 +89,20 @@ beforeAll(async () => {
 
     vi.resetModules();
 }, containerTimeoutMs);
+
+beforeEach(async () => {
+    ownerId = crypto.randomUUID();
+
+    await getSetup()
+        .database.insert(user)
+        .values({
+            createdAt: new Date(),
+            email: `${ownerId}@example.com`,
+            id: ownerId,
+            name: "Owner",
+            updatedAt: new Date()
+        });
+});
 
 afterAll(async () => {
     await getSetup().client.end();
@@ -126,10 +134,7 @@ describe("related bookmarks", () => {
         const currentId = await insertVectorBookmark("current-scoped", "Current article", catVector);
         const foreignId = await insertVectorBookmark("foreign", "Foreign article", catVector);
 
-        await getSetup()
-            .database.update(bookmarks)
-            .set({ userId: otherRelatedUserId })
-            .where(eq(bookmarks.id, foreignId));
+        await getSetup().database.update(bookmarks).set({ userId: otherUserId }).where(eq(bookmarks.id, foreignId));
 
         await insertVectorBookmark("own", "Own article", dogVector);
 
@@ -158,6 +163,6 @@ describe("related bookmarks", () => {
 
         const { getRelatedBookmarks } = await import("./bookmarkRelated");
 
-        expect(await getRelatedBookmarks(crypto.randomUUID(), relatedUserId)).toBeNull();
+        expect(await getRelatedBookmarks(crypto.randomUUID(), ownerId)).toBeNull();
     });
 });
