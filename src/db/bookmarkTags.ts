@@ -54,7 +54,8 @@ const attachTags = async (client: TagClient, { bookmarkId, names, userId }: Atta
     });
 
     if (values.length) {
-        await client.insert(bookmarkTags).values(values);
+        // 再適用や重複タグ名で既存リンクの再挿入が起きても壊れないよう、衝突は無視する。
+        await client.insert(bookmarkTags).values(values).onConflictDoNothing();
     }
 
     return keys.flatMap((key) => byKey.get(key)?.name ?? []);
