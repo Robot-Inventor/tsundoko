@@ -2,6 +2,7 @@
 import "@pierre/words/styles.css";
 import { type NeighborDirection, useReaderGestures } from "../hooks/useReaderGestures";
 import { type ReactNode, useEffect, useMemo, useRef } from "react";
+import { XPostEmbed, YouTubeEmbed } from "./ReaderEmbeds";
 import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { ExternalLinkIcon } from "lucide-react";
@@ -12,6 +13,7 @@ import { ReaderRelatedArticles } from "./ReaderRelatedArticles";
 import { ReaderTags } from "./ReaderTags";
 import { Skeleton } from "./ui/skeleton";
 import { buttonVariants } from "./ui/button";
+import { embedFromUrl } from "../lib/embedUrl";
 import { toReaderListContext } from "../lib/readerListContext";
 import { useLocale } from "../hooks/useLocale";
 import { useReaderContent } from "../hooks/useReaderContent";
@@ -47,6 +49,8 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
         <p className="text-muted-foreground">{translate("reader.noContent")}</p>
     );
 
+    const embed = embedFromUrl(bookmark.url);
+
     return (
         <article className="mx-auto max-w-3xl space-y-6">
             <div className="space-y-3">
@@ -81,12 +85,19 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
 
             <ReaderTags tags={bookmark.tags} />
 
-            {bookmark.content ? (
-                <Markdown components={markdownComponents} mode="static">
-                    {bookmark.content}
-                </Markdown>
+            {embed?.kind === "xPost" ? (
+                <XPostEmbed title={bookmark.title} tweetId={embed.tweetId} />
             ) : (
-                fallbackContent
+                <>
+                    {embed?.kind === "youtube" && <YouTubeEmbed title={bookmark.title} videoId={embed.videoId} />}
+                    {bookmark.content ? (
+                        <Markdown components={markdownComponents} mode="static">
+                            {bookmark.content}
+                        </Markdown>
+                    ) : (
+                        fallbackContent
+                    )}
+                </>
             )}
 
             {showRelated && <ReaderRelatedArticles bookmarkId={bookmark.id} />}

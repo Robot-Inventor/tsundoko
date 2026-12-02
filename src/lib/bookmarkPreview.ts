@@ -1,7 +1,8 @@
 import { type PreviewData, getPreview } from "./preview";
-import { type XPostThumbnail, isXPostUrl, renderXPost } from "./xPost";
+import { type XPostThumbnail, renderXPost } from "./xPost";
 import { cacheRemoteFavicon, cacheRemoteThumbnail, cacheRenderedThumbnail, readFavicon } from "./imageCache";
 import { runImageOutbound, runOutbound } from "./outboundLimit";
+import { isXPostUrl } from "./embedUrl";
 
 interface BookmarkImageSources {
     faviconUrl: string | null;
@@ -46,7 +47,7 @@ interface FetchedPreview {
 
 const fetchPreview = async (userId: string, url: URL): Promise<FetchedPreview> => {
     const [xPost, fetchedPage] = await Promise.all([
-        isXPostUrl(url)
+        isXPostUrl(url.href)
             ? runOutbound(userId, () => renderXPost(url)).catch((error: unknown) => {
                   // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
                   console.warn("X post thumbnail rendering failed:", error);

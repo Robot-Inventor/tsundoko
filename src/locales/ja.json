@@ -105,6 +105,7 @@
     "reader.addedAt": "追加日時：{{date}}",
     "reader.noContent": "このアイテムの本文は保存されていません。",
     "reader.notFound": "ブックマークが見つかりませんでした。",
+    "reader.playVideo": "動画を再生",
     "reader.publishedAt": "公開日：{{date}}",
     "reader.relatedTitle": "関連記事",
 
