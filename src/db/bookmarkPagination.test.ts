@@ -64,7 +64,7 @@ const walkPages = async (filter: BookmarkListFilter, sortBy: SortBy): Promise<st
 
     do {
         // oxlint-disable-next-line no-await-in-loop -- Each cursor comes from the previous page.
-        const page = await listBookmarks({ ...filter, cursor, limit: pageSize }, pagerUserId);
+        const page = await listBookmarks({ ...filter, cursor, limit: pageSize, sortBy }, pagerUserId);
         collected.push(...page.bookmarks.map((bookmark) => bookmark.id));
         cursor = page.nextCursor ? decodeBookmarkCursor(sortBy, page.nextCursor) : null;
     } while (cursor);
@@ -128,7 +128,7 @@ describe("bookmark pagination", () => {
                     sortBy
                 });
 
-                expect(await walkPages({ query: "", scope: "active", sortBy }, sortBy)).toEqual(expected);
+                expect(await walkPages({ query: "", scope: "active" }, sortBy)).toEqual(expected);
             })
         );
     });

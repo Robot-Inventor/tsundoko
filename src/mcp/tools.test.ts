@@ -220,8 +220,7 @@ describe("MCP bookmark tools", () => {
                 faviconUrl: null,
                 siteName: "Example",
                 thumbnailUrl: null,
-                title: "With body",
-                url: "https://example.com/body"
+                title: "With body"
             },
             url: new URL("https://example.com/body"),
             userId,
@@ -281,8 +280,7 @@ describe("MCP bookmark mutations", () => {
                 faviconUrl: null,
                 siteName: "Example",
                 thumbnailUrl: null,
-                title: "Long",
-                url: "https://example.com/long"
+                title: "Long"
             },
             url: new URL("https://example.com/long"),
             userId,

@@ -49,7 +49,7 @@ describe("rate limit middleware", () => {
             )
             .get("/", (context) => context.text("ok"));
 
-        const requestFrom = (ip: string): Promise<Response> =>
+        const requestFrom = async (ip: string): Promise<Response> =>
             app.request("/", {
                 headers: {
                     "x-forwarded-for": ip

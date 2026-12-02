@@ -26,7 +26,7 @@ const buildApp = async (userId: string): Promise<Hono<AuthEnv>> => {
     return app;
 };
 
-const postInvalidAvatar = (app: Hono<AuthEnv>): Promise<Response> =>
+const postInvalidAvatar = async (app: Hono<AuthEnv>): Promise<Response> =>
     app.request("/api/me/avatar", {
         body: invalidAvatar,
         headers: {

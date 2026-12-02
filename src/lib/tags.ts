@@ -16,7 +16,7 @@ const isValidTagColor = (color: string | null): boolean => color === null || isT
 
 const tagNameKey = (value: string): string => trimTagName(value).toLowerCase();
 
-const normalizeTagNames = (values: string[]): string[] | null => {
+const normalizeTagNames = (values: readonly string[]): string[] | null => {
     const names = values.map(trimTagName);
 
     if (names.some((name) => !name || name.length > maxTagLength)) {

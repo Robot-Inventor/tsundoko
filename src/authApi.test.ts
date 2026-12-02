@@ -32,7 +32,7 @@ describe("signup context endpoint", () => {
 
 describe("unauthenticated auth endpoints", () => {
     it("shares one per-IP budget between status and signup-context", async () => {
-        const postOversizedSignup = (ip: string): Promise<Response> =>
+        const postOversizedSignup = async (ip: string): Promise<Response> =>
             authApi.request("/api/auth/signup-context", {
                 body: JSON.stringify({ email: "a@example.com", name: oversizedName }),
                 headers: {
