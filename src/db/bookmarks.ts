@@ -16,6 +16,7 @@ import { deleteFavicon, deleteThumbnail } from "../lib/imageCache";
 import { embed, embeddingInput } from "../lib/embedding";
 import type { PreviewData } from "../lib/preview";
 import type { XPostThumbnail } from "../lib/xPost";
+import { applyTagRulesToBookmark } from "./tagRules";
 import { bookmarks } from "./schema";
 import { db } from "./index";
 import { normalizeBookmarkUrl } from "../lib/normalizeBookmarkUrl";
@@ -214,8 +215,18 @@ const saveBookmark = async ({
             userId
         });
 
+        // 手動タグは壊さず、ルールに一致したタグを追記する。
+        const automaticNames = await applyTagRulesToBookmark(tx, {
+            bookmarkId: row.id,
+            content: bookmark.content,
+            reservedNames: names,
+            title: bookmark.title,
+            url: bookmark.url,
+            userId
+        });
+
         return {
-            names,
+            names: [...names, ...automaticNames],
             row
         };
     });

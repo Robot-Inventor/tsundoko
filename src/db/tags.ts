@@ -1,20 +1,27 @@
 import { type TagSummary, tagNameKey } from "../lib/tags";
-import { and, eq, sql } from "drizzle-orm";
-import { bookmarkTags, bookmarks, tags } from "./schema";
+import { and, eq, exists, isNotNull, or, sql } from "drizzle-orm";
+import { bookmarkTags, tagRules, tags } from "./schema";
 import { db } from "./index";
 
 const listTags = async (userId: string): Promise<TagSummary[]> => {
     const rows = await db
         .select({
             color: tags.color,
-            count: sql<number>`count(*)::int`,
+            count: sql<number>`count(${bookmarkTags.bookmarkId})::int`,
             id: tags.id,
             name: tags.name
         })
         .from(tags)
-        .innerJoin(bookmarkTags, eq(bookmarkTags.tagId, tags.id))
-        .innerJoin(bookmarks, eq(bookmarks.id, bookmarkTags.bookmarkId))
-        .where(eq(tags.userId, userId))
+        .leftJoin(bookmarkTags, eq(bookmarkTags.tagId, tags.id))
+        .where(
+            and(
+                eq(tags.userId, userId),
+                or(
+                    isNotNull(bookmarkTags.bookmarkId),
+                    exists(db.select({ id: tagRules.id }).from(tagRules).where(eq(tagRules.tagId, tags.id)))
+                )
+            )
+        )
         .groupBy(tags.id, tags.name, tags.color);
 
     return rows.map(({ color, count, id, name }) => ({ color, count, id, name }));
@@ -33,12 +40,15 @@ interface TagUpdateResult {
     name: string;
 }
 
+class TagRuleMergeError extends Error {}
+
 const updateTag = async ({ color, id, name, userId }: TagUpdate): Promise<TagUpdateResult | null> =>
     db.transaction(async (tx) => {
         const [source] = await tx
             .select({ id: tags.id })
             .from(tags)
-            .where(and(eq(tags.id, id), eq(tags.userId, userId)));
+            .where(and(eq(tags.id, id), eq(tags.userId, userId)))
+            .for("update");
 
         if (!source) {
             return null;
@@ -55,6 +65,12 @@ const updateTag = async ({ color, id, name, userId }: TagUpdate): Promise<TagUpd
             .where(and(eq(tags.userId, userId), eq(tags.normalizedName, normalizedName)));
 
         if (target && target.id !== id) {
+            const [rule] = await tx.select({ id: tagRules.id }).from(tagRules).where(eq(tagRules.tagId, id));
+
+            if (rule) {
+                throw new TagRuleMergeError("Clear the source tag's automatic tagging rules before merging.");
+            }
+
             const links = await tx
                 .select({ bookmarkId: bookmarkTags.bookmarkId })
                 .from(bookmarkTags)
@@ -90,4 +106,4 @@ const deleteTag = async (id: string, userId: string): Promise<boolean> => {
     return Boolean(deleted);
 };
 
-export { deleteTag, listTags, updateTag };
+export { TagRuleMergeError, deleteTag, listTags, updateTag };

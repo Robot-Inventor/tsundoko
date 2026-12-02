@@ -1,4 +1,14 @@
-import { deleteTag, listTags, updateTag } from "./db/tags";
+import {
+    type TagRuleCondition,
+    isOperatorAllowed,
+    maxTagRuleValueLength,
+    maxTagRulesPerTag,
+    tagRuleFields,
+    tagRuleLogics,
+    tagRuleOperators
+} from "./lib/tagRuleMatcher";
+import { TagRuleMergeError, deleteTag, listTags, updateTag } from "./db/tags";
+import { applyTagRules, listTagRules, replaceTagRules } from "./db/tagRules";
 import { isValidTagColor, normalizeTagNames } from "./lib/tags";
 import { tagListRateLimit, tagWriteRateLimit } from "./lib/rateLimits";
 import { Hono } from "hono";
@@ -14,6 +24,17 @@ const tagUpdateRequest = type({
     name: "string"
 });
 
+const tagRuleCondition = type({
+    field: type.enumerated(...tagRuleFields),
+    logic: type.enumerated(...tagRuleLogics),
+    operator: type.enumerated(...tagRuleOperators),
+    value: "string"
+});
+
+const tagRulesUpdateRequest = type({
+    rules: tagRuleCondition.array().atMostLength(maxTagRulesPerTag)
+});
+
 const tagIdParam = validator("param", (value, context) => {
     const id = value["id"]?.trim() ?? "";
 
@@ -22,6 +43,38 @@ const tagIdParam = validator("param", (value, context) => {
         : {
               id
           };
+});
+
+const tagRulesPayload = validator("json", (value, context) => {
+    const parsed = tagRulesUpdateRequest(value);
+
+    if (parsed instanceof type.errors) {
+        return context.json(apiError("tagRule.invalid"), httpStatus.badRequest);
+    }
+
+    const rules: TagRuleCondition[] = [];
+
+    for (const rule of parsed.rules) {
+        const ruleValue = rule.value.trim();
+        const invalidRule =
+            !ruleValue || ruleValue.length > maxTagRuleValueLength || !isOperatorAllowed(rule.field, rule.operator);
+
+        if (invalidRule) {
+            return context.json(apiError("tagRule.invalid"), httpStatus.badRequest);
+        }
+
+        rules.push({
+            field: rule.field,
+            // 先頭条件の接続詞は意味を持たないため、常に「かつ」として扱う。
+            logic: rules.length ? rule.logic : "and",
+            operator: rule.operator,
+            value: ruleValue
+        });
+    }
+
+    return {
+        rules
+    };
 });
 
 const tagUpdatePayload = validator("json", (value, context) => {
@@ -69,7 +122,11 @@ const tagApi = new Hono<{ Variables: { userId: string } }>()
             return updated
                 ? context.body(null, httpStatus.noContent)
                 : context.json(apiError("tag.notFound"), httpStatus.notFound);
-        } catch {
+        } catch (error) {
+            if (error instanceof TagRuleMergeError) {
+                return context.json(apiError("tagRule.mergeBlocked"), httpStatus.conflict);
+            }
+
             return context.json(apiError("tag.saveFailed"), httpStatus.internalServerError);
         }
     })
@@ -85,6 +142,49 @@ const tagApi = new Hono<{ Variables: { userId: string } }>()
                 : context.json(apiError("tag.notFound"), httpStatus.notFound);
         } catch {
             return context.json(apiError("tag.saveFailed"), httpStatus.internalServerError);
+        }
+    })
+    .get("/api/tags/:id/rules", tagListRateLimit, tagIdParam, async (context) => {
+        context.header("Cache-Control", "no-store");
+        const { id } = context.req.valid("param");
+
+        try {
+            const rules = await listTagRules(id, context.get("userId"));
+
+            return rules
+                ? context.json(rules, httpStatus.ok)
+                : context.json(apiError("tag.notFound"), httpStatus.notFound);
+        } catch {
+            return context.json(apiError("tagRule.loadFailed"), httpStatus.internalServerError);
+        }
+    })
+    .put("/api/tags/:id/rules", tagWriteRateLimit, tagIdParam, tagRulesPayload, async (context) => {
+        context.header("Cache-Control", "no-store");
+        const { id } = context.req.valid("param");
+        const { rules } = context.req.valid("json");
+
+        try {
+            const replaced = await replaceTagRules(id, context.get("userId"), rules);
+
+            return replaced
+                ? context.body(null, httpStatus.noContent)
+                : context.json(apiError("tag.notFound"), httpStatus.notFound);
+        } catch {
+            return context.json(apiError("tagRule.saveFailed"), httpStatus.internalServerError);
+        }
+    })
+    .post("/api/tags/:id/rules/apply", tagWriteRateLimit, tagIdParam, async (context) => {
+        context.header("Cache-Control", "no-store");
+        const { id } = context.req.valid("param");
+
+        try {
+            const tagged = await applyTagRules(id, context.get("userId"));
+
+            return tagged === null
+                ? context.json(apiError("tag.notFound"), httpStatus.notFound)
+                : context.json({ tagged }, httpStatus.ok);
+        } catch {
+            return context.json(apiError("tagRule.applyFailed"), httpStatus.internalServerError);
         }
     });
 

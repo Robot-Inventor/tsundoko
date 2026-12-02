@@ -73,5 +73,35 @@ const bookmarkTags = pgTable(
     ]
 );
 
+const tagRuleFieldEnum = pgEnum("tag_rule_field", ["content", "host", "title", "url"]);
+const tagRuleLogicEnum = pgEnum("tag_rule_logic", ["and", "or"]);
+const tagRuleOperatorEnum = pgEnum("tag_rule_operator", ["contains", "matches", "notContains"]);
+
+const tagRules = pgTable(
+    "tag_rules",
+    {
+        field: tagRuleFieldEnum().notNull(),
+        id: uuid().primaryKey().defaultRandom(),
+        logic: tagRuleLogicEnum().notNull(),
+        operator: tagRuleOperatorEnum().notNull(),
+        position: integer().notNull(),
+        tagId: uuid("tag_id")
+            .notNull()
+            .references(() => tags.id, { onDelete: "cascade" }),
+        value: text().notNull()
+    },
+    (table) => [index("tag_rules_tag_id_position_idx").on(table.tagId, table.position)]
+);
+
 export * from "./auth-schema";
-export { bookmarkTags, bookmarks, embeddingDimensions, tags, thumbnailFitEnum };
+export {
+    bookmarkTags,
+    bookmarks,
+    embeddingDimensions,
+    tagRuleFieldEnum,
+    tagRuleLogicEnum,
+    tagRuleOperatorEnum,
+    tagRules,
+    tags,
+    thumbnailFitEnum
+};

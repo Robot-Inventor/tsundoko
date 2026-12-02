@@ -16,6 +16,7 @@ const errorId = "tag-edit-error";
 
 const failureKeys = {
     invalid: "errors.tag.invalidName",
+    mergeBlocked: "errors.tagRule.mergeBlocked",
     notFound: "errors.tag.notFound",
     rateLimit: "errors.rateLimit",
     save: "errors.tag.saveFailed"

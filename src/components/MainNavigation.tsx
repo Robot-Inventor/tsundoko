@@ -1,5 +1,5 @@
 // oxlint-disable import/max-dependencies -- Navigation wires tags, colors, gestures, and translation.
-import { ArchiveIcon, EllipsisVerticalIcon, HouseIcon, PencilIcon, TagIcon } from "lucide-react";
+import { ArchiveIcon, EllipsisVerticalIcon, HouseIcon, PencilIcon, SparklesIcon, TagIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Button } from "./ui/button";
 import { Link } from "@tanstack/react-router";
@@ -22,10 +22,11 @@ interface TagNavItemProps {
     onEdit: () => void;
     onLongPress: () => void;
     onNavigate?: (() => void) | undefined;
+    onRules: () => void;
     tag: TagSummary;
 }
 
-const TagNavItem = ({ onEdit, onLongPress, onNavigate, tag }: TagNavItemProps): ReactNode => {
+const TagNavItem = ({ onEdit, onLongPress, onNavigate, onRules, tag }: TagNavItemProps): ReactNode => {
     const longPress = useLongPress(onLongPress);
     const { t: translate } = useTranslation();
 
@@ -58,6 +59,10 @@ const TagNavItem = ({ onEdit, onLongPress, onNavigate, tag }: TagNavItemProps): 
                         <PencilIcon aria-hidden="true" />
                         {translate("tag.edit")}
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={onRules}>
+                        <SparklesIcon aria-hidden="true" />
+                        {translate("tag.rules")}
+                    </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
@@ -69,9 +74,16 @@ interface MainNavigationProps {
     onEditTag: (tag: TagSummary) => void;
     onLongPressTag: (tag: TagSummary) => void;
     onNavigate?: (() => void) | undefined;
+    onRulesTag: (tag: TagSummary) => void;
 }
 
-const MainNavigation = ({ homeLinkRef, onEditTag, onLongPressTag, onNavigate }: MainNavigationProps): ReactNode => {
+const MainNavigation = ({
+    homeLinkRef,
+    onEditTag,
+    onLongPressTag,
+    onNavigate,
+    onRulesTag
+}: MainNavigationProps): ReactNode => {
     const { tags } = useTagListContext();
     const { t: translate } = useTranslation();
 
@@ -104,6 +116,9 @@ const MainNavigation = ({ homeLinkRef, onEditTag, onLongPressTag, onNavigate }: 
                                 onLongPressTag(tag);
                             }}
                             onNavigate={onNavigate}
+                            onRules={() => {
+                                onRulesTag(tag);
+                            }}
                             tag={tag}
                         />
                     ))}

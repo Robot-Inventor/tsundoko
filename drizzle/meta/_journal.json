@@ -134,6 +134,27 @@
             "when": 1796226585425,
             "tag": "0018_add_bookmarks_reading_time",
             "breakpoints": true
+        },
+        {
+            "idx": 19,
+            "version": "7",
+            "when": 1796230377528,
+            "tag": "0019_pretty_skrulls",
+            "breakpoints": true
+        },
+        {
+            "idx": 20,
+            "version": "7",
+            "when": 1796237115740,
+            "tag": "0020_wealthy_zarek",
+            "breakpoints": true
+        },
+        {
+            "idx": 21,
+            "version": "7",
+            "when": 1796237268450,
+            "tag": "0021_move_url_matches_rules_to_host",
+            "breakpoints": true
         }
     ]
 }

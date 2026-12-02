@@ -1,0 +1,1 @@
+ALTER TYPE "public"."tag_rule_field" ADD VALUE 'host' BEFORE 'title';

@@ -1,6 +1,7 @@
 // oxlint-disable import/max-dependencies -- The layout wires navigation, search, tags, and account state.
 import { AccountProvider, MobileAccountMenu, SidebarAccountMenu } from "./AccountMenu";
 import { Outlet, useNavigate, useParams } from "@tanstack/react-router";
+import { PencilIcon, SparklesIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SearchContext, desktopLayout, useSearch } from "../hooks/useSearch";
 import { type TagChange, TagEditDialog } from "./TagEditDialog";
@@ -13,8 +14,8 @@ import { HeaderSearch } from "./HeaderSearch";
 import { MainNavigation } from "./MainNavigation";
 import { MobileMenu } from "./MobileMenu";
 import { OfflineBanner } from "./OfflineBanner";
-import { PencilIcon } from "lucide-react";
 import { SearchProgress } from "./SearchProgress";
+import { TagRuleSettingsDialog } from "./TagRuleSettingsDialog";
 import { cn } from "../lib/utils";
 import { useAccountState } from "../hooks/useAccount";
 import { useLocale } from "../hooks/useLocale";
@@ -55,6 +56,7 @@ const AppLayout = (): ReactNode => {
     const tagList = useTagList();
     const [menuOpen, setMenuOpen] = useState(false);
     const [editingTag, setEditingTag] = useState<TagSummary | null>(null);
+    const [rulesTag, setRulesTag] = useState<TagSummary | null>(null);
     const [actionsTag, setActionsTag] = useState<TagSummary | null>(null);
     const [shownActionsTag, setShownActionsTag] = useState<TagSummary | null>(null);
     const desktopHomeLink = useRef<HTMLAnchorElement>(null);
@@ -138,6 +140,7 @@ const AppLayout = (): ReactNode => {
                             onEditTag={setEditingTag}
                             onLongPressTag={openTagActions}
                             onNavigate={closeMenu}
+                            onRulesTag={setRulesTag}
                         />
                     </MobileMenu>
                     <Logo className="hidden h-auto w-32 md:block" />
@@ -155,6 +158,7 @@ const AppLayout = (): ReactNode => {
                             homeLinkRef={desktopHomeLink}
                             onEditTag={setEditingTag}
                             onLongPressTag={openTagActions}
+                            onRulesTag={setRulesTag}
                         />
                         {account && (
                             <div className="mt-auto border-t p-3">
@@ -188,6 +192,14 @@ const AppLayout = (): ReactNode => {
                                   onSelect: (): void => {
                                       setEditingTag(shownActionsTag);
                                   }
+                              },
+                              {
+                                  deferUntilClosed: true,
+                                  icon: SparklesIcon,
+                                  label: translate("tag.rules"),
+                                  onSelect: (): void => {
+                                      setRulesTag(shownActionsTag);
+                                  }
                               }
                           ]
                         : []
@@ -210,6 +222,16 @@ const AppLayout = (): ReactNode => {
                     onDeleted={leaveDeletedTag}
                     onSaved={followRenamedTag}
                     tag={editingTag}
+                />
+            ) : null}
+
+            {rulesTag ? (
+                <TagRuleSettingsDialog
+                    key={rulesTag.id}
+                    onClose={() => {
+                        setRulesTag(null);
+                    }}
+                    tag={rulesTag}
                 />
             ) : null}
 
