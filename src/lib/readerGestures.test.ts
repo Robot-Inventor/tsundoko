@@ -1,6 +1,7 @@
 import {
     type ReleaseAction,
     edgeResistance,
+    paneContentOffset,
     resolveAxis,
     resolveRelease,
     shouldClaimNativePull
@@ -16,6 +17,8 @@ const commitOffset = width / quarterDivisor;
 const closeOffset = height / fifthDivisor;
 const onePixel = 1;
 const noOffset = 0;
+const scrolledDown = 480;
+const restoredOffset = 320;
 // Past the 8px activation slop, with only a small drift on the other axis.
 const clearDrag = 30;
 const oppositeDrift = 4;
@@ -97,5 +100,19 @@ describe("edgeResistance", () => {
     it("keeps the finger in charge while softening the travel", () => {
         expect(edgeResistance).toBeGreaterThan(noOffset);
         expect(edgeResistance).toBeLessThan(onePixel);
+    });
+});
+
+describe("paneContentOffset", () => {
+    it("shows a never-read neighbor from its top while the page is scrolled down", () => {
+        expect(paneContentOffset(scrolledDown, noOffset)).toBe(scrolledDown);
+    });
+
+    it("shows a revisited neighbor from its stored position", () => {
+        expect(paneContentOffset(scrolledDown, restoredOffset)).toBe(scrolledDown - restoredOffset);
+    });
+
+    it("keeps both articles aligned at the scroll top", () => {
+        expect(paneContentOffset(noOffset, restoredOffset)).toBe(-restoredOffset);
     });
 });

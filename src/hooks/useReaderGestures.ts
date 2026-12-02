@@ -6,6 +6,7 @@ import {
     type ReaderGestureOptions,
     type ReaderGestureState,
     edgeResistance,
+    paneContentOffset,
     resolveAxis,
     resolveRelease,
     shouldClaimNativePull,
@@ -18,7 +19,14 @@ const zoomedPage = "true";
 const singleTouch = 1;
 const firstTouchIndex = 0;
 
-const useReaderGestures = ({ hasNext, hasPrev, onClose, onNext, onPrev }: ReaderGestureOptions): ReaderGestureState => {
+const useReaderGestures = ({
+    getNeighborOffset,
+    hasNext,
+    hasPrev,
+    onClose,
+    onNext,
+    onPrev
+}: ReaderGestureOptions): ReaderGestureState => {
     const containerRef = useRef<HTMLDivElement>(null);
     const currentRef = useRef<HTMLDivElement>(null);
     const paneRef = useRef<HTMLDivElement>(null);
@@ -29,10 +37,11 @@ const useReaderGestures = ({ hasNext, hasPrev, onClose, onNext, onPrev }: Reader
     const phase = useRef<GesturePhase>("idle");
     const suppressClick = useRef(false);
     const pendingTimer = useRef<number | null>(null);
-    const callbacks = useRef({ hasNext, hasPrev, onClose, onNext, onPrev });
+    const callbacks = useRef({ getNeighborOffset, hasNext, hasPrev, onClose, onNext, onPrev });
 
     useEffect(() => {
         callbacks.current = {
+            getNeighborOffset,
             hasNext,
             hasPrev,
             onClose,
@@ -71,6 +80,13 @@ const useReaderGestures = ({ hasNext, hasPrev, onClose, onNext, onPrev }: Reader
         }
     };
 
+    // Counter-shifts the neighbor pane content so the target article shows from its stored offset while the window stays put.
+    const applyPaneScroll = (direction: NeighborDirection): void => {
+        const shift = paneContentOffset(window.scrollY, callbacks.current.getNeighborOffset(direction));
+
+        containerRef.current?.style.setProperty("--reader-scroll", `${shift.toString()}px`);
+    };
+
     const reset = (): void => {
         if (pendingTimer.current !== null) {
             window.clearTimeout(pendingTimer.current);
@@ -81,6 +97,7 @@ const useReaderGestures = ({ hasNext, hasPrev, onClose, onNext, onPrev }: Reader
         phase.current = "idle";
         applyTransition(true);
         applyOffset(restingOffsetPx, restingOffsetPx);
+        containerRef.current?.style.setProperty("--reader-scroll", "0px");
         setPaneDirection(null);
         setPullingDown(false);
     };
@@ -181,6 +198,7 @@ const useReaderGestures = ({ hasNext, hasPrev, onClose, onNext, onPrev }: Reader
             const direction: NeighborDirection = deltaX < restingOffsetPx ? "next" : "prev";
             const hasNeighbor = direction === "next" ? callbacks.current.hasNext : callbacks.current.hasPrev;
 
+            applyPaneScroll(direction);
             setPaneDirection(direction);
             applyOffset(hasNeighbor ? deltaX : deltaX * edgeResistance, restingOffsetPx);
         };
