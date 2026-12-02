@@ -21,7 +21,7 @@ process.env.DATABASE_URL = "postgresql://user:password@127.0.0.1:5432/test";
 vi.resetModules();
 const { default: server } = await import("./server");
 
-const requestTag = (init: RequestInit): Promise<Response> => server.fetch(new Request(tagUrl, init));
+const requestTag = async (init: RequestInit): Promise<Response> => server.fetch(new Request(tagUrl, init));
 
 // The composed server is the only place that proves the auth middleware covers the tag
 // sub-paths; mounting tagApi alone would hide a missing guard.

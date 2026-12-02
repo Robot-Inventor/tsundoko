@@ -3,7 +3,7 @@ import { BookmarkSite, BookmarkThumbnail } from "./BookmarkImages";
 import { Card, CardFooter, CardHeader } from "./ui/Card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { EllipsisVerticalIcon, TagIcon } from "lucide-react";
-import { Link, useNavigate, useParams, useRouter } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import {
     cardLayoutClass,
     contentLayoutClass,
@@ -15,6 +15,7 @@ import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
 import type { Bookmark } from "../lib/bookmark";
 import type { ReactNode } from "react";
 import { getBookmarkCardActions } from "./bookmarkCardActions";
+import { getTagParam } from "../lib/page-title";
 import { readableTagColor } from "../lib/tagColor";
 import { serializeReaderListContext } from "../lib/readerListContext";
 import { tagNameKey } from "../lib/tags";
@@ -112,7 +113,6 @@ interface BookmarkCardTitleProps {
 const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitleProps): ReactNode => {
     const navigate = useNavigate();
     const router = useRouter();
-    const params = useParams({ strict: false });
     const { query } = useSearchContext();
     const { t: translate } = useTranslation();
 
@@ -149,7 +149,7 @@ const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitle
                         search: serializeReaderListContext({
                             query,
                             scope: archived ? "archived" : "active",
-                            tag: typeof params.tag === "string" ? params.tag : ""
+                            tag: getTagParam(source.pathname) ?? ""
                         }),
                         state: {
                             readerSourceGridOffset: gridOffset,

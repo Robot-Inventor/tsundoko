@@ -36,7 +36,60 @@ interface BookmarkListProps extends BookmarkListResult {
     sortBy: SortBy | null;
 }
 
-// oxlint-disable-next-line max-lines-per-function -- The grid, its loading rows, and pagination share one view state.
+interface BookmarkListFooterProps extends Pick<
+    BookmarkListResult,
+    "hasNextPage" | "isFetchNextPageError" | "isFetchingNextPage" | "onLoadMore"
+> {
+    autoLoad: boolean;
+    firstViewCount: number;
+}
+
+const BookmarkListFooter = ({
+    autoLoad,
+    firstViewCount,
+    hasNextPage,
+    isFetchNextPageError,
+    isFetchingNextPage,
+    onLoadMore
+}: BookmarkListFooterProps): ReactNode => {
+    const { t: translate } = useTranslation();
+    const { ref: footerRef, inView } = useInView({ rootMargin: "800px 0px" });
+    const shouldLoadMore = autoLoad && inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError;
+
+    useEffect(() => {
+        if (shouldLoadMore) {
+            onLoadMore();
+        }
+    }, [onLoadMore, shouldLoadMore]);
+
+    if (!hasNextPage) {
+        return null;
+    }
+
+    return (
+        <div className="mt-3" ref={footerRef}>
+            {isFetchingNextPage ? (
+                <>
+                    <p className="sr-only" role="status">
+                        {translate("bookmark.loading")}
+                    </p>
+                    <BookmarkGridSkeleton count={firstViewCount} />
+                </>
+            ) : null}
+            {isFetchNextPageError ? (
+                <div className="flex items-center gap-2">
+                    <p className="text-sm text-muted-foreground" role="alert">
+                        {translate("errors.bookmark.loadFailed")}
+                    </p>
+                    <Button onClick={onLoadMore} size="sm" type="button" variant="outline">
+                        {translate("common.retry")}
+                    </Button>
+                </div>
+            ) : null}
+        </div>
+    );
+};
+
 const BookmarkList = ({
     archived,
     autoLoad = true,
@@ -50,16 +103,6 @@ const BookmarkList = ({
     ...pagination
 }: BookmarkListProps): ReactNode => {
     const { t: translate } = useTranslation();
-    const { hasNextPage, isFetchNextPageError, isFetchingNextPage, onLoadMore } = pagination;
-    const { ref: footerRef, inView } = useInView({ rootMargin: "800px 0px" });
-    const shouldLoadMore = autoLoad && inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError;
-
-    useEffect(() => {
-        if (shouldLoadMore) {
-            onLoadMore();
-        }
-    }, [onLoadMore, shouldLoadMore]);
-
     const { firstViewCount, gridRef } = useViewportItemCount();
     useReaderListScrollRestoration({
         ...pagination,
@@ -118,28 +161,14 @@ const BookmarkList = ({
                     ))}
                 </ul>
             )}
-            {hasNextPage ? (
-                <div className="mt-3" ref={footerRef}>
-                    {isFetchingNextPage ? (
-                        <>
-                            <p className="sr-only" role="status">
-                                {translate("bookmark.loading")}
-                            </p>
-                            <BookmarkGridSkeleton count={firstViewCount} />
-                        </>
-                    ) : null}
-                    {isFetchNextPageError ? (
-                        <div className="flex items-center gap-2">
-                            <p className="text-sm text-muted-foreground" role="alert">
-                                {translate("errors.bookmark.loadFailed")}
-                            </p>
-                            <Button onClick={onLoadMore} size="sm" type="button" variant="outline">
-                                {translate("common.retry")}
-                            </Button>
-                        </div>
-                    ) : null}
-                </div>
-            ) : null}
+            <BookmarkListFooter
+                autoLoad={autoLoad}
+                firstViewCount={firstViewCount}
+                hasNextPage={pagination.hasNextPage}
+                isFetchNextPageError={pagination.isFetchNextPageError}
+                isFetchingNextPage={pagination.isFetchingNextPage}
+                onLoadMore={pagination.onLoadMore}
+            />
         </>
     );
 };

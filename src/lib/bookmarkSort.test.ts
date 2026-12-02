@@ -32,6 +32,7 @@ const makeBookmark = ({ addedAt, id, publishedAt }: BookmarkFixture): Bookmark =
     id,
     publishedAt: publishedAt ? new Date(publishedAt) : null,
     siteName: "example.com",
+    tags: [],
     thumbnailFit: "center",
     thumbnailUrl: null,
     title: id,

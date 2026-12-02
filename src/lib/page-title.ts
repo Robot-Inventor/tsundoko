@@ -48,7 +48,8 @@ const getTagParam = (pathname: string): string | null => {
         return null;
     }
 
-    const tag = decodeURIComponent(pathname.slice(tagPathPrefix.length));
+    // Strip the trailing separator before decoding so an encoded slash stays part of the tag.
+    const tag = decodeURIComponent(pathname.slice(tagPathPrefix.length).replace(/\/+$/u, ""));
 
     return tag === "" ? null : tag;
 };

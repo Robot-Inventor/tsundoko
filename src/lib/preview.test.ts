@@ -14,15 +14,17 @@ const eucJpParagraph = Buffer.from(
     "base64"
 );
 
-const articleHtml = (title: Buffer, paragraph: Buffer): Buffer =>
-    Buffer.concat([
-        Buffer.from("<html><head><title>"),
-        title,
-        Buffer.from("</title></head><body><article><p>"),
-        // Readability needs an article-length paragraph to extract the body.
-        ...Array.from({ length: 15 }, () => paragraph),
-        Buffer.from("</p></article></body></html>")
-    ]);
+const articleHtml = (title: Buffer, paragraph: Buffer): Uint8Array<ArrayBuffer> =>
+    Uint8Array.from(
+        Buffer.concat([
+            Buffer.from("<html><head><title>"),
+            title,
+            Buffer.from("</title></head><body><article><p>"),
+            // Readability needs an article-length paragraph to extract the body.
+            ...Array.from({ length: 15 }, () => paragraph),
+            Buffer.from("</p></article></body></html>")
+        ])
+    );
 
 afterEach(() => {
     vi.unstubAllGlobals();
