@@ -1,7 +1,8 @@
 // oxlint-disable import/max-dependencies -- The reader page wires navigation, gestures, and article rendering together.
 import "@pierre/words/styles.css";
 import { type NeighborDirection, useReaderGestures } from "../hooks/useReaderGestures";
-import { type ReactNode, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { clearReaderScrollOffsets, getReaderScrollOffset, saveReaderScrollOffset } from "../lib/readerScroll";
 import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { ExternalLinkIcon } from "lucide-react";
@@ -103,7 +104,7 @@ interface ReaderNeighborPaneProps {
 const ReaderNeighborPane = ({ content, direction, paneRef }: ReaderNeighborPaneProps): ReactNode => (
     <div
         aria-hidden="true"
-        className={`absolute inset-y-0 w-full overflow-hidden bg-background pt-4 [transform:translateX(var(--reader-slide,0px))] md:pt-6 ${panePosition[direction]}`}
+        className={`absolute inset-y-0 w-full overflow-hidden bg-background pt-4 [transform:translateX(var(--reader-slide,0px))_translateY(var(--reader-scroll,0px))] md:pt-6 ${panePosition[direction]}`}
         inert
         ref={paneRef}
     >
@@ -132,6 +133,7 @@ const ReaderPage = (): ReactNode => {
     const prevContent = useReaderContent(neighbors.prev);
 
     const gestures = useReaderGestures({
+        getNeighborOffset: (direction): number => getReaderScrollOffset(neighbors[direction]),
         hasNext: neighbors.next !== null,
         hasPrev: neighbors.prev !== null,
         onClose: close,
@@ -146,13 +148,25 @@ const ReaderPage = (): ReactNode => {
     const headingRef = useRef<HTMLHeadingElement>(null);
     const previousId = useRef(bookmarkId);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (previousId.current === bookmarkId) return;
+
+        const previousBookmarkId = previousId.current;
 
         previousId.current = bookmarkId;
         gestures.reset();
+        saveReaderScrollOffset(previousBookmarkId, window.scrollY);
+        // On a push the router resets the window scroll after the layout effects; waiting one frame
+        // makes the restore the last write, and microtasks always drain before the frame is painted.
+        requestAnimationFrame(() => {
+            window.scrollTo({ behavior: "instant", top: getReaderScrollOffset(bookmarkId) });
+        });
+
         headingRef.current?.focus({ preventScroll: true });
     }, [bookmarkId, gestures]);
+
+    // Leaving the reader by any route forgets every offset, so reopening always starts at the top.
+    useEffect(() => clearReaderScrollOffsets, []);
 
     useReaderKeyboard({
         close,
