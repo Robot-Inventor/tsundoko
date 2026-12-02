@@ -1,5 +1,25 @@
 # tsundoko
 
+## 0.3.0
+
+### Minor Changes
+
+- [#206](https://github.com/Robot-Inventor/tsundoko/pull/206) [`026de06`](https://github.com/Robot-Inventor/tsundoko/commit/026de0619a7681b7b784db9837ddb515c9246b09) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: add rule-based automatic tagging for bookmarks
+
+- [#201](https://github.com/Robot-Inventor/tsundoko/pull/201) [`f481ebc`](https://github.com/Robot-Inventor/tsundoko/commit/f481ebc893ed1561975c43657ec7a3c6c7707a62) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: render X posts and YouTube videos in the reader view
+
+- [#195](https://github.com/Robot-Inventor/tsundoko/pull/195) [`feccbac`](https://github.com/Robot-Inventor/tsundoko/commit/feccbace118ab0581e2a7f52ba4fe10d3794ee71) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: swipe left and right in the reader view to read the next or previous article
+
+- [#205](https://github.com/Robot-Inventor/tsundoko/pull/205) [`c29e298`](https://github.com/Robot-Inventor/tsundoko/commit/c29e2986a80cc08a124db6b5e58a1f531f760162) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: calculate and display reading time
+
+### Patch Changes
+
+- [#204](https://github.com/Robot-Inventor/tsundoko/pull/204) [`5b2b4bd`](https://github.com/Robot-Inventor/tsundoko/commit/5b2b4bd34acf488c57426a2e98e5ad232a011085) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: land reader swipes at the article top and restore scroll positions on revisit
+
+- [#191](https://github.com/Robot-Inventor/tsundoko/pull/191) [`6d6b207`](https://github.com/Robot-Inventor/tsundoko/commit/6d6b207fcefb48f44e947b111ab554c25edae8ba) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: keep the list page chrome stable while the reader view is loading
+
+- [#193](https://github.com/Robot-Inventor/tsundoko/pull/193) [`32223d0`](https://github.com/Robot-Inventor/tsundoko/commit/32223d016172bea664a82b249f46f2742c9c6187) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: suggest related articles at the end of the reader view, based on bookmark embeddings
+
 ## 0.2.0
 
 ### Minor Changes
