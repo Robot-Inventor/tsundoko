@@ -4,7 +4,7 @@ import { decodeBuffer } from "encoding-sniffer";
 import { detect } from "chardet";
 import { extractArticleContent } from "./articleContent";
 import { extractPublishedDate } from "./publishedDate";
-import { isXPostUrl } from "./xPost";
+import { isXPostUrl } from "./embedUrl";
 import ogs from "open-graph-scraper";
 import { parseContentType } from "./mediaType";
 import { parseImageUrl } from "./bookmarkUrl";
@@ -84,7 +84,7 @@ const getPreview = async (url: URL): Promise<FetchedPage> => {
     return {
         pageUrl,
         preview: {
-            content: isXPostUrl(url) ? null : await extractArticleContent(html),
+            content: isXPostUrl(url.href) ? null : await extractArticleContent(html),
             description:
                 cleanText(result.ogDescription, maxDescriptionLength) ??
                 cleanText(result.twitterDescription, maxDescriptionLength),

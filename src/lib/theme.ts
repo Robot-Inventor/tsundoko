@@ -11,4 +11,4 @@ const syncThemeCookie = (): void => {
     document.cookie = `${themeCookieName}=${currentTheme()}; path=/; max-age=${String(themeCookieMaxAgeSeconds)}; samesite=lax`;
 };
 
-export { type AppTheme, syncThemeCookie, themeCookieName };
+export { type AppTheme, currentTheme, syncThemeCookie, themeCookieName };

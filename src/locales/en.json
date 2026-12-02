@@ -105,6 +105,7 @@
     "reader.addedAt": "Added {{date}}",
     "reader.noContent": "The article body was not saved for this item.",
     "reader.notFound": "This bookmark could not be found.",
+    "reader.playVideo": "Play video",
     "reader.publishedAt": "Published {{date}}",
     "reader.relatedTitle": "Related articles",
 
