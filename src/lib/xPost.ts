@@ -1,14 +1,10 @@
 import dns from "node:dns/promises";
 import { loadXeet } from "@xeet/core/node";
 
-const xPostHostnames = new Set(["mobile.twitter.com", "mobile.x.com", "twitter.com", "x.com"]);
 const renderWidth = 390;
 const renderDpr = 2;
 const maxXPostTitleLength = 100;
 const maxThumbnailBytes = 5_242_880;
-
-const isXPostUrl = (url: URL): boolean =>
-    xPostHostnames.has(url.hostname) && url.pathname.split("/").includes("status");
 
 const titleSegmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 
@@ -56,4 +52,4 @@ const renderXPost = async (url: URL): Promise<XPostThumbnail> => {
     };
 };
 
-export { type XPostThumbnail, isXPostUrl, renderXPost };
+export { type XPostThumbnail, renderXPost };
