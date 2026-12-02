@@ -12,6 +12,7 @@ const singleCall = 1;
 
 interface ListFilter {
     query: string;
+    readingTime: "long" | "medium" | "short" | null;
     scope: "active";
     sortBy: "newest";
     tag: string;
@@ -19,6 +20,7 @@ interface ListFilter {
 
 const filter: ListFilter = {
     query: "",
+    readingTime: null,
     scope: "active",
     sortBy: "newest",
     tag: ""
@@ -30,6 +32,7 @@ const bookmark = (id: string): Bookmark => ({
     faviconUrl: null,
     id,
     publishedAt: null,
+    readingTime: null,
     siteName: "example",
     tags: [],
     thumbnailFit: "center",

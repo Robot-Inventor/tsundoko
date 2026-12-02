@@ -8,6 +8,7 @@ const makeBookmark = (id: string, title: string, addedAt: string): Bookmark => (
     faviconUrl: null,
     id,
     publishedAt: null,
+    readingTime: null,
     siteName: "Example",
     tags: [],
     thumbnailFit: "center",

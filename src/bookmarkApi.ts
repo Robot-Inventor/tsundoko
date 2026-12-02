@@ -1,5 +1,11 @@
 // oxlint-disable import/max-dependencies -- The route module legitimately wires validation, storage, and rate limiting.
-import { type BookmarkScope, bookmarkPageSize, httpStatus, maxBookmarkPageSize } from "./lib/bookmark";
+import {
+    type BookmarkScope,
+    type ReadingTimeFilter,
+    bookmarkPageSize,
+    httpStatus,
+    maxBookmarkPageSize
+} from "./lib/bookmark";
 import { type SortBy, listSortBy, parseSortBy } from "./lib/bookmarkSort";
 import { bookmarkListRateLimit, bookmarkWriteRateLimit } from "./lib/rateLimits";
 import { deleteBookmark, listBookmarks, setBookmarkArchived } from "./db/bookmarks";
@@ -14,6 +20,7 @@ import { getRelatedBookmarks } from "./db/bookmarkRelated";
 import { normalizeTagNames } from "./lib/tags";
 import { parseContentType } from "./lib/mediaType";
 import { requestBodyLimit } from "./lib/requestBodyLimit";
+import { toReadingTimeFilter } from "./lib/searchQuery";
 import { type } from "arktype";
 import { updateBookmark } from "./db/bookmarkUpdate";
 import { validator } from "hono/validator";
@@ -43,7 +50,17 @@ const bookmarkId = type("string.uuid");
 // oxlint-disable id-length -- "q" is the search parameter name defined by the API.
 const listQuery = validator(
     "query",
-    (value): { cursor: string; limit: number; q: string; scope: BookmarkScope; sortBy: SortBy; tag: string } => {
+    (
+        value
+    ): {
+        cursor: string;
+        limit: number;
+        q: string;
+        readingTime: ReadingTimeFilter | null;
+        scope: BookmarkScope;
+        sortBy: SortBy;
+        tag: string;
+    } => {
         // A repeated parameter arrives as an array; treat the first value as the query.
         const first = (name: string): string => {
             const raw = value[name];
@@ -57,6 +74,9 @@ const listQuery = validator(
         // An unknown scope falls back to the default instead of failing, so stale clients keep working.
         const scope: BookmarkScope = first("scope") === "archived" ? "archived" : "active";
 
+        // An unknown reading time range falls back to no filtering, like an unknown scope does.
+        const readingTime = toReadingTimeFilter(first("readingTime"));
+
         // An invalid page size falls back to the default instead of failing, like an unknown scope does.
         const requestedLimit = Number(first("limit"));
         const limit =
@@ -68,6 +88,7 @@ const listQuery = validator(
             cursor: first("cursor"),
             limit,
             q,
+            readingTime,
             scope,
             sortBy: parseSortBy(first("sortBy")),
             tag
@@ -151,6 +172,7 @@ const bookmarkApi = new Hono<{ Variables: { userId: string } }>()
                         cursor,
                         limit: query.limit,
                         query: query.q,
+                        readingTime: query.readingTime,
                         scope: query.scope,
                         sortBy: query.sortBy,
                         tag: query.tag

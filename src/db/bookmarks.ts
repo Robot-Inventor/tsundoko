@@ -1,9 +1,15 @@
 // oxlint-disable import/max-dependencies -- Storage, search, tags, and previews legitimately meet here.
 import { type BookmarkCursorValues, encodeBookmarkCursor } from "../lib/bookmarkCursor";
-import { type BookmarkListFilter, type SavedBookmark, type SavedBookmarkPage, bookmarkPageSize } from "../lib/bookmark";
+import {
+    type BookmarkListFilter,
+    type ReadingTimeFilter,
+    type SavedBookmark,
+    type SavedBookmarkPage,
+    bookmarkPageSize
+} from "../lib/bookmark";
 import { type BookmarkListItem, type BookmarkRow, bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
+import { type SQL, and, cosineDistance, eq, gte, isNotNull, isNull, lt, not, or, sql } from "drizzle-orm";
 import { type SortBy, defaultSortBy, listSortBy } from "../lib/bookmarkSort";
-import { and, cosineDistance, eq, isNotNull, isNull, not, sql } from "drizzle-orm";
 import { attachTags, getBookmarkTags, tagFilterCondition, textSearchCondition } from "./bookmarkTags";
 import { cursorConditions, keywordOrderBy } from "./bookmarkOrder";
 import { deleteFavicon, deleteThumbnail } from "../lib/imageCache";
@@ -13,6 +19,7 @@ import type { XPostThumbnail } from "../lib/xPost";
 import { bookmarks } from "./schema";
 import { db } from "./index";
 import { normalizeBookmarkUrl } from "../lib/normalizeBookmarkUrl";
+import { readingTimeFromContent } from "../lib/readingTime";
 
 const bookmarkExists = async (url: string, userId: string): Promise<boolean> => {
     const existing = await db
@@ -34,6 +41,29 @@ const lookaheadRows = 1;
 const lastRowOffset = -1;
 const noRows = 0;
 
+// 読了時間フィルターの境界値(分)。「5分未満」「5〜15分」「15分以上」の3つの範囲を作る。
+const readingTimeShortMax = 5;
+const readingTimeMediumMax = 15;
+
+// 本文がなく読了時間が未計算のアイテムは「5分未満」に含め、より長い範囲には含めない。
+const readingTimeCondition = (range: ReadingTimeFilter | null): SQL | null => {
+    switch (range) {
+        case "long":
+            return gte(bookmarks.readingTime, readingTimeMediumMax);
+        case "medium":
+            return (
+                and(gte(bookmarks.readingTime, readingTimeShortMax), lt(bookmarks.readingTime, readingTimeMediumMax)) ??
+                null
+            );
+        case "short":
+            // 比較条件はNULLを一致にしないため、未計算のアイテムは「5分未満」に明示的に含める。
+            return or(lt(bookmarks.readingTime, readingTimeShortMax), isNull(bookmarks.readingTime)) ?? null;
+        case null:
+        default:
+            return null;
+    }
+};
+
 interface ListBookmarksFilter extends BookmarkListFilter {
     cursor?: BookmarkCursorValues | null;
     limit?: number;
@@ -41,13 +71,22 @@ interface ListBookmarksFilter extends BookmarkListFilter {
 }
 
 const listBookmarks = async (
-    { cursor = null, limit = bookmarkPageSize, query, scope, sortBy = defaultSortBy, tag = "" }: ListBookmarksFilter,
+    {
+        cursor = null,
+        limit = bookmarkPageSize,
+        query,
+        readingTime,
+        scope,
+        sortBy = defaultSortBy,
+        tag = ""
+    }: ListBookmarksFilter,
     userId: string
 ): Promise<SavedBookmarkPage> => {
     const effectiveSortBy = listSortBy(query, sortBy);
     const pattern = query ? likePattern(query) : null;
     const tagCondition = tagFilterCondition(tag, userId);
     const searchCondition = textSearchCondition(pattern, userId);
+    const readingTimeFilter = readingTimeCondition(readingTime ?? null);
 
     const scopeCondition = scope === "active" ? isNull(bookmarks.archivedAt) : isNotNull(bookmarks.archivedAt);
 
@@ -62,6 +101,7 @@ const listBookmarks = async (
                 searchCondition,
                 scopeCondition,
                 tagCondition,
+                ...(readingTimeFilter ? [readingTimeFilter] : []),
                 ...cursorConditions(effectiveSortBy, cursor)
             )
         )
@@ -130,12 +170,14 @@ interface SaveBookmarkInput {
     xPost: XPostThumbnail | null;
 }
 
+// oxlint-disable-next-line complexity -- プレビュー値のフォールバック連鎖によるもので、分岐の複雑さではない。
 const toBookmarkInsert = ({ preview, url, xPost }: Pick<SaveBookmarkInput, "preview" | "url" | "xPost">) =>
     ({
         content: preview?.content ?? null,
         description: preview?.description ?? null,
         faviconUrl: preview?.faviconUrl ?? null,
         publishedAt: preview?.publishedAt ?? null,
+        readingTime: readingTimeFromContent(preview?.content ?? null),
         siteName: xPost?.siteName ?? preview?.siteName ?? url.hostname,
         thumbnailFit: xPost ? "top" : "center",
         thumbnailUrl: preview?.thumbnailUrl ?? null,

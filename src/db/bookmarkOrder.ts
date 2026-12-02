@@ -15,6 +15,11 @@ const keywordOrderBy = (sortBy: SortBy): SQL[] => {
             return [sql`${bookmarks.publishedAt} desc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)];
         case "publishedOldest":
             return [sql`${bookmarks.publishedAt} asc nulls first`, desc(bookmarks.addedAt), desc(bookmarks.id)];
+        case "readingTimeLongest":
+            // 未計算の読了時間は昇順・降順どちらでも常に末尾に置く。
+            return [sql`${bookmarks.readingTime} desc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)];
+        case "readingTimeShortest":
+            return [sql`${bookmarks.readingTime} asc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)];
         case "titleAsc":
             return [sql`${title} asc`, asc(bookmarks.addedAt), desc(bookmarks.id)];
         case "titleDesc":
@@ -58,6 +63,20 @@ const publishedAfter = (cursor: BookmarkCursorValues, newestFirst: boolean): SQL
         : sql`(${bookmarks.publishedAt} > ${publishedAt} OR (${bookmarks.publishedAt} = ${publishedAt} AND ${tail}))`;
 };
 
+const readingTimeAfter = (cursor: BookmarkCursorValues, longestFirst: boolean): SQL => {
+    const tail = addedAtAfter(cursor, false);
+
+    // カーソルが未計算のアイテムを指すなら、その次のページは未計算グループの続きになる。
+    if (cursor.readingTime === null) {
+        return sql`(${bookmarks.readingTime} IS NULL AND ${tail})`;
+    }
+
+    // 未計算の読了時間は常に末尾なので、カーソル以降のページには常に含まれる。
+    return longestFirst
+        ? sql`(${bookmarks.readingTime} < ${cursor.readingTime} OR ${bookmarks.readingTime} IS NULL OR (${bookmarks.readingTime} = ${cursor.readingTime} AND ${tail}))`
+        : sql`(${bookmarks.readingTime} > ${cursor.readingTime} OR ${bookmarks.readingTime} IS NULL OR (${bookmarks.readingTime} = ${cursor.readingTime} AND ${tail}))`;
+};
+
 const afterCursor = (sortBy: SortBy, cursor: BookmarkCursorValues): SQL => {
     switch (sortBy) {
         case "oldest":
@@ -66,6 +85,10 @@ const afterCursor = (sortBy: SortBy, cursor: BookmarkCursorValues): SQL => {
             return publishedAfter(cursor, true);
         case "publishedOldest":
             return publishedAfter(cursor, false);
+        case "readingTimeLongest":
+            return readingTimeAfter(cursor, true);
+        case "readingTimeShortest":
+            return readingTimeAfter(cursor, false);
         case "titleAsc":
             return titleAfter(cursor, true);
         case "titleDesc":

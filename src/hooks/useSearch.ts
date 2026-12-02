@@ -1,6 +1,7 @@
 // oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { parseSearchQuery } from "../lib/searchQuery";
+import { parseListSearch, parseSearchQuery } from "../lib/searchQuery";
+import type { ReadingTimeFilter } from "../lib/bookmark";
 import { useNavigate } from "@tanstack/react-router";
 import { usePresentedLocation } from "./usePresentedLocation";
 
@@ -16,12 +17,22 @@ interface UseSearchResult {
     mobileSearchInput: React.RefObject<HTMLInputElement | null>;
     openSearch: () => void;
     query: string;
+    readingTime: ReadingTimeFilter | null;
     runSearch: () => void;
     searchOpen: boolean;
     searchText: string;
     setSearchText: (value: string) => void;
     startListLoading: () => void;
 }
+
+const useListSearch = (search: Record<string, unknown>): { query: string; readingTime: ReadingTimeFilter | null } => {
+    const parsed = parseListSearch(search);
+
+    return {
+        query: parsed.q ?? "",
+        readingTime: parsed.readingTime ?? null
+    };
+};
 
 const useSearchShortcuts = (searchEnabled: boolean, closeSearch: () => void, focusSearch: () => void): void => {
     useEffect(() => {
@@ -103,7 +114,7 @@ const useSearchState = (query: string): SearchState => {
 const useSearch = (searchEnabled: boolean, pathname: string): UseSearchResult => {
     const navigate = useNavigate();
     const { search } = usePresentedLocation();
-    const query = parseSearchQuery({ ...search }).q ?? "";
+    const { query, readingTime } = useListSearch({ ...search });
 
     const { finishLoading, isListLoading, isSearching, searchText, setSearchText, startListLoading } =
         useSearchState(query);
@@ -171,6 +182,7 @@ const useSearch = (searchEnabled: boolean, pathname: string): UseSearchResult =>
         mobileSearchInput,
         openSearch,
         query,
+        readingTime,
         runSearch,
         searchOpen: searchEnabled && searchOpen,
         searchText,

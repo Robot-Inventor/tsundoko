@@ -20,7 +20,7 @@ interface ResolvedNeighbors {
 
 const useReaderNeighbors = (bookmarkId: string, context: ReaderListContext): ReaderNeighborIds => {
     const queryClient = useQueryClient();
-    const { query, scope, tag } = context;
+    const { query, readingTime, scope, tag } = context;
     const scopeSortBy = useBookmarkSort(scope);
     const sortBy = scopeSortBy === null ? null : listSortBy(query, scopeSortBy);
     const filter = useMemo<BookmarkListKeyFilter | null>(() => {
@@ -30,11 +30,12 @@ const useReaderNeighbors = (bookmarkId: string, context: ReaderListContext): Rea
 
         return {
             query,
+            readingTime,
             scope,
             sortBy,
             tag
         };
-    }, [query, scope, sortBy, tag]);
+    }, [query, readingTime, scope, sortBy, tag]);
 
     const [resolved, setResolved] = useState<ResolvedNeighbors | null>(null);
 

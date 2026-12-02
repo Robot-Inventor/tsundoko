@@ -110,6 +110,8 @@ const BookmarkList = ({
     });
 
     const showPublishedDate = !query && (sortBy === "publishedNewest" || sortBy === "publishedOldest");
+    // 読了時間で並べたときは、登録日の代わりに読了時間を表示する。
+    const showReadingTime = !query && (sortBy === "readingTimeLongest" || sortBy === "readingTimeShortest");
     const empty = loadState === "ready" && !bookmarks.length;
 
     if (loadState === "loading" && !bookmarks.length) {
@@ -157,6 +159,7 @@ const BookmarkList = ({
                             eager={index < firstViewCount}
                             key={bookmark.id}
                             showPublishedDate={showPublishedDate}
+                            showReadingTime={showReadingTime}
                         />
                     ))}
                 </ul>

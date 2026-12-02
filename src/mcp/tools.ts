@@ -1,4 +1,5 @@
 // oxlint-disable import/max-dependencies -- The tool table wires storage, limits, and search helpers.
+import { type SortBy, defaultSortBy, sortByValues } from "../lib/bookmarkSort";
 import { bookmarkListLimiter, bookmarkWriteLimiter, tagListLimiter, tagWriteLimiter } from "../lib/rateLimits";
 import { deleteBookmark, listBookmarks, setBookmarkArchived } from "../db/bookmarks";
 import { getBookmarkMetadata, getBookmarkWithContent } from "../db/bookmarkContent";
@@ -7,7 +8,6 @@ import { listTags, updateTag } from "../db/tags";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { RateLimitResult } from "../lib/rateLimit";
 import { decodeBookmarkCursor } from "../lib/bookmarkCursor";
-import { defaultSortBy } from "../lib/bookmarkSort";
 import { getRelatedBookmarks } from "../db/bookmarkRelated";
 import { saveBookmarkFromUrl } from "../lib/saveBookmarkFlow";
 import { type } from "arktype";
@@ -23,7 +23,9 @@ const searchInput = type({
     "cursor?": "string",
     "limit?": type("number.integer").atLeast(minimumSearchLimit).atMost(maxSearchLimit),
     "query?": "string",
+    "readingTime?": '"long" | "medium" | "short"',
     "scope?": '"active" | "archived"',
+    "sortBy?": type.enumerated(...sortByValues),
     "tag?": "string"
 });
 
@@ -85,7 +87,9 @@ const withRateLimit =
 
 const searchBookmarks = withRateLimit(bookmarkListLimiter, async (userId, input: typeof searchInput.infer) => {
     const query = input.query?.trim() ?? "";
-    const cursor = input.cursor ? decodeBookmarkCursor(defaultSortBy, input.cursor) : null;
+    const sortBy: SortBy = input.sortBy ?? defaultSortBy;
+    // A search keeps its relevance order, so its cursor follows the default date sort.
+    const cursor = input.cursor ? decodeBookmarkCursor(query ? defaultSortBy : sortBy, input.cursor) : null;
 
     if (input.cursor && !cursor) {
         return errorResult("Invalid cursor.");
@@ -97,7 +101,9 @@ const searchBookmarks = withRateLimit(bookmarkListLimiter, async (userId, input:
                 cursor,
                 limit: input.limit ?? defaultSearchLimit,
                 query,
+                readingTime: input.readingTime ?? null,
                 scope: input.scope ?? "active",
+                sortBy,
                 tag: input.tag?.trim() ?? ""
             },
             userId

@@ -102,6 +102,7 @@ const requestBookmarkUpdate = ({ id, tags, title }: UpdateBookmarkInput): Promis
 const fetchBookmarks = async ({
     cursor,
     query,
+    readingTime,
     scope,
     sortBy,
     tag = ""
@@ -112,6 +113,7 @@ const fetchBookmarks = async ({
             limit: String(bookmarkPageSize),
             // oxlint-disable-next-line id-length -- "q" is the search parameter name defined by the API.
             q: query,
+            readingTime: readingTime ?? "",
             scope,
             sortBy,
             tag

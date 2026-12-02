@@ -127,6 +127,13 @@
             "when": 1796070509738,
             "tag": "0017_lazy_silver_fox",
             "breakpoints": true
+        },
+        {
+            "idx": 18,
+            "version": "7",
+            "when": 1796226585425,
+            "tag": "0018_add_bookmarks_reading_time",
+            "breakpoints": true
         }
     ]
 }

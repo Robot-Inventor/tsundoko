@@ -1,4 +1,15 @@
-import { index, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, vector } from "drizzle-orm/pg-core";
+import {
+    index,
+    integer,
+    pgEnum,
+    pgTable,
+    primaryKey,
+    text,
+    timestamp,
+    uniqueIndex,
+    uuid,
+    vector
+} from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
 
 const embeddingDimensions = 1536;
@@ -16,6 +27,7 @@ const bookmarks = pgTable(
         faviconUrl: text(),
         id: uuid().primaryKey().defaultRandom(),
         publishedAt: timestamp({ precision: 3, withTimezone: true }),
+        readingTime: integer(),
         siteName: text().notNull(),
         thumbnailFit: thumbnailFitEnum().notNull().default("center"),
         thumbnailUrl: text(),
