@@ -5,6 +5,7 @@ import { type } from "arktype";
 // Optimistic cache updates read the key leaf back, so validate it before use.
 const listFilterSchema = type({
     query: "string",
+    readingTime: "'long' | 'medium' | 'short' | null",
     scope: "'active' | 'archived'",
     sortBy: type.enumerated(...sortByValues),
     tag: "string"
@@ -24,6 +25,7 @@ const queryKeys = {
             ...queryKeys.bookmarkLists,
             {
                 query: filter.query,
+                readingTime: filter.readingTime,
                 scope: filter.scope,
                 sortBy: filter.sortBy,
                 tag: filter.tag
@@ -43,10 +45,11 @@ const parseBookmarkListFilter = (key: QueryKey): BookmarkListKeyFilter | null =>
         return null;
     }
 
-    const { query, scope, sortBy, tag } = parsed;
+    const { query, readingTime, scope, sortBy, tag } = parsed;
 
     return {
         query,
+        readingTime,
         scope,
         sortBy,
         tag

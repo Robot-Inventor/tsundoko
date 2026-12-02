@@ -23,14 +23,16 @@ interface BookmarkFixture {
     addedAt: string;
     id: string;
     publishedAt?: string;
+    readingTime?: number | null;
 }
 
-const makeBookmark = ({ addedAt, id, publishedAt }: BookmarkFixture): Bookmark => ({
+const makeBookmark = ({ addedAt, id, publishedAt, readingTime = null }: BookmarkFixture): Bookmark => ({
     addedAt: new Date(addedAt),
     description: null,
     faviconUrl: null,
     id,
     publishedAt: publishedAt ? new Date(publishedAt) : null,
+    readingTime,
     siteName: "example.com",
     tags: [],
     thumbnailFit: "center",
@@ -139,6 +141,60 @@ describe("published-date ordering", () => {
         expect(insertBySortBy([addedEarlier], addedLater, "publishedNewest").map((item) => item.id)).toEqual([
             "addedLater",
             "addedEarlier"
+        ]);
+    });
+});
+
+describe("reading-time ordering", () => {
+    const quickRead = makeBookmark({
+        addedAt: "2024-01-01",
+        id: "quickRead",
+        readingTime: 2
+    });
+
+    const longRead = makeBookmark({
+        addedAt: "2024-01-02",
+        id: "longRead",
+        readingTime: 20
+    });
+
+    const untimed = makeBookmark({
+        addedAt: "2024-01-03",
+        id: "untimed"
+    });
+
+    const mediumRead = makeBookmark({
+        addedAt: "2024-01-04",
+        id: "mediumRead",
+        readingTime: 5
+    });
+
+    it("inserts a new bookmark by reading time in both directions", () => {
+        expect(
+            insertBySortBy([quickRead, longRead, untimed], mediumRead, "readingTimeShortest").map((item) => item.id)
+        ).toEqual(["quickRead", "mediumRead", "longRead", "untimed"]);
+
+        expect(
+            insertBySortBy([longRead, quickRead, untimed], mediumRead, "readingTimeLongest").map((item) => item.id)
+        ).toEqual(["longRead", "mediumRead", "quickRead", "untimed"]);
+    });
+
+    it("keeps a bookmark without a reading time last in both directions", () => {
+        expect(insertBySortBy([quickRead, longRead], untimed, "readingTimeShortest").map((item) => item.id)).toEqual([
+            "quickRead",
+            "longRead",
+            "untimed"
+        ]);
+
+        expect(insertBySortBy([longRead, quickRead], untimed, "readingTimeLongest").map((item) => item.id)).toEqual([
+            "longRead",
+            "quickRead",
+            "untimed"
+        ]);
+
+        expect(insertBySortBy([untimed], quickRead, "readingTimeShortest").map((item) => item.id)).toEqual([
+            "quickRead",
+            "untimed"
         ]);
     });
 });

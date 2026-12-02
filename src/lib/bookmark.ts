@@ -13,6 +13,7 @@ interface SavedBookmark extends BookmarkPreview {
     addedAt: string;
     id: string;
     publishedAt: string | null;
+    readingTime: number | null;
     tags: string[];
     thumbnailFit: "top" | "center";
 }
@@ -39,8 +40,12 @@ const maxBookmarkPageSize = 100;
 
 type BookmarkScope = "active" | "archived";
 
+// 読了時間の範囲フィルター。境界値(5分/15分)はサーバー側の条件と共有する。
+type ReadingTimeFilter = "long" | "medium" | "short";
+
 interface BookmarkListFilter {
     query: string;
+    readingTime?: ReadingTimeFilter | null;
     scope: BookmarkScope;
     tag?: string;
 }
@@ -51,6 +56,7 @@ export {
     type BookmarkPage,
     type BookmarkPreview,
     type BookmarkScope,
+    type ReadingTimeFilter,
     type SavedBookmark,
     type SavedBookmarkPage,
     bookmarkPageSize,

@@ -19,8 +19,8 @@ import { SharePage } from "./components/SharePage";
 import { SignupPage } from "./components/SignupPage";
 import { isLoginRedirect } from "./lib/loginRedirect";
 import { loadReaderContent } from "./lib/readerContent";
+import { parseListSearch } from "./lib/searchQuery";
 import { parseReaderListSearch } from "./lib/readerListContext";
-import { parseSearchQuery } from "./lib/searchQuery";
 import { queryClient } from "./lib/queryClient";
 import { queryKeys } from "./lib/queryKeys";
 import { setUnauthorizedHandler } from "./lib/authFetch";
@@ -147,7 +147,7 @@ const homeRoute = createRoute({
     component: HomePage,
     getParentRoute: () => rootRoute,
     path: "/",
-    validateSearch: parseSearchQuery
+    validateSearch: parseListSearch
 });
 
 const archiveRoute = createRoute({
@@ -155,7 +155,7 @@ const archiveRoute = createRoute({
     component: ArchivePage,
     getParentRoute: () => rootRoute,
     path: "/archive",
-    validateSearch: parseSearchQuery
+    validateSearch: parseListSearch
 });
 
 const settingsRoute = createRoute({
@@ -184,7 +184,7 @@ const tagRoute = createRoute({
     component: TagPage,
     getParentRoute: () => rootRoute,
     path: "/tags/$tag",
-    validateSearch: parseSearchQuery
+    validateSearch: parseListSearch
 });
 
 const loginRoute = createRoute({

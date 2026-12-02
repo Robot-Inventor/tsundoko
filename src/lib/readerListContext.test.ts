@@ -12,11 +12,13 @@ describe("parseReaderListSearch", () => {
         expect(
             parseReaderListSearch({
                 q: " news ",
+                readingTime: "short",
                 scope: "archived",
                 tag: "aws"
             })
         ).toEqual({
             q: "news",
+            readingTime: "short",
             scope: "archived",
             tag: "aws"
         });
@@ -26,6 +28,7 @@ describe("parseReaderListSearch", () => {
         expect(
             parseReaderListSearch({
                 q: 42,
+                readingTime: "tiny",
                 scope: "home",
                 tag: true
             })
@@ -46,6 +49,7 @@ describe("toReaderListContext", () => {
     it("fills the home list defaults for missing parameters", () => {
         expect(toReaderListContext({})).toEqual({
             query: "",
+            readingTime: null,
             scope: "active",
             tag: ""
         });
@@ -57,6 +61,7 @@ describe("serializeReaderListContext", () => {
         expect(
             serializeReaderListContext({
                 query: "",
+                readingTime: null,
                 scope: "active",
                 tag: ""
             })
@@ -67,11 +72,13 @@ describe("serializeReaderListContext", () => {
         expect(
             serializeReaderListContext({
                 query: "news",
+                readingTime: "medium",
                 scope: "archived",
                 tag: "aws"
             })
         ).toEqual({
             q: "news",
+            readingTime: "medium",
             scope: "archived",
             tag: "aws"
         });
@@ -83,6 +90,7 @@ describe("readerListPath", () => {
         expect(
             readerListPath({
                 query: "news",
+                readingTime: null,
                 scope: "active",
                 tag: "aws"
             })
@@ -97,29 +105,33 @@ describe("readerListPath", () => {
         });
     });
 
+    it("carries the reading time filter back to the list page", () => {
+        expect(
+            readerListPath({
+                query: "",
+                readingTime: "long",
+                scope: "active",
+                tag: ""
+            })
+        ).toEqual({
+            search: {
+                readingTime: "long"
+            },
+            to: "/"
+        });
+    });
+
     it("returns to the archive for an archived article", () => {
         expect(
             readerListPath({
                 query: "",
+                readingTime: null,
                 scope: "archived",
                 tag: ""
             })
         ).toEqual({
             search: {},
             to: "/archive"
-        });
-    });
-
-    it("returns to the home list for the fallback context", () => {
-        expect(
-            readerListPath({
-                query: "",
-                scope: "active",
-                tag: ""
-            })
-        ).toEqual({
-            search: {},
-            to: "/"
         });
     });
 });

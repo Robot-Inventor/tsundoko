@@ -103,7 +103,7 @@ describe("account sort settings API", () => {
         const app = await accountApp();
         const saved = await app.request(
             "/api/me",
-            jsonPatch({ sortByActive: "publishedNewest", sortByArchived: "titleAsc" })
+            jsonPatch({ sortByActive: "readingTimeShortest", sortByArchived: "titleAsc" })
         );
 
         expect(saved.status).toBe(noContent);
@@ -111,7 +111,7 @@ describe("account sort settings API", () => {
         const response = await app.request("/api/me");
 
         expect(await response.json()).toMatchObject({
-            sortByActive: "publishedNewest",
+            sortByActive: "readingTimeShortest",
             sortByArchived: "titleAsc"
         });
     });
@@ -188,5 +188,88 @@ describe("bookmark list sort API", () => {
         const response = await app.request("/api/bookmarks?scope=active&cursor=not-a-cursor");
 
         expect(response.status).toBe(badRequest);
+    });
+});
+
+describe("bookmark list reading time API", () => {
+    beforeAll(async () => {
+        const { database } = getSetup();
+
+        await database.insert(bookmarks).values([
+            {
+                addedAt: new Date("2024-04-01T00:00:00.000Z"),
+                readingTime: 20,
+                siteName: "example.com",
+                title: "long",
+                url: "https://example.com/reading-time-long",
+                userId
+            },
+            {
+                addedAt: new Date("2024-05-01T00:00:00.000Z"),
+                readingTime: 2,
+                siteName: "example.com",
+                title: "short",
+                url: "https://example.com/reading-time-short",
+                userId
+            },
+            {
+                addedAt: new Date("2024-06-01T00:00:00.000Z"),
+                readingTime: 8,
+                siteName: "example.com",
+                title: "medium",
+                url: "https://example.com/reading-time-medium",
+                userId
+            }
+        ]);
+    });
+
+    it("orders the list by reading time and keeps uncalculated items last", async () => {
+        const app = await bookmarkApp();
+
+        const shortest = await app.request("/api/bookmarks?scope=active&sortBy=readingTimeShortest");
+
+        expect(await titles(shortest)).toEqual(["short", "medium", "long", "middle", "alpha", "zebra"]);
+
+        const longest = await app.request("/api/bookmarks?scope=active&sortBy=readingTimeLongest");
+
+        expect(await titles(longest)).toEqual(["long", "medium", "short", "middle", "alpha", "zebra"]);
+    });
+
+    it("pages through reading-time sorted results with a cursor", async () => {
+        const app = await bookmarkApp();
+        const first = await app.request("/api/bookmarks?scope=active&sortBy=readingTimeShortest&limit=3");
+        const parsed = listedBookmarks(await first.json());
+
+        if (parsed instanceof type.errors) {
+            throw new Error(parsed.summary);
+        }
+
+        expect(parsed.bookmarks.map((bookmark) => bookmark.title)).toEqual(["short", "medium", "long"]);
+
+        const cursor = parsed.nextCursor;
+
+        expect(cursor).not.toBeNull();
+
+        const next = await app.request(
+            `/api/bookmarks?scope=active&sortBy=readingTimeShortest&limit=3&cursor=${String(cursor)}`
+        );
+
+        expect(await titles(next)).toEqual(["middle", "alpha", "zebra"]);
+    });
+
+    it("filters the list by reading time range", async () => {
+        const app = await bookmarkApp();
+
+        const short = await app.request("/api/bookmarks?scope=active&readingTime=short");
+
+        expect(await titles(short)).toEqual(["short", "middle", "alpha", "zebra"]);
+
+        const medium = await app.request("/api/bookmarks?scope=active&readingTime=medium");
+
+        expect(await titles(medium)).toEqual(["medium"]);
+
+        const long = await app.request("/api/bookmarks?scope=active&readingTime=long");
+
+        expect(await titles(long)).toEqual(["long"]);
     });
 });

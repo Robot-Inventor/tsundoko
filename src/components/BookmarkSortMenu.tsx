@@ -21,6 +21,8 @@ const sortLabels = {
     oldest: "bookmark.sortOldest",
     publishedNewest: "bookmark.sortPublishedNewest",
     publishedOldest: "bookmark.sortPublishedOldest",
+    readingTimeLongest: "bookmark.sortReadingTimeLongest",
+    readingTimeShortest: "bookmark.sortReadingTimeShortest",
     titleAsc: "bookmark.sortTitleAsc",
     titleDesc: "bookmark.sortTitleDesc"
 } as const satisfies Record<SortBy, string>;

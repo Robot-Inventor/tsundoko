@@ -182,9 +182,16 @@ interface BookmarkListItemProps {
     bookmark: Bookmark;
     eager: boolean;
     showPublishedDate: boolean;
+    showReadingTime: boolean;
 }
 
-const BookmarkListItem = ({ archived, bookmark, eager, showPublishedDate }: BookmarkListItemProps): ReactNode => {
+const BookmarkListItem = ({
+    archived,
+    bookmark,
+    eager,
+    showPublishedDate,
+    showReadingTime
+}: BookmarkListItemProps): ReactNode => {
     const { account } = useAccountContext();
     const readerMode = account?.readerMode ?? false;
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -240,6 +247,7 @@ const BookmarkListItem = ({ archived, bookmark, eager, showPublishedDate }: Book
                     onEdit={openEditor}
                     readerMode={readerMode}
                     showPublishedDate={showPublishedDate}
+                    showReadingTime={showReadingTime}
                 />
             </div>
 

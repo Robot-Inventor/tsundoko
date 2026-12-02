@@ -71,6 +71,9 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
                             })}
                         </span>
                     )}
+                    {bookmark.readingTime !== null && (
+                        <span>{translate("reader.readingTime", { minutes: bookmark.readingTime })}</span>
+                    )}
                     <span>
                         {translate("reader.addedAt", {
                             date: formatDateTime(locale, bookmark.addedAt, translate("common.unknownDate"))

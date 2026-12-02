@@ -113,7 +113,7 @@ interface BookmarkCardTitleProps {
 const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitleProps): ReactNode => {
     const navigate = useNavigate();
     const router = useRouter();
-    const { query } = useSearchContext();
+    const { query, readingTime } = useSearchContext();
     const { t: translate } = useTranslation();
 
     return (
@@ -148,6 +148,7 @@ const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitle
                         },
                         search: serializeReaderListContext({
                             query,
+                            readingTime,
                             scope: archived ? "archived" : "active",
                             tag: getTagParam(source.pathname) ?? ""
                         }),
@@ -178,6 +179,7 @@ interface BookmarkCardProps {
     onEdit: () => void;
     readerMode: boolean;
     showPublishedDate: boolean;
+    showReadingTime: boolean;
 }
 
 const BookmarkCard = ({
@@ -186,9 +188,11 @@ const BookmarkCard = ({
     eager,
     onEdit,
     readerMode,
-    showPublishedDate
+    showPublishedDate,
+    showReadingTime
 }: BookmarkCardProps): ReactNode => {
     const { locale } = useLocale();
+    const { t: translate } = useTranslation();
     const displayedAt = showPublishedDate ? bookmark.publishedAt : bookmark.addedAt;
 
     return (
@@ -213,13 +217,20 @@ const BookmarkCard = ({
                     <span className="flex min-w-0 items-center gap-1.5">
                         <BookmarkSite bookmark={bookmark} eager={eager} />
                     </span>
-                    {displayedAt && (
-                        <time className="shrink-0" dateTime={displayedAt.toISOString()}>
-                            {showPublishedDate
-                                ? formatPublishedAt(locale, displayedAt.toISOString(), "")
-                                : formatDateTime(locale, displayedAt.toISOString(), "")}
-                        </time>
-                    )}
+                    {/* 読了時間が未計算のアイテムは日付に戻さず、何も表示しない。 */}
+                    {showReadingTime
+                        ? bookmark.readingTime !== null && (
+                              <span className="shrink-0">
+                                  {translate("bookmark.readingTimeBadge", { minutes: bookmark.readingTime })}
+                              </span>
+                          )
+                        : displayedAt && (
+                              <time className="shrink-0" dateTime={displayedAt.toISOString()}>
+                                  {showPublishedDate
+                                      ? formatPublishedAt(locale, displayedAt.toISOString(), "")
+                                      : formatDateTime(locale, displayedAt.toISOString(), "")}
+                              </time>
+                          )}
                 </CardFooter>
             </div>
         </Card>

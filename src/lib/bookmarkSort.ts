@@ -1,6 +1,15 @@
 import type { Bookmark } from "./bookmark";
 
-const sortByValues = ["newest", "oldest", "publishedNewest", "publishedOldest", "titleAsc", "titleDesc"] as const;
+const sortByValues = [
+    "newest",
+    "oldest",
+    "publishedNewest",
+    "publishedOldest",
+    "readingTimeLongest",
+    "readingTimeShortest",
+    "titleAsc",
+    "titleDesc"
+] as const;
 
 type SortBy = (typeof sortByValues)[number];
 
@@ -39,6 +48,24 @@ const comparePublished = (left: Bookmark, right: Bookmark, newestFirst: boolean)
     return difference || byAddedDesc(left, right);
 };
 
+const compareReadingTime = (left: Bookmark, right: Bookmark, longestFirst: boolean): number => {
+    const leftMinutes = left.readingTime;
+    const rightMinutes = right.readingTime;
+
+    // 読了時間が未計算のアイテムは、昇順・降順どちらでも常に末尾に置く。
+    if (leftMinutes === null || rightMinutes === null) {
+        if (leftMinutes === rightMinutes) {
+            return byAddedDesc(left, right);
+        }
+
+        return leftMinutes === null ? sortsAfter : sortsBefore;
+    }
+
+    const difference = longestFirst ? rightMinutes - leftMinutes : leftMinutes - rightMinutes;
+
+    return difference || byAddedDesc(left, right);
+};
+
 const compareBySortBy = (left: Bookmark, right: Bookmark, sortBy: SortBy): number => {
     switch (sortBy) {
         case "oldest":
@@ -47,6 +74,10 @@ const compareBySortBy = (left: Bookmark, right: Bookmark, sortBy: SortBy): numbe
             return comparePublished(left, right, true);
         case "publishedOldest":
             return comparePublished(left, right, false);
+        case "readingTimeLongest":
+            return compareReadingTime(left, right, true);
+        case "readingTimeShortest":
+            return compareReadingTime(left, right, false);
         case "titleAsc":
             return compareTitle(left, right, false);
         case "titleDesc":

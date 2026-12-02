@@ -52,7 +52,7 @@ const descriptions = {
         "List up to 5 saved bookmarks semantically closest to one bookmark, by id. Returns title, URL, description, tags, and dates, ordered by embedding similarity.",
     list_tags: "List the user's tags with their bookmark counts and colors.",
     search_bookmarks:
-        "Search the user's saved bookmarks by keyword and semantic similarity. Returns title, URL, description, tags, and dates. Pass the returned nextCursor with limit to page through results; the first page also lists semantic-only matches in related.",
+        "Search the user's saved bookmarks by keyword and semantic similarity. Returns title, URL, description, tags, dates, and reading time. Pass sortBy to order the list (ignored while a query filters it), and readingTime to keep only items readable in roughly that many minutes. Pass the returned nextCursor with limit to page through results; the first page also lists semantic-only matches in related.",
     update_bookmark: "Update a bookmark's title and/or tags. Providing tags replaces the full tag list.",
     update_tag:
         "Update a tag's name and color. A name another tag already uses merges the two, and the existing tag keeps its name and color. Color is a hex value like #12a594, or null to clear it."

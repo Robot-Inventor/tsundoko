@@ -5,6 +5,7 @@ interface BookmarkCursorValues {
     addedAt: Date;
     id: string;
     publishedAt: Date | null;
+    readingTime: number | null;
     title: string;
 }
 
@@ -12,11 +13,15 @@ const cursorSchema = type({
     addedAt: "string.date.parse",
     id: "string.uuid",
     "publishedAt?": "string.date.parse | null",
+    "readingTime?": "number.integer | null",
     sortBy: "string",
     "title?": "string"
 });
 
 const sortsByPublishedAt = (sortBy: SortBy): boolean => sortBy === "publishedNewest" || sortBy === "publishedOldest";
+
+const sortsByReadingTime = (sortBy: SortBy): boolean =>
+    sortBy === "readingTimeLongest" || sortBy === "readingTimeShortest";
 
 const sortsByTitle = (sortBy: SortBy): boolean => sortBy === "titleAsc" || sortBy === "titleDesc";
 
@@ -31,6 +36,13 @@ const cursorPayload = (sortBy: SortBy, row: BookmarkCursorValues): Record<string
         return {
             ...base,
             publishedAt: row.publishedAt?.toISOString() ?? null
+        };
+    }
+
+    if (sortsByReadingTime(sortBy)) {
+        return {
+            ...base,
+            readingTime: row.readingTime
         };
     }
 
@@ -70,6 +82,10 @@ const decodeBookmarkCursor = (sortBy: SortBy, raw: string): BookmarkCursorValues
         return null;
     }
 
+    if (sortsByReadingTime(sortBy) && !("readingTime" in parsed)) {
+        return null;
+    }
+
     if (sortsByTitle(sortBy) && !("title" in parsed)) {
         return null;
     }
@@ -78,6 +94,7 @@ const decodeBookmarkCursor = (sortBy: SortBy, raw: string): BookmarkCursorValues
         addedAt: parsed.addedAt,
         id: parsed.id,
         publishedAt: parsed.publishedAt ?? null,
+        readingTime: parsed.readingTime ?? null,
         title: parsed.title ?? ""
     };
 };
