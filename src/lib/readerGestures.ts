@@ -47,6 +47,24 @@ interface ReleaseInput {
 const touchByIdentifier = (event: TouchEvent, identifier: number): Touch | null =>
     Array.from(event.changedTouches).find((touch) => touch.identifier === identifier) ?? null;
 
+// Whether a touch began inside a region that pans horizontally on its own, such as a code block's
+// pre; those touches belong to the native scroll, so the neighbor swipe must not claim them.
+const insideHorizontalScroller = (target: EventTarget | null, container: Element): boolean => {
+    let node = target instanceof Element ? target : null;
+
+    while (node && node !== container) {
+        const { clientWidth, scrollWidth } = node;
+        const { overflowX } = getComputedStyle(node);
+        const scrollableX = overflowX === "auto" || overflowX === "scroll";
+
+        if (scrollableX && scrollWidth > clientWidth) return true;
+
+        node = node.parentElement;
+    }
+
+    return false;
+};
+
 const resolveAxis = (deltaX: number, deltaY: number, atScrollTop: boolean): GestureAxis | null => {
     const horizontal = Math.abs(deltaX) > dragActivationPx && Math.abs(deltaX) > Math.abs(deltaY);
     const vertical = atScrollTop && deltaY > dragActivationPx && Math.abs(deltaY) > Math.abs(deltaX);
@@ -82,6 +100,7 @@ export {
     type ReaderGestureState,
     type ReleaseAction,
     edgeResistance,
+    insideHorizontalScroller,
     paneContentOffset,
     resolveAxis,
     resolveRelease,
