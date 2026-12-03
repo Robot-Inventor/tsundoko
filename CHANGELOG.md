@@ -1,5 +1,15 @@
 # tsundoko
 
+## 0.3.1
+
+### Patch Changes
+
+- [#209](https://github.com/Robot-Inventor/tsundoko/pull/209) [`d240aab`](https://github.com/Robot-Inventor/tsundoko/commit/d240aabeebef829516bd525d9175a941f09dc31b) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: stop reader swipe gestures from swallowing horizontal scrolls in code blocks
+
+- [#208](https://github.com/Robot-Inventor/tsundoko/pull/208) [`61f20ad`](https://github.com/Robot-Inventor/tsundoko/commit/61f20ad2174e759c3c1dc269038732d33de385d7) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: align dialog footer buttons horizontally on mobile
+
+- [#211](https://github.com/Robot-Inventor/tsundoko/pull/211) [`725409f`](https://github.com/Robot-Inventor/tsundoko/commit/725409fea2d9c3896f5747fdcc3ac2f2ad87d6ed) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: keep reader scroll position when swiping between articles and back
+
 ## 0.3.0
 
 ### Minor Changes
