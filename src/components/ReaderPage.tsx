@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "rea
 import { XPostEmbed, YouTubeEmbed } from "./ReaderEmbeds";
 import { clearReaderScrollOffsets, getReaderScrollOffset, saveReaderScrollOffset } from "../lib/readerScroll";
 import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
-import { useParams, useSearch } from "@tanstack/react-router";
+import { useParams, useRouter, useSearch } from "@tanstack/react-router";
 import { ExternalLinkIcon } from "lucide-react";
 import { Markdown } from "@pierre/words/react";
 import type { ReaderContent } from "../lib/readerContent";
@@ -112,15 +112,20 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
 interface ReaderNeighborPaneProps {
     content: ReaderContent | null | undefined;
     direction: NeighborDirection;
+    // Keeps the pane tall enough to show the target article from its stored offset: the pane
+    // otherwise spans only the current article's height, and a stored offset beyond it (a short
+    // current article, a far scroll in the target) would shift the whole pane out of the viewport.
+    minHeight: string;
     paneRef: React.Ref<HTMLDivElement>;
 }
 
-const ReaderNeighborPane = ({ content, direction, paneRef }: ReaderNeighborPaneProps): ReactNode => (
+const ReaderNeighborPane = ({ content, direction, minHeight, paneRef }: ReaderNeighborPaneProps): ReactNode => (
     <div
         aria-hidden="true"
         className={`absolute inset-y-0 w-full overflow-hidden bg-background pt-4 [transform:translateX(var(--reader-slide,0px))_translateY(var(--reader-scroll,0px))] md:pt-6 ${panePosition[direction]}`}
         inert
         ref={paneRef}
+        style={{ minHeight }}
     >
         {content ? (
             <ReaderArticle bookmark={content} />
@@ -145,6 +150,7 @@ const ReaderPage = (): ReactNode => {
     const neighbors = useReaderNeighbors(bookmarkId, context);
     const nextContent = useReaderContent(neighbors.next);
     const prevContent = useReaderContent(neighbors.prev);
+    const router = useRouter();
 
     const gestures = useReaderGestures({
         getNeighborOffset: (direction): number => getReaderScrollOffset(neighbors[direction]),
@@ -162,14 +168,24 @@ const ReaderPage = (): ReactNode => {
     const headingRef = useRef<HTMLHeadingElement>(null);
     const previousId = useRef(bookmarkId);
 
+    // Saves the offset when a navigation away starts: once the next article replaces this one in
+    // the DOM, the browser clamps scrollY to the shorter document and the true position is
+    // unrecoverable. Swipe, keyboard, related-article links, and history pops all pass here.
+    useEffect(
+        () =>
+            router.subscribe("onBeforeLoad", (event) => {
+                if (event.fromLocation?.pathname === `/reader/${bookmarkId}`) {
+                    saveReaderScrollOffset(bookmarkId, window.scrollY);
+                }
+            }),
+        [bookmarkId, router]
+    );
+
     useLayoutEffect(() => {
         if (previousId.current === bookmarkId) return;
 
-        const previousBookmarkId = previousId.current;
-
         previousId.current = bookmarkId;
         gestures.reset();
-        saveReaderScrollOffset(previousBookmarkId, window.scrollY);
         // On a push the router resets the window scroll after the layout effects; waiting one frame
         // makes the restore the last write, and microtasks always drain before the frame is painted.
         requestAnimationFrame(() => {
@@ -209,6 +225,7 @@ const ReaderPage = (): ReactNode => {
                 <ReaderNeighborPane
                     content={pane === "next" ? nextContent : prevContent}
                     direction={pane}
+                    minHeight={`calc(${getReaderScrollOffset(neighbors[pane]).toString()}px + 100dvh)`}
                     paneRef={gestures.paneRef}
                 />
             )}
