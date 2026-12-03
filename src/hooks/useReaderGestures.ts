@@ -1,4 +1,4 @@
-// oxlint-disable max-lines-per-function -- Drag, pull-to-close, and release share one pointer stream; splitting the state machine would hide the gesture flow.
+// oxlint-disable max-lines, max-lines-per-function -- Drag, pull-to-close, and release share one pointer stream; splitting the state machine would hide the gesture flow.
 import {
     type ActiveGesture,
     type GesturePhase,
@@ -6,6 +6,7 @@ import {
     type ReaderGestureOptions,
     type ReaderGestureState,
     edgeResistance,
+    insideHorizontalScroller,
     paneContentOffset,
     resolveAxis,
     resolveRelease,
@@ -129,6 +130,9 @@ const useReaderGestures = ({
             const armed =
                 phase.current === "idle" &&
                 event.touches.length === singleTouch &&
+                // Swipes over scrollable content (a code block) scroll it natively instead, giving up
+                // the pull-to-close gesture from inside such content.
+                !insideHorizontalScroller(event.target, container) &&
                 document.documentElement.dataset["zoomed"] !== zoomedPage;
 
             if (!armed) {

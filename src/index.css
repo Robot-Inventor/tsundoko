@@ -143,6 +143,13 @@ html:has([data-reader-gesture]) {
     overscroll-behavior-y: none;
 }
 
+/* Code blocks and diagrams scroll horizontally inside their own surface; the gesture hook leaves
+   those touches alone, and pan-y is restated because touch-action intersects down the tree. */
+[data-reader-gesture] pre,
+[data-reader-gesture] [data-markdown="mermaid"] {
+    touch-action: pan-x pan-y;
+}
+
 .tag-color-chip {
     background-color: var(--tag-color);
     color: var(--tag-text-color);
