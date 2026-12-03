@@ -201,7 +201,7 @@ const AddBookmarkDialog = ({ initialTag, onAdd }: AddBookmarkDialogProps): React
                         <p aria-live="polite" className="sr-only">
                             {addBookmarkMutation.isPending ? translate("bookmark.fetchingStatus") : ""}
                         </p>
-                        <DialogFooter className="flex-row justify-end">
+                        <DialogFooter>
                             <Button onClick={close} type="button" variant="outline">
                                 {translate("common.cancel")}
                             </Button>

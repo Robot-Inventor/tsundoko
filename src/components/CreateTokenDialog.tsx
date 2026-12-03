@@ -218,7 +218,7 @@ const CreateTokenDialog = ({ onClose, onCreated, open }: CreateTokenDialogProps)
                             {error}
                         </p>
                     ) : null}
-                    <DialogFooter className="flex-row justify-end">
+                    <DialogFooter>
                         <Button onClick={close} type="button" variant="outline">
                             {translate("common.cancel")}
                         </Button>

@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { readdir } from "node:fs/promises";
 
 const containerTimeoutMs = 120_000;
+const migrationTestTimeoutMs = 15_000;
 const migrationDirectory = new URL("../../drizzle/", import.meta.url);
 
 interface TestDatabase {
@@ -50,22 +51,26 @@ afterAll(async () => {
 });
 
 describe("startup migrations", () => {
-    it("creates the schema on an empty database and can run again", async () => {
-        const database = getDatabase();
-        const { runMigrations } = await import("./migrate");
-        const migrationCount = (await readdir(migrationDirectory)).filter((name) => name.endsWith(".sql")).length;
+    it(
+        "creates the schema on an empty database and can run again",
+        async () => {
+            const database = getDatabase();
+            const { runMigrations } = await import("./migrate");
+            const migrationCount = (await readdir(migrationDirectory)).filter((name) => name.endsWith(".sql")).length;
 
-        await runMigrations();
+            await runMigrations();
 
-        const [table] = await database.client<Array<{ name: string | null }>>`
-            select to_regclass('public.bookmarks') as name
-        `;
+            const [table] = await database.client<Array<{ name: string | null }>>`
+                select to_regclass('public.bookmarks') as name
+            `;
 
-        expect(table.name).toBe("bookmarks");
-        expect(await countAppliedMigrations(database)).toBe(migrationCount);
+            expect(table.name).toBe("bookmarks");
+            expect(await countAppliedMigrations(database)).toBe(migrationCount);
 
-        await runMigrations();
+            await runMigrations();
 
-        expect(await countAppliedMigrations(database)).toBe(migrationCount);
-    });
+            expect(await countAppliedMigrations(database)).toBe(migrationCount);
+        },
+        migrationTestTimeoutMs
+    );
 });

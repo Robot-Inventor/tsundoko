@@ -114,7 +114,7 @@ const SharePage = (): ReactNode => {
                         ))}
                     </ul>
                     <TagInput onChange={setTagNames} value={tagNames} />
-                    <DialogFooter className="flex-row justify-end">
+                    <DialogFooter>
                         <Button onClick={cancel} type="button" variant="outline">
                             {translate("common.cancel")}
                         </Button>

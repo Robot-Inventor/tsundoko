@@ -134,7 +134,7 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCard
                                 {renameError}
                             </p>
                         ) : null}
-                        <DialogFooter className="flex-row justify-end">
+                        <DialogFooter>
                             <Button
                                 onClick={() => {
                                     setRenaming(false);

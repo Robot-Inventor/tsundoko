@@ -138,7 +138,7 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
                             {error}
                         </p>
                     ) : null}
-                    <DialogFooter className="flex-row justify-end">
+                    <DialogFooter>
                         <Button
                             disabled={saving}
                             onClick={() => {
