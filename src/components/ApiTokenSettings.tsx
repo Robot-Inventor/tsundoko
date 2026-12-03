@@ -46,7 +46,7 @@ const CreatedTokenDialog = ({ onClose, token }: { onClose: () => void; token: Cr
                     <DialogDescription>{translate("settings.tokenCreatedDescription")}</DialogDescription>
                 </DialogHeader>
                 <code className="rounded-lg bg-muted p-3 text-xs break-all">{token?.token}</code>
-                <DialogFooter className="flex-row justify-end">
+                <DialogFooter>
                     <Button onClick={onClose} variant="outline">
                         {translate("common.done")}
                     </Button>
