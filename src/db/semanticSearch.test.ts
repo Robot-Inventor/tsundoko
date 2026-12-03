@@ -15,7 +15,6 @@ const ephemeralPort = 0;
 const semanticUserId = "semantic-user";
 const otherSemanticUserId = "other-semantic-user";
 
-// The one-hot vectors below must fit the column created by the migration.
 const catDimension = 0;
 const dogDimension = 1;
 const otherDimension = 2;
@@ -28,8 +27,6 @@ const embeddingState = {
     requests: 0
 };
 
-// One-hot vectors stand in for a real model: "cat" and "feline" share a direction, as do "dog"
-// and "canine", so the tests can observe meaning-based matches without an external service.
 const fakeEmbedding = (text: string, dimensions = embeddingDimensions): number[] => {
     const vector = Array.from({ length: dimensions }, () => unsetValue);
 
@@ -131,8 +128,6 @@ const bookmarkIds = async (query: string): Promise<string[]> =>
 const bookmarkTitles = async (query: string): Promise<string[]> =>
     (await searchBookmarks(query)).map((bookmark) => bookmark.title);
 
-// Semantic search appends every stored vector, so the search results cannot show which direction a
-// row points; reading the column is the only way to observe a re-embed.
 const embeddingOf = async (id: string): Promise<number[] | null> => {
     const [{ embedding }] = await getSetup()
         .database.select({ embedding: bookmarks.embedding })
@@ -232,7 +227,6 @@ describe("semantic search", () => {
 
         await setBookmarkArchived(archivedId, new Date(), semanticUserId);
 
-        // The keyword hit keeps its position; the bookmark that only shares a meaning follows it.
         expect(await bookmarkTitles("cat")).toEqual(["Cats", "Animals"]);
     });
 
@@ -253,7 +247,6 @@ describe("semantic search", () => {
             embeddingState.fail = false;
         }
 
-        // Without a vector the row stays out of the semantic results until a backfill.
         expect(await bookmarkIds("dog")).not.toContain(canineId);
 
         await backfillEmbeddings(false);
@@ -288,7 +281,6 @@ describe("semantic search", () => {
             embeddingState.dimensions = embeddingDimensions;
         }
 
-        // The save succeeds without a usable vector, so the row only appears after a re-embed.
         expect(await bookmarkIds("dog")).not.toContain(wrongSizeId);
 
         await backfillEmbeddings(true);
@@ -303,7 +295,6 @@ describe("semantic pagination", () => {
     it("keeps semantic-only matches beside the first keyword page", async () => {
         const { listBookmarks } = await import("./bookmarks");
 
-        // Saved one after another so the keyword page order does not depend on id tie-breaks.
         await saveSemanticBookmark({
             content: null,
             owner: semanticUserId,
@@ -351,7 +342,6 @@ describe("semantic pagination", () => {
 
         expect(second.bookmarks).toHaveLength(singlePageSize);
 
-        // Related rows are semantic-only, so neither keyword page repeats them.
         expect([...first.bookmarks, ...second.bookmarks].map((bookmark) => bookmark.title).sort()).toEqual([
             "Cat alpha",
             "Cat alpha two"
@@ -396,7 +386,6 @@ describe("bookmark edit embeddings", () => {
             embeddingState.fail = false;
         }
 
-        // The failed regeneration kept the vector from the last successful edit.
         const preserved = await embeddingOf(id);
 
         expect(preserved?.[catDimension]).toBe(selectedValue);
@@ -443,7 +432,6 @@ describe("bookmark edit embeddings", () => {
         });
 
         expect(embeddingState.requests).toBe(requested);
-        // The stored spellings survive; the response is alphabetical like a list read.
         expect(updated?.tags).toEqual(["A", "B"]);
     });
 });
@@ -466,7 +454,6 @@ describe("forced re-embedding", () => {
             embeddingState.fail = false;
         }
 
-        // Clearing runs before the provider calls, so no old vector survives a failed run.
         expect(await bookmarkIds("dog")).not.toContain(dogId);
     });
 });

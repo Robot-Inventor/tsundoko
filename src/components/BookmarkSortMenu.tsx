@@ -55,8 +55,6 @@ const BookmarkSortMenu = ({ scope }: BookmarkSortMenuProps): ReactNode => {
 
     return (
         <DropdownMenu>
-            {/* The mobile list pulls its top edge up 12px (max-sm:-mt-3), so the button needs at
-                least that much bottom margin or the first row would cover its tap area. */}
             <DropdownMenuTrigger render=<Button className="max-md:my-3" size="sm" variant="ghost" />>
                 <ArrowDownUp aria-hidden="true" />
                 <span>{translate("bookmark.sortButton")}</span>

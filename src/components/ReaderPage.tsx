@@ -55,7 +55,6 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
     return (
         <article className="mx-auto max-w-3xl space-y-6">
             <div className="space-y-3">
-                {/* Desktop puts the original-link button above the title; mobile uses the header icon. */}
                 <div className="hidden justify-end md:flex">
                     <a className={buttonVariants()} href={bookmark.url} rel="noopener noreferrer" target="_blank">
                         <ExternalLinkIcon aria-hidden="true" />
@@ -195,7 +194,6 @@ const ReaderPage = (): ReactNode => {
         headingRef.current?.focus({ preventScroll: true });
     }, [bookmarkId, gestures]);
 
-    // Leaving the reader by any route forgets every offset, so reopening always starts at the top.
     useEffect(() => clearReaderScrollOffsets, []);
 
     useReaderKeyboard({

@@ -38,7 +38,6 @@ describe("calculateReadingTimeMinutes", () => {
     });
 
     it("counts a token that mixes CJK and Latin characters once per part, not twice", () => {
-        // 「testです」= 4 latin letters + 2 CJK characters; both parts together stay under one minute.
         expect(calculateReadingTimeMinutes("testです")).toBe(oneMinute);
     });
 });

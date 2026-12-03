@@ -92,8 +92,6 @@ const MobileSearchToggle = ({ search, visible }: { search: UseSearchResult; visi
 const HeaderSearch = ({ search, visible }: { search: UseSearchResult; visible: boolean }): ReactNode => (
     <>
         <MobileSearchToggle search={search} visible={visible} />
-        {/* Centered on the viewport instead of the space next to the logo; w-full prevents shrink-to-fit
-            sizing from collapsing the absolutely positioned bar to the input's intrinsic width. */}
         <div className="absolute left-1/2 top-[calc(env(safe-area-inset-top)_+_1.75rem)] hidden w-full max-w-xl -translate-x-1/2 -translate-y-1/2 md:block">
             <div
                 className={cn(

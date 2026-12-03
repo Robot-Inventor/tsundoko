@@ -3,7 +3,6 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import { type } from "arktype";
 
 const requestId = 1;
-// The first call imports the server module, so it carries the cold start of the whole graph.
 const coldStartTimeoutMs = 15_000;
 
 const toolsListResponse = type({

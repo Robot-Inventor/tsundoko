@@ -10,7 +10,6 @@ import { useRouter } from "@tanstack/react-router";
 
 interface AccountContextValue {
     account: Account | null;
-    // True when the last fetch failed, so the settings page can offer a retry instead of loading forever.
     failed: boolean;
     refresh: () => void;
 }
@@ -35,7 +34,6 @@ const useAccountState = (): AccountContextValue => {
         queryKey: queryKeys.account
     });
 
-    // Settings saves through this so the sidebar picks up a new name or avatar without a reload.
     const refresh = useCallback((): void => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.account });
     }, [queryClient]);

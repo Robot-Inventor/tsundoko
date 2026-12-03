@@ -1,4 +1,3 @@
-// Offsets live in memory only for the current reader session: leaving the reader forgets them all.
 const scrollOffsets = new Map<string, number>();
 const topOffset = 0;
 

@@ -6,7 +6,6 @@ import { tokenPermissions } from "./lib/tokenPermissions";
 import { type } from "arktype";
 import { user } from "./db/auth-schema";
 
-// The composed server imports the Bun-only static handlers; the token guard does not need them.
 vi.mock("./spaStatic", () => ({
     serveAppAssets: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),
     serveAppHtml: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),

@@ -45,7 +45,6 @@ const SheetContent = ({
 );
 
 const SheetTitle = (props: Drawer.Title.Props): ReactNode => (
-    // The dialog's accessible name; visually hidden because the sheet content makes it obvious.
     <Drawer.Title className="sr-only" data-slot="sheet-title" {...props} />
 );
 

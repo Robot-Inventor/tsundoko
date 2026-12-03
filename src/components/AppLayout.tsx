@@ -146,7 +146,6 @@ const AppLayout = (): ReactNode => {
                     <Logo className="hidden h-auto w-32 md:block" />
                     <MobilePageTitle query={search.query} searchOpen={search.searchOpen} />
                     <HeaderSearch search={search} visible={isBookmarkListPage} />
-                    {/* Only bookmark list pages fetch a list, so only they can show search progress. */}
                     {isBookmarkListPage ? (
                         <SearchProgress loading={search.isListLoading} searching={search.isSearching} />
                     ) : null}

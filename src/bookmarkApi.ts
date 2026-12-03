@@ -25,10 +25,8 @@ import { type } from "arktype";
 import { updateBookmark } from "./db/bookmarkUpdate";
 import { validator } from "hono/validator";
 
-// An edited title only needs to be non-empty; pages may legitimately have no title of their own.
 const minimumTitleLength = 1;
 
-// A page size below one would loop forever on an empty page.
 const minimumPageSize = 1;
 
 const previewRequest = type("string.json.parse").to({
@@ -61,7 +59,6 @@ const listQuery = validator(
         sortBy: SortBy;
         tag: string;
     } => {
-        // A repeated parameter arrives as an array; treat the first value as the query.
         const first = (name: string): string => {
             const raw = value[name];
 
@@ -71,13 +68,10 @@ const listQuery = validator(
         const q = first("q");
         const tag = first("tag");
 
-        // An unknown scope falls back to the default instead of failing, so stale clients keep working.
         const scope: BookmarkScope = first("scope") === "archived" ? "archived" : "active";
 
-        // An unknown reading time range falls back to no filtering, like an unknown scope does.
         const readingTime = toReadingTimeFilter(first("readingTime"));
 
-        // An invalid page size falls back to the default instead of failing, like an unknown scope does.
         const requestedLimit = Number(first("limit"));
         const limit =
             Number.isInteger(requestedLimit) && requestedLimit >= minimumPageSize
@@ -100,7 +94,6 @@ const listQuery = validator(
 const bookmarkIdParam = validator("param", (value): { id: string } => {
     const id = value["id"]?.trim() ?? "";
 
-    // An empty id fails the bookmark lookup later and turns into a 404 response.
     return {
         id: bookmarkId(id) instanceof type.errors ? "" : id
     };
@@ -158,7 +151,6 @@ const bookmarkApi = new Hono<{ Variables: { userId: string } }>()
     .get("/api/bookmarks", bookmarkListRateLimit, listQuery, async (context) => {
         context.header("Cache-Control", "no-store");
         const query = context.req.valid("query");
-        // A search keeps its relevance order, so its cursor follows the default date sort.
         const cursor = query.cursor ? decodeBookmarkCursor(listSortBy(query.q, query.sortBy), query.cursor) : null;
 
         if (query.cursor && !cursor) {

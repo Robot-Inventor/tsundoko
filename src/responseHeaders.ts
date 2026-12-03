@@ -14,7 +14,6 @@ const contentSecurityPolicy = (nonce: string): string =>
         "default-src 'self'",
         "script-src 'self' 'wasm-unsafe-eval'",
         "img-src 'self' data: https:",
-        // Reader view embeds the official X post and YouTube privacy-enhanced players.
         "frame-src 'self' https://platform.twitter.com https://platform.x.com https://www.youtube-nocookie.com",
         `style-src 'self' 'nonce-${nonce}'`,
         "frame-ancestors 'none'",

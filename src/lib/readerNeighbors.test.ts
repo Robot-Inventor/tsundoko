@@ -4,8 +4,6 @@ import { QueryClient } from "@tanstack/react-query";
 import { loadReaderNeighbors } from "./readerNeighbors";
 import { queryKeys } from "./queryKeys";
 
-// The lookup budget lives in the module under test; the test states its own expectation so a
-// silent budget change fails here instead of paging forever against the server.
 const lookupBudget = 5;
 const firstPageIndex = 0;
 const singleCall = 1;

@@ -104,8 +104,6 @@ const MobileAccountMenu = ({ account, onNavigate }: { account: Account; onNaviga
             >
                 <AccountAvatar account={account} />
             </DropdownMenuTrigger>
-            {/* The icon-only trigger needs the names inside the menu; the sidebar keeps them visible instead.
-                The group label is what screen readers announce as the account on entering the menu. */}
             <DropdownMenuContent align="end" className="w-64" sideOffset={8}>
                 <DropdownMenuGroup>
                     <DropdownMenuLabel className="p-2 text-foreground">

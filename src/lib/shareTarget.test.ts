@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 const hrefs = (content: SharedContent): string[] => extractSharedUrls(content).map((url) => url.href);
 
 describe("share gate", () => {
-    // Hono's req.header() has no value when the header is absent.
     const { site: absentSite }: { site?: string } = {};
 
     it("recognises the share path regardless of case and trailing slashes", () => {

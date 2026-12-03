@@ -42,7 +42,6 @@ beforeAll(async () => {
     process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
     process.env.BETTER_AUTH_URL = "http://localhost:3300";
     process.env.DATABASE_URL = setup.connectionUri;
-    // Keep saves off the network even when the developer's own .env enables semantic search.
     delete process.env.EMBEDDING_API_KEY;
     process.env.ENABLE_SIGNUP = "false";
 
@@ -129,7 +128,6 @@ describe("tagRules", () => {
 
         expect(await replaceTagRules(tagId, userId, rules)).toBe(true);
         expect(await listTagRules(tagId, userId)).toEqual(rules);
-        // ルール付きのタグはブックマーク0件でもナビに残す。
         expect(await listTags(userId)).toContainEqual({
             color: null,
             count: 0,
@@ -137,7 +135,6 @@ describe("tagRules", () => {
             name: "roundtrip"
         });
 
-        // ルールを持つタグの統合は拒否し、ルールは残す。
         await expect(
             updateTag({
                 color: null,
@@ -168,7 +165,6 @@ describe("tagRules", () => {
         expect(await bookmarkTags(second)).toEqual(["qiita"]);
         expect(await bookmarkTags(unmatched)).toEqual([]);
 
-        // 既に付いているタグへの再適用は何も壊さない。
         expect(await applyTagRules(tagId, userId)).toBeFalsy();
     });
 
@@ -180,7 +176,6 @@ describe("tagRules", () => {
         const cappedId = await createTag("capped");
 
         await replaceTagRules(recipeId, userId, [rule("title", "Recipe")]);
-        // 本文が空でも「含まない」は一致とみなす。
         await replaceTagRules(sparseId, userId, [rule("content", "広告", "notContains")]);
         await replaceTagRules(cappedId, userId, [rule("title", "Capped")]);
 

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPreview } from "./preview";
 
-// Fixed Shift_JIS bytes keep the regression independent of the production decoder.
 const shiftJisTitle = Buffer.from("g0GDdINIgVuDX4OTg1iCxot7lnuWzoLGg1KBW4NogsmCwoKigsQ=", "base64");
 const shiftJisParagraph = Buffer.from(
     "g0GDdINIgVuDX4OTg1iCxoKigqSNbIKmgqmCvYLwgrKRtpJtgr6C64KkgqmBQpBsgqqKwourgvCURpJtgrWCxIKigq2OZJFngt2CyYLCgqKCxI1sgqaCxILdguaCpIFC",
@@ -20,7 +19,6 @@ const articleHtml = (title: Buffer, paragraph: Buffer): Uint8Array<ArrayBuffer> 
             Buffer.from("<html><head><title>"),
             title,
             Buffer.from("</title></head><body><article><p>"),
-            // Readability needs an article-length paragraph to extract the body.
             ...Array.from({ length: 15 }, () => paragraph),
             Buffer.from("</p></article></body></html>")
         ])
@@ -65,7 +63,6 @@ describe("getPreview without charset declarations", () => {
                 )
             );
 
-            // A literal IP keeps the stubbed fetch free of DNS lookups, as in publicAddress.test.ts.
             const { preview } = await getPreview(new URL("http://93.184.216.34/article"));
 
             expect(preview.title).toBe("アフォーダンスと宮本茂とコードについて");
@@ -94,7 +91,6 @@ describe("getPreview with charset declarations", () => {
             prefix: '<meta charset="utf-8">'
         }
     ])("honors charset declarations over detection: $contentType $prefix", async ({ contentType, prefix }) => {
-        // These bytes also form valid UTF-8; the explicit declaration must win over detection.
         vi.stubGlobal(
             "fetch",
             vi.fn(() =>

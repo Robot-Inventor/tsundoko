@@ -83,7 +83,6 @@ describe("evaluateTagRules", () => {
             { ...cond("host", "example.com", "matches"), logic: "and" }
         ] as const;
 
-        // A OR (B AND C): 左から順に評価すると (A OR B) AND C になり結果が変わる。
         expect(evaluateTagRules(rules, page)).toBe(false);
         expect(evaluateTagRules(rules, { ...page, title: "東京の歴史", url: "https://other.example/kyoto" })).toBe(
             true
