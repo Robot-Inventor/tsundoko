@@ -3,6 +3,8 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import { type } from "arktype";
 
 const requestId = 1;
+// The first call imports the server module, so it carries the cold start of the whole graph.
+const coldStartTimeoutMs = 15_000;
 
 const toolsListResponse = type({
     "error?": {
@@ -60,12 +62,16 @@ const callMcp = async (body: Record<string, unknown>, scopes: string[]): Promise
 };
 
 describe("MCP tool visibility", () => {
-    it("lists only read tools for a read token", async () => {
-        const body = await callMcp({ method: "tools/list" }, ["bookmarks:read"]);
-        const names = body.result?.tools?.map((tool) => tool.name) ?? [];
+    it(
+        "lists only read tools for a read token",
+        async () => {
+            const body = await callMcp({ method: "tools/list" }, ["bookmarks:read"]);
+            const names = body.result?.tools?.map((tool) => tool.name) ?? [];
 
-        expect(names).toEqual(["search_bookmarks", "get_bookmark", "list_related_bookmarks", "list_tags"]);
-    });
+            expect(names).toEqual(["search_bookmarks", "get_bookmark", "list_related_bookmarks", "list_tags"]);
+        },
+        coldStartTimeoutMs
+    );
 
     it("lists read and write tools for a write token", async () => {
         const body = await callMcp({ method: "tools/list" }, ["bookmarks:read", "bookmarks:write"]);
