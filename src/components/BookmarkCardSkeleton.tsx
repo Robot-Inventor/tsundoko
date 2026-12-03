@@ -16,8 +16,6 @@ const BookmarkCardSkeleton = (): ReactNode => (
         </div>
         <div className={contentLayoutClass}>
             <CardHeader className={headerLayoutClass}>
-                {/* The shared header min-height reserves the title, description, and tag row;
-                    the tag bar's mt-auto lands it where the real card's tags sit. */}
                 <Skeleton className="h-4 w-3/4 sm:h-11 sm:w-full" />
                 <Skeleton className="mt-auto hidden h-5 w-24 sm:block" />
             </CardHeader>

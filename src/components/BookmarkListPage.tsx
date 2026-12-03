@@ -8,7 +8,6 @@ import type { ReactNode } from "react";
 import { useSearchContext } from "../hooks/useSearch";
 import { useTranslation } from "react-i18next";
 
-// 先頭の空文字は「すべて」を表す。
 const readingTimeFilters = ["", "short", "medium", "long"] as const;
 
 const readingTimeLabelKeys = {
@@ -51,7 +50,6 @@ const BookmarkListPage = ({ archived = false, tag }: BookmarkListPageProps): Rea
             return;
         }
 
-        // The filter menu is hidden while a query is set, so the URL carries no q to preserve here.
         void navigate({
             search: next
                 ? {
@@ -75,7 +73,6 @@ const BookmarkListPage = ({ archived = false, tag }: BookmarkListPageProps): Rea
 
     return (
         <>
-            {/* Keep the dialog mounted on mobile for its floating trigger. */}
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-4">
                     <h1 className="hidden text-xl font-semibold md:block">{title}</h1>

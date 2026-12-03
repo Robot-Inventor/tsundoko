@@ -20,7 +20,6 @@ interface TagRules {
 const useTagRules = (id: string): TagRules => {
     const queryClient = useQueryClient();
 
-    // ルール保存・適用のどちらもタグ一覧(件数)とブックマーク一覧の表示を変えうる。
     const invalidate = async (): Promise<void> => {
         await queryClient.invalidateQueries({ queryKey: queryKeys.tags });
         await queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });

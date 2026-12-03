@@ -96,7 +96,6 @@ const YouTubeEmbed = ({ title, videoId }: { title: string; videoId: string }): R
     const { t: translate } = useTranslation();
 
     return (
-        // cookie={false} keeps the player on youtube-nocookie.com.
         <LiteYouTubeEmbed announce={translate("reader.playVideo")} cookie={false} id={videoId} lazyLoad title={title} />
     );
 };

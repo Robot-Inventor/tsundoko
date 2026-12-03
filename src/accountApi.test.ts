@@ -72,7 +72,6 @@ describe("avatar upload rate limit", () => {
         const app = await buildApp("avatar-rate-user");
 
         for (let index = 0; index < avatarRequestLimit; index++) {
-            // Requests have to settle one at a time so each consumes one point of the fixed window.
             // oxlint-disable-next-line no-await-in-loop
             await postInvalidAvatar(app);
         }

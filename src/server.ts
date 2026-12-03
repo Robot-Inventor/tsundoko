@@ -22,7 +22,6 @@ if (isProduction) {
 
     await runMigrations();
 
-    // マイグレーション直後に、コンテンツがあるのに読了時間が未計算の行を埋める。未計算の行だけを対象にするので冪等。
     const { backfillReadingTimes } = await import("./db/backfillReadingTimes");
 
     await backfillReadingTimes();

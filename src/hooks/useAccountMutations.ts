@@ -31,7 +31,6 @@ const usePatchAccount = (): AsyncMutation<Response, AccountPatch> => {
         onSuccess: (_response, json) => {
             void queryClient.invalidateQueries({ queryKey: queryKeys.account });
 
-            // A new sort order changes every cached list, not only the one on screen.
             if ("sortByActive" in json || "sortByArchived" in json) {
                 void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
             }

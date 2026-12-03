@@ -88,7 +88,6 @@ const withRateLimit =
 const searchBookmarks = withRateLimit(bookmarkListLimiter, async (userId, input: typeof searchInput.infer) => {
     const query = input.query?.trim() ?? "";
     const sortBy: SortBy = input.sortBy ?? defaultSortBy;
-    // A search keeps its relevance order, so its cursor follows the default date sort.
     const cursor = input.cursor ? decodeBookmarkCursor(query ? defaultSortBy : sortBy, input.cursor) : null;
 
     if (input.cursor && !cursor) {

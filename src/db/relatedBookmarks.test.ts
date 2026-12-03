@@ -13,8 +13,6 @@ const unsetValue = 0;
 const similarBookmarkCount = 6;
 const expectedRelatedCount = 5;
 
-// One-hot vectors stand in for a real model: rows sharing a direction are close in cosine
-// distance, rows on other dimensions are far apart.
 const oneHotVector = (dimension: number): number[] => {
     const vector = Array.from({ length: embeddingDimensions }, () => unsetValue);
 
@@ -36,13 +34,8 @@ const getSetup = (): TestDatabase => {
     return state.current;
 };
 
-// The container database keeps every scenario's rows, so each scenario owns a fresh user and the
-// exact assertions only ever see that scenario's bookmarks.
 let ownerId = "";
 
-// The save flow has its own tests; inserting rows directly keeps the fixture on the embedding
-// column, which is all the related query reads. Scenarios edit the archived flag or owner row
-// afterwards.
 const insertVectorBookmark = async (path: string, title: string, embedding: number[] | null): Promise<string> => {
     const id = crypto.randomUUID();
 

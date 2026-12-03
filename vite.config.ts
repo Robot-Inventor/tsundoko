@@ -20,8 +20,6 @@ const arktypeCspProbe = {
 export default defineConfig({
     plugins: [react({ compiler: true }), tailwindcss(), arktypeCspProbe],
     server: {
-        // The manifest is served per color scheme; the origin has to opt in to the hint for the
-        // manifest request to carry it.
         headers: {
             "accept-ch": "Sec-CH-Prefers-Color-Scheme"
         },

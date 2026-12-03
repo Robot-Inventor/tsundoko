@@ -4,7 +4,6 @@ import { bookmarkTags, bookmarks, tagRules, tags } from "./schema";
 import { maxTagsPerBookmark, tagNameKey } from "../lib/tags";
 import { db } from "./index";
 
-// attachTags と同じく、トランザクション内でも呼び出せるように必要な操作だけを受け取る。
 type RuleClient = Pick<typeof db, "insert" | "select">;
 
 const batchSize = 500;
@@ -68,7 +67,6 @@ const replaceTagRules = async (
         return true;
     });
 
-// 1件のブックマークのタグ上限を守りながらリンクを追加し、実際に追加した件数を返す。
 const linkTag = async (tagId: string, bookmarkIds: string[]): Promise<number> => {
     const counts = await db
         .select({ bookmarkId: bookmarkTags.bookmarkId, total: count() })
@@ -143,7 +141,6 @@ const applyTagRules = async (tagId: string, userId: string): Promise<number | nu
 
 interface ApplyToBookmarkInput extends TagRuleInput {
     bookmarkId: string;
-    // 保存時に手動で付けられたタグ。上限枠は手動タグを優先する。
     reservedNames: readonly string[];
     userId: string;
 }

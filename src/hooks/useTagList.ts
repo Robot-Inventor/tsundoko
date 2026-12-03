@@ -31,7 +31,6 @@ const useTagList = (): TagListState => {
 
 const TagListContext = createContext<TagListState | null>(null);
 
-// Lives in AppLayout so the sidebar and the add dialog share one fetched list.
 const useTagListContext = (): TagListState => {
     const context = useContext(TagListContext);
 

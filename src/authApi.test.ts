@@ -4,11 +4,8 @@ const payloadTooLarge = 413;
 const tooManyRequests = 429;
 const oversizedNameLength = 20_000;
 const oversizedName = "x".repeat(oversizedNameLength);
-// Matches the unauthenticated route budget in authApi.ts.
 const authRequestLimit = 30;
 
-// The handlers read the environment at import time, so set it first. Loading them at module
-// scope keeps their cold start out of an individual test's timeout budget.
 process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
 process.env.BETTER_AUTH_URL = "http://localhost:3300";
 process.env.DATABASE_URL = "postgresql://user:password@127.0.0.1:5432/test";
@@ -48,7 +45,6 @@ describe("unauthenticated auth endpoints", () => {
         expect(withinBudget.every((response) => response.status === payloadTooLarge)).toBe(true);
         expect((await postOversizedSignup(ip)).status).toBe(tooManyRequests);
 
-        // A forged leading entry must not buy a fresh budget; the proxy-supplied last entry still keys the limit.
         expect((await postOversizedSignup(`198.51.100.5, ${ip}`)).status).toBe(tooManyRequests);
 
         const status = await authApi.request("/api/auth/status", {

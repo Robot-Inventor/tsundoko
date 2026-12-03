@@ -5,7 +5,6 @@ const resolvedAddress = "93.184.216.34";
 const ipv4Family = 4;
 const okStatus = 200;
 const initialRequestPlusOneRedirect = 2;
-// The initial request plus every followed redirect.
 const initialRequestPlusAllRedirects = 6;
 
 const resolveTo =

@@ -40,7 +40,6 @@ const maxBookmarkPageSize = 100;
 
 type BookmarkScope = "active" | "archived";
 
-// 読了時間の範囲フィルター。境界値(5分/15分)はサーバー側の条件と共有する。
 type ReadingTimeFilter = "long" | "medium" | "short";
 
 interface BookmarkListFilter {

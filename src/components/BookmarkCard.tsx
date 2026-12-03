@@ -48,8 +48,6 @@ const BookmarkCardMenu = ({ archived, bookmark, onEdit, readerMode }: BookmarkCa
             >
                 <EllipsisVerticalIcon aria-hidden="true" className="size-4" />
             </DropdownMenuTrigger>
-            {/* The trigger is a small icon, so the menu sizes itself to its labels rather than
-                to the anchor width and never wraps them. */}
             <DropdownMenuContent align="end" className="w-auto whitespace-nowrap">
                 {getBookmarkCardActions({
                     archived,
@@ -217,7 +215,6 @@ const BookmarkCard = ({
                     <span className="flex min-w-0 items-center gap-1.5">
                         <BookmarkSite bookmark={bookmark} eager={eager} />
                     </span>
-                    {/* 読了時間が未計算のアイテムは日付に戻さず、何も表示しない。 */}
                     {showReadingTime
                         ? bookmark.readingTime !== null && (
                               <span className="shrink-0">

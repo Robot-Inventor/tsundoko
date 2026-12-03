@@ -16,7 +16,6 @@ const keywordOrderBy = (sortBy: SortBy): SQL[] => {
         case "publishedOldest":
             return [sql`${bookmarks.publishedAt} asc nulls first`, desc(bookmarks.addedAt), desc(bookmarks.id)];
         case "readingTimeLongest":
-            // 未計算の読了時間は昇順・降順どちらでも常に末尾に置く。
             return [sql`${bookmarks.readingTime} desc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)];
         case "readingTimeShortest":
             return [sql`${bookmarks.readingTime} asc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)];
@@ -66,12 +65,10 @@ const publishedAfter = (cursor: BookmarkCursorValues, newestFirst: boolean): SQL
 const readingTimeAfter = (cursor: BookmarkCursorValues, longestFirst: boolean): SQL => {
     const tail = addedAtAfter(cursor, false);
 
-    // カーソルが未計算のアイテムを指すなら、その次のページは未計算グループの続きになる。
     if (cursor.readingTime === null) {
         return sql`(${bookmarks.readingTime} IS NULL AND ${tail})`;
     }
 
-    // 未計算の読了時間は常に末尾なので、カーソル以降のページには常に含まれる。
     return longestFirst
         ? sql`(${bookmarks.readingTime} < ${cursor.readingTime} OR ${bookmarks.readingTime} IS NULL OR (${bookmarks.readingTime} = ${cursor.readingTime} AND ${tail}))`
         : sql`(${bookmarks.readingTime} > ${cursor.readingTime} OR ${bookmarks.readingTime} IS NULL OR (${bookmarks.readingTime} = ${cursor.readingTime} AND ${tail}))`;

@@ -8,7 +8,6 @@ import {
 } from "./readerGestures";
 import { describe, expect, it } from "vitest";
 
-// A page 400 wide commits at a quarter (100px); a viewport 800 tall closes at a fifth (160px).
 const width = 400;
 const height = 800;
 const quarterDivisor = 4;
@@ -19,7 +18,6 @@ const onePixel = 1;
 const noOffset = 0;
 const scrolledDown = 480;
 const restoredOffset = 320;
-// Past the 8px activation slop, with only a small drift on the other axis.
 const clearDrag = 30;
 const oppositeDrift = 4;
 const smallDrag = 6;

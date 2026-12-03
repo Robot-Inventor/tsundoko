@@ -18,7 +18,6 @@ const apiErrorMessage = (body: unknown, fallback: ErrorCode): string => {
         : errorMessage(fallback);
 };
 
-// Only translate codes this app owns; library errors keep their English message.
 const authErrorMessage = (
     error: { code?: string | undefined; message?: string | undefined },
     fallback: ErrorCode

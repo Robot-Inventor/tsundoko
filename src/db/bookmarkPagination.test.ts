@@ -14,7 +14,6 @@ const titlePrefix = "ページ";
 const undatedEvery = 3;
 const undatedRemainder = 0;
 const titleNumberWidth = 2;
-// Several rows share a timestamp and a title so the id tie-break and equal-title paths run too.
 const timestampTieSize = 4;
 const publishedTieSize = 2;
 const millisecondsPerDay = 86_400_000;
@@ -107,7 +106,6 @@ describe("bookmark pagination", () => {
                     throw new Error("Bookmark was not saved.");
                 }
 
-                // Explicit timestamps make ties and the undated group deterministic.
                 await database
                     .update(bookmarks)
                     .set({

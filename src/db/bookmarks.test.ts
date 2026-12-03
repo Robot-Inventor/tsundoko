@@ -43,7 +43,6 @@ beforeAll(async () => {
     process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
     process.env.BETTER_AUTH_URL = "http://localhost:3300";
     process.env.DATABASE_URL = setup.connectionUri;
-    // Keep saves off the network even when the developer's own .env enables semantic search.
     delete process.env.EMBEDDING_API_KEY;
     process.env.ENABLE_SIGNUP = "false";
 
@@ -182,7 +181,6 @@ describe("bookmark tags", () => {
         expect(second?.tags).toEqual(["Work", "News"]);
 
         const saved = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks;
-        // List responses use a stable alphabetical order; only the save response keeps input order.
         expect(saved.find((bookmark) => bookmark.id === first?.id)?.tags).toEqual(["Review", "Work"]);
     });
 

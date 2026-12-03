@@ -52,7 +52,6 @@ const compareReadingTime = (left: Bookmark, right: Bookmark, longestFirst: boole
     const leftMinutes = left.readingTime;
     const rightMinutes = right.readingTime;
 
-    // 読了時間が未計算のアイテムは、昇順・降順どちらでも常に末尾に置く。
     if (leftMinutes === null || rightMinutes === null) {
         if (leftMinutes === rightMinutes) {
             return byAddedDesc(left, right);

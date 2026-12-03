@@ -2,7 +2,6 @@ import type { QueryKey } from "@tanstack/react-query";
 import { sortByValues } from "./bookmarkSort";
 import { type } from "arktype";
 
-// Optimistic cache updates read the key leaf back, so validate it before use.
 const listFilterSchema = type({
     query: "string",
     readingTime: "'long' | 'medium' | 'short' | null",

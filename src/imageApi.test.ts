@@ -8,7 +8,6 @@ const bookmarkId = "00000000-0000-4000-8000-000000000000";
 const { proxiedBytes, fetchValidImage, getBookmarkImageUrls } = vi.hoisted(() => {
     const hostname = "favicon-fallback.example";
     const pageFaviconUrl = `https://${hostname}/favicon.png`;
-    // Sharp rejects these bytes, so the cache fill fails even though the browser can render them.
     const bytes = new Uint8Array(Buffer.from("not an image"));
 
     return {

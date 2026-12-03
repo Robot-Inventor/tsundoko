@@ -2,8 +2,6 @@ import { openOverlaySelector, touchPointerType } from "../lib/swipe";
 import { desktopLayout } from "./useSearch";
 import { useEffect } from "react";
 
-// Empty-space swipes open the mobile menu; bookmark rows and controls keep their own gestures.
-// The threshold stays above the browser's touch slop so a tap cannot turn into an open menu.
 const swipeActivationPx = 32;
 
 // Firefox responsive mode can report 1.0000001192092896 at its default scale.
@@ -56,20 +54,16 @@ const useSwipeToOpenMenu = ({ enabled, onOpen }: { enabled: boolean; onOpen: () 
         const handlePointerDown = (event: PointerEvent): void => {
             const { target } = event;
 
-            // A pinch or a resting thumb adds a second finger; abandon the armed gesture instead of
-            // letting either finger move 32px and open the menu mid-zoom.
             if (!event.isPrimary) {
                 endGesture();
 
                 return;
             }
 
-            // Mouse and pen drags stay inert; the menu is a touch affordance for the mobile layout.
             if (event.pointerType !== touchPointerType || window.matchMedia(desktopLayout).matches) {
                 return;
             }
 
-            // Bookmark rows, controls, skeletons and open modals own their own gestures.
             if (!(target instanceof Element)) {
                 return;
             }
@@ -95,14 +89,12 @@ const useSwipeToOpenMenu = ({ enabled, onOpen }: { enabled: boolean; onOpen: () 
             const deltaX = event.clientX - gesture.startX;
             const deltaY = event.clientY - gesture.startY;
 
-            // A scroll that only later drifts sideways must not turn into a menu swipe.
             if (Math.abs(deltaY) > swipeActivationPx && Math.abs(deltaY) > Math.abs(deltaX)) {
                 endGesture();
 
                 return;
             }
 
-            // Rightwards only: the sheet waits at the left edge, so this pulls it in.
             if (deltaX >= swipeActivationPx && deltaX > Math.abs(deltaY)) {
                 endGesture();
                 onOpen();

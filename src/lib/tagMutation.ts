@@ -26,7 +26,6 @@ interface TagRulesUpdateInput {
     rules: TagRuleCondition[];
 }
 
-// 成功時はレスポンス、失敗時は失敗種別を返す。
 const send = async (request: () => Promise<Response>): Promise<Response | TagMutationFailure> => {
     try {
         const response = await request();

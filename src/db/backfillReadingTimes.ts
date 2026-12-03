@@ -4,7 +4,6 @@ import { bookmarks } from "./schema";
 import { db } from "./index";
 import { readingTimeFromContent } from "../lib/readingTime";
 
-// リーダーコンテンツがあるのに読了時間が未計算の行を埋める。起動ごとに呼ばれても冪等。
 const backfillReadingTimes = async (): Promise<number> => {
     const targets = await db
         .select({ content: bookmarks.content, id: bookmarks.id })

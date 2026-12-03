@@ -23,7 +23,6 @@ interface TagRuleInput {
 }
 
 const operatorsByField = {
-    // ホスト名だけがドメインの一致判定を持つ。URLは文字列としての部分一致のみ。
     content: ["contains", "notContains"],
     host: ["matches"],
     title: ["contains", "notContains"],
@@ -49,7 +48,6 @@ const containsText = (text: string | null, value: string): boolean =>
 
 const matchesCondition = (condition: TagRuleCondition, input: TagRuleInput): boolean => {
     if (condition.field === "host") {
-        // 一致はホスト名の完全一致。サブドメイン(www.example.com など)は含めない。
         const hostname = hostnameOf(input.url);
 
         return (
@@ -57,7 +55,6 @@ const matchesCondition = (condition: TagRuleCondition, input: TagRuleInput): boo
         );
     }
 
-    // URL条件の「含む」はURL文字列そのもの、タイトルと本文はそれぞれのテキストを判定する。
     const textByField = {
         content: input.content,
         title: input.title,
@@ -74,7 +71,6 @@ const evaluateTagRules = (conditions: readonly TagRuleCondition[], input: TagRul
         return false;
     }
 
-    // AND優先: 「または」で区切られたAND連結グループのいずれかが一致すればルールに一致する。
     let group: TagRuleCondition[] = [];
     const groups = [group];
 
