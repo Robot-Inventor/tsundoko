@@ -143,6 +143,22 @@ html:has([data-reader-gesture]) {
     overscroll-behavior-y: none;
 }
 
+/* Pair the reader pane and its source card for the open/close morph; a pull-down duplicate only skips a rare mid-pull transition. */
+[data-reader-pane],
+[data-reader-card-source] {
+    view-transition-name: reader-source-card;
+}
+
+/* Reader open/close morphs the clicked card into the article and back; with reduced motion the views swap instantly. */
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-image-pair(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none;
+    }
+}
+
 /* Code blocks and diagrams scroll horizontally inside their own surface; the gesture hook leaves
    those touches alone, and pan-y is restated because touch-action intersects down the tree. */
 [data-reader-gesture] pre,
