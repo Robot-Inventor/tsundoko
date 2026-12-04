@@ -15,6 +15,7 @@ import { ReaderTags } from "./ReaderTags";
 import { Skeleton } from "./ui/skeleton";
 import { buttonVariants } from "./ui/button";
 import { embedFromUrl } from "../lib/embedUrl";
+import { markReaderTransitionSource } from "../lib/readerTransition";
 import { toReaderListContext } from "../lib/readerListContext";
 import { useLocale } from "../hooks/useLocale";
 import { useReaderContent } from "../hooks/useReaderContent";
@@ -155,7 +156,9 @@ const ReaderPage = (): ReactNode => {
         getNeighborOffset: (direction): number => getReaderScrollOffset(neighbors[direction]),
         hasNext: neighbors.next !== null,
         hasPrev: neighbors.prev !== null,
-        onClose: close,
+        onClose: (): void => {
+            close({ viewTransition: false });
+        },
         onNext: (): void => {
             open(neighbors.next);
         },
@@ -166,10 +169,9 @@ const ReaderPage = (): ReactNode => {
 
     const headingRef = useRef<HTMLHeadingElement>(null);
     const previousId = useRef(bookmarkId);
+    const pane = gestures.paneDirection;
 
-    // Saves the offset when a navigation away starts: once the next article replaces this one in
-    // the DOM, the browser clamps scrollY to the shorter document and the true position is
-    // unrecoverable. Swipe, keyboard, related-article links, and history pops all pass here.
+    // Saves the scroll offset when a navigation away starts; the browser clamps scrollY once the next article replaces this one.
     useEffect(
         () =>
             router.subscribe("onBeforeLoad", (event) => {
@@ -184,9 +186,10 @@ const ReaderPage = (): ReactNode => {
         if (previousId.current === bookmarkId) return;
 
         previousId.current = bookmarkId;
+        // The close morph must target the article last shown, not the one originally clicked.
+        markReaderTransitionSource(bookmarkId);
         gestures.reset();
-        // On a push the router resets the window scroll after the layout effects; waiting one frame
-        // makes the restore the last write, and microtasks always drain before the frame is painted.
+        // A push resets window scroll after the layout effects; waiting one frame makes this restore last.
         requestAnimationFrame(() => {
             window.scrollTo({ behavior: "instant", top: getReaderScrollOffset(bookmarkId) });
         });
@@ -205,8 +208,6 @@ const ReaderPage = (): ReactNode => {
 
     if (!bookmark) return <p className="text-muted-foreground">{translate("reader.notFound")}</p>;
 
-    const pane = gestures.paneDirection;
-
     return (
         <div
             className="relative -mt-4 touch-pan-y overflow-x-clip [-webkit-touch-callout:none] max-md:select-none md:-mt-6"
@@ -215,7 +216,7 @@ const ReaderPage = (): ReactNode => {
             ref={gestures.containerRef}
         >
             {gestures.pullingDown && <ReaderListPreview context={context} />}
-            <div className="relative bg-background pt-4 md:pt-6" ref={gestures.currentRef}>
+            <div className="relative bg-background pt-4 md:pt-6" data-reader-pane="" ref={gestures.currentRef}>
                 <ReaderArticle bookmark={bookmark} headingRef={headingRef} showRelated />
             </div>
 

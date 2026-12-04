@@ -12,6 +12,7 @@ import {
     thumbnailLayoutClass
 } from "./bookmarkCardLayout";
 import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
+import { isReaderTransitionSource, markReaderTransitionSource } from "../lib/readerTransition";
 import type { Bookmark } from "../lib/bookmark";
 import type { ReactNode } from "react";
 import { getBookmarkCardActions } from "./bookmarkCardActions";
@@ -132,6 +133,12 @@ const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitle
                     }
 
                     event.preventDefault();
+                    document.querySelectorAll("[data-reader-card-source]").forEach((named) => {
+                        named.removeAttribute("data-reader-card-source");
+                    });
+
+                    event.currentTarget.closest("[data-slot='card']")?.setAttribute("data-reader-card-source", "");
+                    markReaderTransitionSource(bookmark.id);
                     const source = router.state.location;
                     const grid = event.currentTarget.closest("ul");
                     const header = document.querySelector("header");
@@ -194,7 +201,7 @@ const BookmarkCard = ({
     const displayedAt = showPublishedDate ? bookmark.publishedAt : bookmark.addedAt;
 
     return (
-        <Card className={cardLayoutClass}>
+        <Card className={cardLayoutClass} data-reader-card-source={isReaderTransitionSource(bookmark.id) ? "" : null}>
             <div className={thumbnailLayoutClass}>
                 <BookmarkThumbnail bookmark={bookmark} className={thumbnailClass} eager={eager} />
                 <BookmarkCardMenu archived={archived} bookmark={bookmark} onEdit={onEdit} readerMode={readerMode} />

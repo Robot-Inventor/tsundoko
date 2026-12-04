@@ -223,7 +223,19 @@ const routeTree = rootRoute.addChildren([
     tagRoute
 ]);
 
+const isReaderPath = (pathname: string): boolean => pathname.startsWith("/reader/");
+
 const router = createRouter({
+    // Browser back/forward cannot pass viewTransition per navigation, so the default decides:
+    // only navigations crossing between the reader and the list animate. Browsers without
+    // :active-view-transition-type support cannot skip and animate every navigation instead.
+    defaultViewTransition: {
+        types: (changeInfo) => {
+            const fromReader = changeInfo.fromLocation ? isReaderPath(changeInfo.fromLocation.pathname) : null;
+
+            return fromReader !== null && fromReader !== isReaderPath(changeInfo.toLocation.pathname) ? [] : false;
+        }
+    },
     getScrollRestorationKey: (location) =>
         // oxlint-disable-next-line no-underscore-dangle -- Match TanStack Router's default history key.
         location.state.restoredListScrollKey ?? location.state.__TSR_key ?? location.href,

@@ -3,7 +3,9 @@ import { useCallback, useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
 interface ReaderNavigation {
-    close: () => void;
+    // viewTransition: false opts out of the reader-to-list morph; the swipe-down close already
+    // animates itself via the slide-down reveal.
+    close: (options?: { viewTransition?: boolean }) => void;
     open: (id: string | null) => void;
 }
 
@@ -33,16 +35,20 @@ const useReaderNavigation = (context: ReaderListContext): ReaderNavigation => {
         [navigate, search]
     );
 
-    const close = useCallback((): void => {
-        void navigate({
-            ...readerListPath(context),
-            replace: true,
-            state: (current) => ({
-                restoredListScrollKey: current.readerSourceScrollKey,
-                restoredListScrollY: current.readerSourceScrollY
-            })
-        });
-    }, [context, navigate]);
+    const close = useCallback(
+        (options?: { viewTransition?: boolean }): void => {
+            void navigate({
+                ...readerListPath(context),
+                replace: true,
+                state: (current) => ({
+                    restoredListScrollKey: current.readerSourceScrollKey,
+                    restoredListScrollY: current.readerSourceScrollY
+                }),
+                viewTransition: options?.viewTransition !== false
+            });
+        },
+        [context, navigate]
+    );
 
     return {
         close,
