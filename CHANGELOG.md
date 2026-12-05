@@ -1,5 +1,11 @@
 # tsundoko
 
+## 0.4.0
+
+### Minor Changes
+
+- [#218](https://github.com/Robot-Inventor/tsundoko/pull/218) [`6ddbe4f`](https://github.com/Robot-Inventor/tsundoko/commit/6ddbe4f0a3dbe4f242836c6e0c6c4366affd444c) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: add View Transitions for Reader View
+
 ## 0.3.1
 
 ### Patch Changes
