@@ -1,14 +1,14 @@
-import { ArchiveIcon, ArchiveRestoreIcon, Trash2Icon } from "lucide-react";
+import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { exitAnimationMs, restingOffsetPx } from "../lib/swipe";
-import type { BookmarkActionKind } from "../lib/bookmarkActions";
 import type { ReactNode } from "react";
+import type { SwipeTarget } from "../lib/swipeActions";
 
 interface SwipeStyle {
     backgroundClass: string;
     icon: typeof ArchiveIcon;
 }
 
-const swipeStyles: Record<BookmarkActionKind, SwipeStyle> = {
+const swipeStyles: Record<SwipeTarget, SwipeStyle> = {
     archive: {
         backgroundClass: "bg-green-600",
         icon: ArchiveIcon
@@ -17,6 +17,10 @@ const swipeStyles: Record<BookmarkActionKind, SwipeStyle> = {
         backgroundClass: "bg-destructive",
         icon: Trash2Icon
     },
+    edit: {
+        backgroundClass: "bg-blue-600",
+        icon: PencilIcon
+    },
     unarchive: {
         backgroundClass: "bg-green-600",
         icon: ArchiveRestoreIcon
@@ -24,14 +28,15 @@ const swipeStyles: Record<BookmarkActionKind, SwipeStyle> = {
 };
 
 interface SwipeRevealProps {
-    action: BookmarkActionKind | null;
+    action: SwipeTarget | null;
+    anchor: "left" | "right";
     collapsing: boolean;
     dragging: boolean;
     iconVisible: boolean;
     offsetPx: number;
 }
 
-const SwipeReveal = ({ action, collapsing, dragging, iconVisible, offsetPx }: SwipeRevealProps): ReactNode => {
+const SwipeReveal = ({ action, anchor, collapsing, dragging, iconVisible, offsetPx }: SwipeRevealProps): ReactNode => {
     const revealActive = offsetPx !== restingOffsetPx || collapsing;
 
     if (action === null || !revealActive) {
@@ -45,7 +50,7 @@ const SwipeReveal = ({ action, collapsing, dragging, iconVisible, offsetPx }: Sw
             aria-hidden="true"
             className={`absolute inset-y-0 flex items-center justify-center ${style.backgroundClass} sm:rounded-xl`}
             style={{
-                [action === "delete" ? "right" : "left"]: restingOffsetPx,
+                [anchor]: restingOffsetPx,
                 transition: dragging ? "none" : `width ${exitAnimationMs.toString()}ms ease-out`,
                 width: Math.abs(offsetPx)
             }}

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AsyncMutation } from "../lib/mutationTypes";
 import type { SortBy } from "../lib/bookmarkSort";
+import type { SwipeAction } from "../lib/swipeActions";
 import { apiErrorMessage } from "../lib/errorMessage";
 import { authClient } from "../lib/authClient";
 import { authFetch } from "../lib/authFetch";
@@ -13,6 +14,8 @@ interface AccountPatch {
     readerMode?: boolean;
     sortByActive?: SortBy;
     sortByArchived?: SortBy;
+    swipeActionLeft?: SwipeAction;
+    swipeActionRight?: SwipeAction;
 }
 
 const usePatchAccount = (): AsyncMutation<Response, AccountPatch> => {

@@ -1,5 +1,6 @@
 import { type Locale, isLocale } from "./locale";
 import { type SortBy, parseSortBy } from "./bookmarkSort";
+import { type SwipeAction, defaultSwipeActions, parseSwipeAction } from "./swipeActions";
 import { db } from "../db";
 import { eq } from "drizzle-orm";
 import { getGravatarUrl } from "./gravatar";
@@ -18,6 +19,8 @@ interface Account extends AccountSummary {
     readerMode: boolean;
     sortByActive: SortBy;
     sortByArchived: SortBy;
+    swipeActionLeft: SwipeAction;
+    swipeActionRight: SwipeAction;
 }
 
 const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Account | null> => {
@@ -29,7 +32,9 @@ const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Acco
             name: user.name,
             readerMode: user.readerMode,
             sortByActive: user.sortByActive,
-            sortByArchived: user.sortByArchived
+            sortByArchived: user.sortByArchived,
+            swipeActionLeft: user.swipeActionLeft,
+            swipeActionRight: user.swipeActionRight
         })
         .from(user)
         .where(eq(user.id, userId));
@@ -46,7 +51,9 @@ const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Acco
         passkeyEditableUntil: getPasskeyEditingDeadline(sessionStartedAt).toISOString(),
         readerMode: row.readerMode,
         sortByActive: parseSortBy(row.sortByActive),
-        sortByArchived: parseSortBy(row.sortByArchived)
+        sortByArchived: parseSortBy(row.sortByArchived),
+        swipeActionLeft: parseSwipeAction(row.swipeActionLeft, defaultSwipeActions.left),
+        swipeActionRight: parseSwipeAction(row.swipeActionRight, defaultSwipeActions.right)
     };
 };
 
