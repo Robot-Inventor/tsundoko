@@ -1,7 +1,7 @@
 import { type ReactNode, useRef, useState } from "react";
+import { type SwipeActions, type SwipeTarget, defaultSwipeActions, resolveSwipeAction } from "../lib/swipeActions";
 import { exitAnimationMs, restingOffsetPx, touchPointerType } from "../lib/swipe";
 import type { Bookmark } from "../lib/bookmark";
-import type { BookmarkActionKind } from "../lib/bookmarkActions";
 import { BookmarkCard } from "./BookmarkCard";
 import { BookmarkItemDrawer } from "./BookmarkItemDrawer";
 import { EditBookmarkDialog } from "./EditBookmarkDialog";
@@ -15,15 +15,14 @@ const longPressDurationMs = 500;
 
 const clampOffset = (offset: number, width: number): number => Math.min(Math.max(offset, -width), width);
 
-const resolvePendingAction = (offsetPx: number, archived: boolean): BookmarkActionKind | null => {
-    if (offsetPx === restingOffsetPx) return null;
-    if (offsetPx < restingOffsetPx) return "delete";
-
-    return archived ? "unarchive" : "archive";
-};
+interface SwipeConfig extends SwipeActions {
+    onEdit: () => void;
+    onLongPress: () => void;
+}
 
 interface SwipeGesture {
-    action: BookmarkActionKind | null;
+    action: SwipeTarget | null;
+    anchor: "left" | "right";
     collapsing: boolean;
     dragging: boolean;
     iconVisible: boolean;
@@ -36,13 +35,17 @@ interface SwipeGesture {
 }
 
 // oxlint-disable-next-line max-lines-per-function -- Swipe and long press share one gesture state machine on the same pointer stream.
-const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: () => void): SwipeGesture => {
+const useSwipeToAction = (
+    archived: boolean,
+    bookmark: Bookmark,
+    { left, onEdit, onLongPress, right }: SwipeConfig
+): SwipeGesture => {
     const { requestAction } = useBookmarkActions();
     const [offsetPx, setOffsetPx] = useState(restingOffsetPx);
     const [dragging, setDragging] = useState(false);
     const [iconVisible, setIconVisible] = useState(false);
-    const [exitAction, setExitAction] = useState<BookmarkActionKind | null>(null);
-    const [returnAction, setReturnAction] = useState<BookmarkActionKind | null>(null);
+    const [exitAction, setExitAction] = useState<SwipeTarget | null>(null);
+    const [returnAction, setReturnAction] = useState<SwipeTarget | null>(null);
     const gesture = useRef<{
         longPressTimer: number | null;
         moved: boolean;
@@ -54,6 +57,8 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
 
     const suppressClick = useRef(false);
 
+    const [dragSide, setDragSide] = useState<"left" | "right">("right");
+
     const onContentClickCapture = (event: React.MouseEvent<HTMLDivElement>): void => {
         if (!suppressClick.current) return;
 
@@ -62,7 +67,7 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
         suppressClick.current = false;
     };
 
-    const resetToResting = (action: BookmarkActionKind | null): void => {
+    const resetToResting = (action: SwipeTarget | null): void => {
         if (returnTimer.current !== null) {
             clearTimeout(returnTimer.current);
             returnTimer.current = null;
@@ -132,6 +137,8 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
         suppressClick.current = true;
         const { offsetWidth: width } = currentTarget;
 
+        // The anchor is the side the gap opens on: a leftward drag exposes the row's right edge.
+        setDragSide(rawOffset < restingOffsetPx ? "right" : "left");
         setOffsetPx(clampOffset(rawOffset, width));
         setIconVisible(Math.abs(rawOffset) >= width * swipeThresholdRatio);
     };
@@ -140,7 +147,7 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
         if (!releaseGesture()) return;
 
         const { offsetWidth: width } = event.currentTarget;
-        const pendingAction = resolvePendingAction(offsetPx, archived);
+        const pendingAction = resolveSwipeAction(offsetPx, archived, { left, right });
 
         if (Math.abs(offsetPx) < width * swipeThresholdRatio) {
             resetToResting(pendingAction);
@@ -149,8 +156,16 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
         }
 
         const action = pendingAction ?? "delete";
+
+        if (action === "edit") {
+            resetToResting(action);
+            onEdit();
+
+            return;
+        }
+
         setExitAction(action);
-        setOffsetPx(action === "delete" ? -width : width);
+        setOffsetPx(offsetPx < restingOffsetPx ? -width : width);
         window.setTimeout(() => {
             requestAction(action, bookmark);
             resetToResting(action);
@@ -159,12 +174,13 @@ const useSwipeToAction = (archived: boolean, bookmark: Bookmark, onLongPress: ()
 
     const handlePointerCancel = (): void => {
         if (releaseGesture()) {
-            resetToResting(resolvePendingAction(offsetPx, archived));
+            resetToResting(resolveSwipeAction(offsetPx, archived, { left, right }));
         }
     };
 
     return {
-        action: exitAction ?? returnAction ?? resolvePendingAction(offsetPx, archived),
+        action: exitAction ?? returnAction ?? resolveSwipeAction(offsetPx, archived, { left, right }),
+        anchor: dragSide,
         collapsing: returnAction !== null,
         dragging,
         iconVisible,
@@ -200,8 +216,13 @@ const BookmarkListItem = ({
         setEditOpen(true);
     };
 
-    const swipe = useSwipeToAction(archived, bookmark, () => {
-        setDrawerOpen(true);
+    const swipe = useSwipeToAction(archived, bookmark, {
+        left: account?.swipeActionLeft ?? defaultSwipeActions.left,
+        onEdit: openEditor,
+        onLongPress: () => {
+            setDrawerOpen(true);
+        },
+        right: account?.swipeActionRight ?? defaultSwipeActions.right
     });
 
     const contentStyle = {
@@ -213,6 +234,7 @@ const BookmarkListItem = ({
         <li className="relative min-w-0 overflow-clip">
             <SwipeReveal
                 action={swipe.action}
+                anchor={swipe.anchor}
                 collapsing={swipe.collapsing}
                 dragging={swipe.dragging}
                 iconVisible={swipe.iconVisible}

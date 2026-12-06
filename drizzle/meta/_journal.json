@@ -155,6 +155,13 @@
             "when": 1796237268450,
             "tag": "0021_move_url_matches_rules_to_host",
             "breakpoints": true
+        },
+        {
+            "idx": 22,
+            "version": "7",
+            "when": 1796533111824,
+            "tag": "0022_aromatic_anthem",
+            "breakpoints": true
         }
     ]
 }

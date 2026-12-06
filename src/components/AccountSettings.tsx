@@ -7,6 +7,7 @@ import { usePatchAccount, useUpdateAccountName, useUpdateAvatar } from "../hooks
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
 import { ReaderModeSettings } from "./ReaderModeSettings";
+import { SwipeActionSettings } from "./SwipeActionSettings";
 import { errorMessage } from "../lib/errorMessage";
 import { isLocale } from "../lib/locale";
 import { useAccountContext } from "../hooks/useAccount";
@@ -190,6 +191,7 @@ const AccountSettings = (): ReactNode => {
                 </Select>
             </div>
             <ReaderModeSettings />
+            <SwipeActionSettings />
         </section>
     );
 };
