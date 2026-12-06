@@ -51,7 +51,7 @@
     "@tanstack/react-router": "^1.170.46",
     "@xeet/core": "^0.1.2",
     "arkregex": "^0.0.19",
-    "arktype": "^3.0.2",
+    "arktype": "^3.0.3",
     "better-auth": "^1.7.29",
     "chardet": "^2.2.0",
     "class-variance-authority": "^0.7.1",
