@@ -3,6 +3,7 @@ import rehypeSanitize, { type Options, defaultSchema } from "rehype-sanitize";
 import { parseHTML } from "linkedom";
 import rehypeParse from "rehype-parse";
 import rehypeRemark from "rehype-remark";
+import remarkGfm from "remark-gfm";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 
@@ -21,6 +22,7 @@ const htmlToMarkdown = unified()
     .use(rehypeParse, { fragment: true })
     .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeRemark)
+    .use(remarkGfm)
     .use(remarkStringify);
 
 const extractArticleContent = async (html: string): Promise<string | null> => {
