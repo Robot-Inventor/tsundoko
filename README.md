@@ -23,6 +23,8 @@ Semantic search is optional and stays off until `EMBEDDING_API_KEY` is set. Enab
 
 Run `bun run embeddings:backfill` to embed bookmarks saved while the feature was off or the provider was unreachable. After changing `EMBEDDING_MODEL`, run `bun run embeddings:backfill --force` to re-embed every bookmark.
 
+Run `bun run contents:backfill` to re-fetch article bodies for bookmarks saved without them, such as those added before a bug fix in the body extraction.
+
 ## Deployment
 
 Run `bun run migrate:apply` to apply the latest migrations, and run `bun run build` to produce `dist/`. Then `bun run start` starts the server to serve the built UI and the API together from one process on port 3300. The app needs PostgreSQL and the environment variables above.

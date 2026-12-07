@@ -34,7 +34,8 @@
     "ci:publish": "changeset publish",
     "migrate:create": "drizzle-kit generate",
     "migrate:apply": "drizzle-kit migrate",
-    "embeddings:backfill": "bun src/db/backfillEmbeddings.ts"
+    "embeddings:backfill": "bun src/db/backfillEmbeddings.ts",
+    "contents:backfill": "bun src/db/backfillContents.ts"
   },
   "dependencies": {
     "@arkenv/core": "^1.0.0-rc.4",
