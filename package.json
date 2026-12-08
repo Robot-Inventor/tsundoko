@@ -63,7 +63,7 @@
     "i18next": "^27.2.11",
     "linkedom": "^0.18.15",
     "lucide-react": "^1.88.0",
-    "open-graph-scraper": "^6.13.0",
+    "open-graph-scraper": "^6.14.0",
     "postgres": "^4.2.0",
     "rate-limiter-flexible": "^11.7.1",
     "react": "^19.3.1",
