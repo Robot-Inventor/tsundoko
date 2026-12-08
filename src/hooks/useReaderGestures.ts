@@ -1,4 +1,5 @@
 // oxlint-disable max-lines, max-lines-per-function -- Drag, pull-to-close, and release share one pointer stream; splitting the state machine would hide the gesture flow.
+
 import {
     type ActiveGesture,
     type GesturePhase,

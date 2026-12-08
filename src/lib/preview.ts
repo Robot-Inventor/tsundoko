@@ -1,30 +1,20 @@
-// oxlint-disable import/max-dependencies -- Fetching, decoding, OG parsing, article extraction, and date parsing all meet here.
 import type { BookmarkPreview } from "./bookmark";
-import { decodeBuffer } from "encoding-sniffer";
-import { detect } from "chardet";
 import { extractArticleContent } from "./articleContent";
 import { extractPublishedDate } from "./publishedDate";
+import { fetchHtmlPage } from "./fetchHtmlPage";
 import { isXPostUrl } from "./embedUrl";
 import ogs from "open-graph-scraper";
-import { parseContentType } from "./mediaType";
 import { parseImageUrl } from "./bookmarkUrl";
-import { publicFetch } from "./publicFetch";
-import { readCappedBody } from "./cappedBody";
-import { userAgent } from "./userAgent";
 
-const fetchTimeout = 8000;
-
-const maxHtmlBytes = 2_097_152;
-const encodingSampleBytes = 64_000;
 const maxDescriptionLength = 1000;
 const maxSiteNameLength = 150;
 const maxTitleLength = 300;
+const textStart = 0;
 
 const cleanText = (value: string | undefined, length: number): string | null => {
     const trimmed = value?.trim();
 
-    // oxlint-disable-next-line no-magic-numbers -- Keep the first `length` characters.
-    return trimmed ? trimmed.slice(0, length) : null;
+    return trimmed ? trimmed.slice(textStart, length) : null;
 };
 
 const imageUrl = (value: string | undefined, pageUrl: URL): string | null => {
@@ -52,32 +42,7 @@ interface FetchedPage {
 }
 
 const getPreview = async (url: URL): Promise<FetchedPage> => {
-    const { response, url: pageUrl } = await publicFetch(url, {
-        credentials: "omit",
-        headers: {
-            accept: "text/html, application/xhtml+xml",
-            "user-agent": userAgent
-        },
-        signal: AbortSignal.timeout(fetchTimeout)
-    });
-
-    const contentType = parseContentType(response.headers.get("content-type"));
-    const mediaType = contentType?.essence;
-    const isHtml = mediaType === "text/html" || mediaType === "application/xhtml+xml";
-    const usable = response.ok && response.body && isHtml;
-
-    if (!usable) {
-        await response.body?.cancel();
-
-        throw new Error("Preview request did not return HTML");
-    }
-
-    const bytes = await readCappedBody(response.body, maxHtmlBytes);
-    const html = decodeBuffer(bytes, {
-        // oxlint-disable-next-line no-magic-numbers -- Zero is the start of the sampled prefix.
-        defaultEncoding: detect(bytes.subarray(0, encodingSampleBytes)) ?? "UTF-8",
-        transportLayerEncodingLabel: contentType?.params.get("charset") ?? ""
-    });
+    const { html, pageUrl } = await fetchHtmlPage(url);
 
     const { result } = await ogs({ html, onlyGetOpenGraphInfo: ["image"] });
 

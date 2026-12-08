@@ -1,23 +1,12 @@
-// oxlint-disable import/max-dependencies -- The dialog wires form state, tags, and the edit request.
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, useRef, useState } from "react";
 import type { Bookmark } from "../lib/bookmark";
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
 import { TagInput } from "./TagInput";
-import type { UpdateBookmarkFailure } from "../lib/bookmarkClient";
-import { i18n } from "../lib/i18n";
-import { useBookmarkActions } from "../hooks/useBookmarkActions";
-import { useLoginRedirect } from "../hooks/useLoginRedirect";
+import { useEditBookmarkSave } from "../hooks/useEditBookmarkSave";
 import { useTranslation } from "react-i18next";
 import { useUpdateBookmark } from "../hooks/useBookmarkMutations";
-
-const failureKeys = {
-    invalid: "errors.bookmark.invalidTitle",
-    notFound: "errors.bookmark.notFound",
-    rateLimit: "errors.rateLimit",
-    save: "errors.bookmark.saveFailed"
-} as const satisfies Record<Exclude<UpdateBookmarkFailure, "auth">, string>;
 
 const errorId = "edit-bookmark-error";
 const titleInputId = "edit-bookmark-title";
@@ -28,7 +17,6 @@ interface EditBookmarkDialogProps {
     open: boolean;
 }
 
-// oxlint-disable-next-line max-lines-per-function -- Form state and the edit request share one source of truth.
 const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialogProps): ReactNode => {
     const [title, setTitle] = useState(bookmark.title);
     const [tagNames, setTagNames] = useState(bookmark.tags);
@@ -36,8 +24,16 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
     const [titleInvalid, setTitleInvalid] = useState(false);
     const titleInput = useRef<HTMLInputElement>(null);
     const [wasOpen, setWasOpen] = useState(open);
-    const { refreshPendingBookmark } = useBookmarkActions();
-    const redirectToLogin = useLoginRedirect();
+    const save = useEditBookmarkSave({
+        bookmark,
+        onOpenChange,
+        setError,
+        setInvalid: setTitleInvalid,
+        tagNames,
+        title,
+        titleInput
+    });
+
     const updateBookmark = useUpdateBookmark();
     const saving = updateBookmark.isPending;
     const { t: translate } = useTranslation();
@@ -52,43 +48,6 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
             setTitleInvalid(false);
         }
     }
-
-    const save = async (): Promise<void> => {
-        if (saving) {
-            return;
-        }
-
-        const nextTitle = title.trim();
-
-        if (!nextTitle) {
-            setTitleInvalid(true);
-            setError(i18n.t("errors.bookmark.invalidTitle"));
-            titleInput.current?.focus();
-
-            return;
-        }
-
-        setTitleInvalid(false);
-        setError("");
-        const result = await updateBookmark.mutateAsync({
-            id: bookmark.id,
-            tags: tagNames,
-            title: nextTitle
-        });
-
-        if ("failure" in result) {
-            if (result.failure === "auth") {
-                redirectToLogin();
-            } else {
-                setError(i18n.t(failureKeys[result.failure]));
-            }
-
-            return;
-        }
-
-        onOpenChange(false);
-        refreshPendingBookmark(result.bookmark);
-    };
 
     return (
         <Dialog

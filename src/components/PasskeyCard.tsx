@@ -1,4 +1,5 @@
 // oxlint-disable import/max-dependencies -- The card handles rename, deletion, and locale-aware labels.
+
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type PasskeyError, type PasskeySummary, toPasskeyError } from "../lib/passkey";
 import { type ReactNode, useState } from "react";

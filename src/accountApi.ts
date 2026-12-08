@@ -1,4 +1,5 @@
 // oxlint-disable import/max-dependencies -- The account API wires auth, avatars, locales, and passkeys.
+
 import { type Account, readAccount } from "./lib/account";
 import { RateLimiterRes, createGate } from "./lib/outboundLimit";
 import { isAvatarType, renderAvatar } from "./lib/avatarImage";

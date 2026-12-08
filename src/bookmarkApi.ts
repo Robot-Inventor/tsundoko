@@ -1,4 +1,5 @@
 // oxlint-disable import/max-dependencies -- The route module legitimately wires validation, storage, and rate limiting.
+
 import {
     type BookmarkScope,
     type ReadingTimeFilter,
@@ -46,6 +47,7 @@ const editRequest = type({
 const bookmarkId = type("string.uuid");
 
 // oxlint-disable id-length -- "q" is the search parameter name defined by the API.
+
 const listQuery = validator(
     "query",
     (
@@ -89,6 +91,7 @@ const listQuery = validator(
         };
     }
 );
+
 // oxlint-enable id-length
 
 const bookmarkIdParam = validator("param", (value): { id: string } => {

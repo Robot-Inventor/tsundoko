@@ -1,4 +1,5 @@
 /* oxlint-disable no-await-in-loop, react-doctor/async-await-in-loop -- Pages are refetched one at a time to stay polite to the origin servers. */
+
 import { client, db } from "./index";
 import { embed, embeddingInput, embeddingsEnabled } from "../lib/embedding";
 import { eq, isNull } from "drizzle-orm";

@@ -1,4 +1,5 @@
 // oxlint-disable max-lines -- The fake embedding server and its scenarios are easier to follow together.
+
 import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { bookmarks, embeddingDimensions } from "./schema";

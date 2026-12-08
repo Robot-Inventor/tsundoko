@@ -1,4 +1,5 @@
 // oxlint-disable import/max-dependencies -- This file is the composition root that wires every API module together.
+
 import { type AuthEnv, requireAuth } from "./authMiddleware";
 import { type SecurityEnv, responseHeaders } from "./responseHeaders";
 import { serveAppAssets, serveAppHtml, serveShareGate } from "./spaStatic";

@@ -1,4 +1,5 @@
 // oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
+
 import { describe, expect, it } from "vitest";
 import { parseSearchQuery } from "./searchQuery";
 

@@ -1,4 +1,5 @@
 /* oxlint-disable no-await-in-loop, react-doctor/async-await-in-loop -- Provider requests run one at a time to stay within rate limits. */
+
 import { client, db } from "./index";
 import { embed, embeddingInput, embeddingsEnabled } from "../lib/embedding";
 import { eq, isNull, sql } from "drizzle-orm";

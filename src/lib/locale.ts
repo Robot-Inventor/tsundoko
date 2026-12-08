@@ -1,10 +1,11 @@
+import { secondsPerYear } from "./durations";
+
 type Locale = "ja" | "en";
 
 const localeCookieName = "locale";
 const localeStorageKey = "locale";
 
-// oxlint-disable-next-line no-magic-numbers -- Seconds in a year are self-explanatory here.
-const localeCookieMaxAgeSeconds = 60 * 60 * 24 * 365;
+const localeCookieMaxAgeSeconds = secondsPerYear;
 
 const isLocale = (value: unknown): value is Locale => value === "ja" || value === "en";
 

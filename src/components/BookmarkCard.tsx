@@ -1,5 +1,6 @@
-import { BookmarkSite, BookmarkThumbnail } from "./BookmarkImages";
 // oxlint-disable import/max-dependencies -- The card composes layout, menu, and locale concerns.
+
+import { BookmarkSite, BookmarkThumbnail } from "./BookmarkImages";
 import { Card, CardFooter, CardHeader } from "./ui/Card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { EllipsisVerticalIcon, TagIcon } from "lucide-react";

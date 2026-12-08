@@ -1,5 +1,6 @@
-// oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+// oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
+
 import { parseListSearch, parseSearchQuery } from "../lib/searchQuery";
 import type { ReadingTimeFilter } from "../lib/bookmark";
 import { useNavigate } from "@tanstack/react-router";

@@ -1,4 +1,5 @@
 // oxlint-disable import/max-dependencies -- The tool table wires storage, limits, and search helpers.
+
 import { type SortBy, defaultSortBy, sortByValues } from "../lib/bookmarkSort";
 import { bookmarkListLimiter, bookmarkWriteLimiter, tagListLimiter, tagWriteLimiter } from "../lib/rateLimits";
 import { deleteBookmark, listBookmarks, setBookmarkArchived } from "../db/bookmarks";
@@ -18,6 +19,7 @@ const maxSearchLimit = 50;
 const minimumSearchLimit = 1;
 const minimumTitleLength = 1;
 const contentCharacterLimit = 100_000;
+const textStart = 0;
 
 const searchInput = type({
     "cursor?": "string",
@@ -124,8 +126,7 @@ const getBookmark = withRateLimit(bookmarkListLimiter, async (userId, id: string
     }
 
     const notice = `\n\n[Content truncated at ${String(contentCharacterLimit)} characters.]`;
-    // oxlint-disable-next-line no-magic-numbers -- Zero is the start of the body.
-    const truncated = body.slice(0, contentCharacterLimit - notice.length);
+    const truncated = body.slice(textStart, contentCharacterLimit - notice.length);
 
     return textResult({ ...bookmark, content: `${truncated}${notice}` });
 });
@@ -164,7 +165,6 @@ const addBookmark = withRateLimit(bookmarkWriteLimiter, async (userId, input: ty
 
     const outcome = await saveBookmarkFromUrl({ tags, url: input.url, userId });
 
-    // oxlint-disable-next-line default-case -- The status union is exhaustive.
     switch (outcome.status) {
         case "created":
             return textResult(outcome.bookmark);
@@ -174,6 +174,11 @@ const addBookmark = withRateLimit(bookmarkWriteLimiter, async (userId, input: ty
             return errorResult("Enter an http:// or https:// URL.");
         case "saveFailed":
             return errorResult("Could not save the bookmark.");
+        default: {
+            const unreachableOutcome: never = outcome;
+
+            throw new Error(`Unknown save outcome: ${String(unreachableOutcome)}`);
+        }
     }
 });
 

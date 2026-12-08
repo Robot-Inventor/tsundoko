@@ -1,4 +1,5 @@
 // oxlint-disable import/max-dependencies -- The reader page wires navigation, gestures, and article rendering together.
+
 import "@pierre/words/styles.css";
 import { type NeighborDirection, useReaderGestures } from "../hooks/useReaderGestures";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";

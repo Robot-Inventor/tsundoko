@@ -1,6 +1,7 @@
+// oxlint-disable import/max-dependencies -- The route tree lives in one module.
+
 import { ArchivePage, HomePage, TagPage } from "./components/BookmarkListPage";
 import { type AuthState, getAuthState } from "./lib/authClient";
-// oxlint-disable import/max-dependencies -- The route tree lives in one module.
 import {
     type ShareRequest,
     type SharedContent,

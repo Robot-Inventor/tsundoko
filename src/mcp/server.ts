@@ -41,6 +41,7 @@ const toolHints = {
 } as const;
 
 // oxlint-disable eslint-core-js/camelcase -- The keys are the published MCP tool names.
+
 const descriptions = {
     add_bookmark:
         "Save a URL as a bookmark. The server fetches the page title, description, and thumbnail, so this may take a few seconds.",
@@ -57,7 +58,6 @@ const descriptions = {
     update_tag:
         "Update a tag's name and color. A name another tag already uses merges the two, and the existing tag keeps its name and color. Color is a hex value like #12a594, or null to clear it."
 } as const;
-// oxlint-enable eslint-core-js/camelcase
 
 const createServer = ({ authInfo }: { authInfo?: AuthInfo }): McpServer => {
     const server = new McpServer({ name: "tsundoko", version: packageInfo.version });
@@ -68,13 +68,17 @@ const createServer = ({ authInfo }: { authInfo?: AuthInfo }): McpServer => {
         return server;
     }
 
-    // oxlint-disable-next-line max-params -- The four arguments are the tool's immutable registration fields.
-    const register = <TInput extends StandardSchemaWithJSON>(
-        action: TokenAction,
-        name: keyof typeof descriptions,
-        inputSchema: TInput,
-        handler: ToolCallback<TInput>
-    ): void => {
+    const register = <TInput extends StandardSchemaWithJSON>({
+        action,
+        handler,
+        inputSchema,
+        name
+    }: {
+        action: TokenAction;
+        handler: ToolCallback<TInput>;
+        inputSchema: TInput;
+        name: keyof typeof descriptions;
+    }): void => {
         const description = descriptions[name];
         const tool = server.registerTool(name, { ...toolHints[action], description, inputSchema }, handler);
 
@@ -83,18 +87,68 @@ const createServer = ({ authInfo }: { authInfo?: AuthInfo }): McpServer => {
         }
     };
 
-    register("read", "search_bookmarks", searchInput, async (input) => searchBookmarks(userId, input));
-    register("read", "get_bookmark", bookmarkIdInput, async ({ id }) => getBookmark(userId, id));
-    register("read", "list_related_bookmarks", bookmarkIdInput, async ({ id }) => listRelatedBookmarks(userId, id));
-    register("read", "list_tags", type({}), async () => listTagsForTool(userId));
-    register("write", "add_bookmark", addBookmarkInput, async (input) => addBookmark(userId, input));
-    register("write", "update_bookmark", updateBookmarkInput, async (input) => editBookmark(userId, input));
-    register("write", "archive_bookmark", archiveBookmarkInput, async ({ archived, id }) =>
-        setArchived(userId, id, archived)
-    );
+    register({
+        action: "read",
+        handler: (input) => searchBookmarks(userId, input),
+        inputSchema: searchInput,
+        name: "search_bookmarks"
+    });
 
-    register("write", "update_tag", updateTagInput, async (input) => editTag(userId, input));
-    register("delete", "delete_bookmark", bookmarkIdInput, async ({ id }) => removeBookmark(userId, id));
+    register({
+        action: "read",
+        handler: ({ id }) => getBookmark(userId, id),
+        inputSchema: bookmarkIdInput,
+        name: "get_bookmark"
+    });
+
+    register({
+        action: "read",
+        handler: ({ id }) => listRelatedBookmarks(userId, id),
+        inputSchema: bookmarkIdInput,
+        name: "list_related_bookmarks"
+    });
+
+    register({
+        action: "read",
+        handler: async () => listTagsForTool(userId),
+        inputSchema: type({}),
+        name: "list_tags"
+    });
+
+    register({
+        action: "write",
+        handler: (input) => addBookmark(userId, input),
+        inputSchema: addBookmarkInput,
+        name: "add_bookmark"
+    });
+
+    register({
+        action: "write",
+        handler: (input) => editBookmark(userId, input),
+        inputSchema: updateBookmarkInput,
+        name: "update_bookmark"
+    });
+
+    register({
+        action: "write",
+        handler: ({ archived, id }) => setArchived(userId, id, archived),
+        inputSchema: archiveBookmarkInput,
+        name: "archive_bookmark"
+    });
+
+    register({
+        action: "write",
+        handler: (input) => editTag(userId, input),
+        inputSchema: updateTagInput,
+        name: "update_tag"
+    });
+
+    register({
+        action: "delete",
+        handler: ({ id }) => removeBookmark(userId, id),
+        inputSchema: bookmarkIdInput,
+        name: "delete_bookmark"
+    });
 
     return server;
 };

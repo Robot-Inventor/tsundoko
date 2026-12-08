@@ -1,4 +1,5 @@
 // oxlint-disable max-lines -- 条件行と設定ダイアログは同じ状態を共有するため、1ファイルにまとめる。
+
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { PlusIcon, SparklesIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";

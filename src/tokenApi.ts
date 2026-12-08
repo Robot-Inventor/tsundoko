@@ -1,51 +1,21 @@
-// oxlint-disable import/max-dependencies -- The route wires auth, storage, and validation.
-import { and, desc, eq } from "drizzle-orm";
-import { normalizeTokenPermissions, parseStoredTokenPermissions, tokenPermissions } from "./lib/tokenPermissions";
+import { deleteTokenRow, listTokenRows } from "./tokenStore";
+import { normalizeTokenPermissions, parseStoredTokenPermissions } from "./lib/tokenPermissions";
 import type { AuthEnv } from "./authMiddleware";
 import { Hono } from "hono";
 import { apiError } from "./lib/apiError";
-import { apikey } from "./db/auth-schema";
 import { auth } from "./lib/auth";
-import { db } from "./db";
 import { httpStatus } from "./lib/httpStatus";
+import { parseTokenRequest } from "./tokenRequest";
 import { requestBodyLimit } from "./lib/requestBodyLimit";
-import { type } from "arktype";
 
-const maxTokenNameLength = 32;
-const maxTokenExpiryDays = 365;
-const defaultTokenExpiryDays = 90;
-const minimumTokenNameLength = 1;
-const minimumTokenExpiryDays = 1;
 const secondsPerDay = 86_400;
-
-const createTokenRequest = type({
-    expiresInDays: type("number.integer")
-        .atLeast(minimumTokenExpiryDays)
-        .atMost(maxTokenExpiryDays)
-        .or("null")
-        .default(defaultTokenExpiryDays),
-    name: type("string.trim").to(type("string").atLeastLength(minimumTokenNameLength).atMostLength(maxTokenNameLength)),
-    permissions: tokenPermissions
-});
 
 const tokenApi = new Hono<AuthEnv>()
     .get("/api/tokens", async (context) => {
         context.header("Cache-Control", "no-store");
 
         try {
-            const rows = await db
-                .select({
-                    createdAt: apikey.createdAt,
-                    expiresAt: apikey.expiresAt,
-                    id: apikey.id,
-                    lastRequest: apikey.lastRequest,
-                    name: apikey.name,
-                    permissions: apikey.permissions,
-                    start: apikey.start
-                })
-                .from(apikey)
-                .where(eq(apikey.referenceId, context.get("userId")))
-                .orderBy(desc(apikey.createdAt));
+            const rows = await listTokenRows(context.get("userId"));
 
             return context.json(
                 rows.map((row) => ({
@@ -66,9 +36,9 @@ const tokenApi = new Hono<AuthEnv>()
     .post("/api/tokens", requestBodyLimit("token.invalid"), async (context) => {
         context.header("Cache-Control", "no-store");
 
-        const parsed = createTokenRequest(await context.req.json().catch(() => null));
+        const parsed = parseTokenRequest(await context.req.json().catch(() => null));
 
-        if (parsed instanceof type.errors) {
+        if (parsed === null) {
             return context.json(apiError("token.invalid"), httpStatus.badRequest);
         }
 
@@ -116,10 +86,7 @@ const tokenApi = new Hono<AuthEnv>()
         const id = context.req.param("id").trim();
 
         try {
-            const [deleted] = await db
-                .delete(apikey)
-                .where(and(eq(apikey.id, id), eq(apikey.referenceId, context.get("userId"))))
-                .returning({ id: apikey.id });
+            const deleted = await deleteTokenRow(id, context.get("userId"));
 
             return deleted
                 ? context.body(null, httpStatus.noContent)

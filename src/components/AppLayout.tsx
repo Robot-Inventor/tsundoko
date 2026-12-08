@@ -1,4 +1,5 @@
 // oxlint-disable import/max-dependencies -- The layout wires navigation, search, tags, and account state.
+
 import { AccountProvider, MobileAccountMenu, SidebarAccountMenu } from "./AccountMenu";
 import { Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { PencilIcon, SparklesIcon } from "lucide-react";

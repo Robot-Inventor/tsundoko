@@ -1,48 +1,21 @@
-// oxlint-disable import/max-dependencies -- Settings wires account, passkey, and toast concerns.
-import { type PasskeyError, minimumPasskeysForDeletion, toPasskeyError } from "../lib/passkey";
-import { type ReactNode, useState } from "react";
-import { notifyError, notifySuccess } from "../lib/appToast";
 import { useAccountContext, useRelogin } from "../hooks/useAccount";
 import { Button } from "./ui/button";
 import { PasskeyCard } from "./PasskeyCard";
-import { authErrorMessage } from "../lib/errorMessage";
-import { useAddPasskey } from "../hooks/usePasskeyMutations";
-import { usePasskeyEditingAllowed } from "../hooks/usePasskeyEditing";
+import type { ReactNode } from "react";
+import { minimumPasskeysForDeletion } from "../lib/passkey";
+import { usePasskeyRegistration } from "../hooks/usePasskeyRegistration";
 import { usePasskeys } from "../hooks/usePasskeys";
 import { useTranslation } from "react-i18next";
 
 const PasskeySettings = (): ReactNode => {
     const { account } = useAccountContext();
     const { error, passkeys } = usePasskeys();
-    const addPasskeyMutation = useAddPasskey();
-    const withinWindow = usePasskeyEditingAllowed(account?.passkeyEditableUntil ?? "");
-    const [sessionStale, setSessionStale] = useState(false);
+    const { addAllowed, addPasskey, handleError, isAdding } = usePasskeyRegistration(
+        account?.passkeyEditableUntil ?? ""
+    );
+
     const relogin = useRelogin();
     const { t: translate } = useTranslation();
-
-    const addAllowed = withinWindow && !sessionStale;
-
-    const handleError = (failure: PasskeyError): void => {
-        if (failure.code === "passkey.reauthenticate") {
-            setSessionStale(true);
-        }
-
-        notifyError(authErrorMessage(failure, "passkey.saveFailed"));
-    };
-
-    const addPasskey = async (): Promise<void> => {
-        try {
-            const result = await addPasskeyMutation.mutateAsync();
-
-            if (result.error) {
-                handleError(toPasskeyError(result.error));
-            } else {
-                notifySuccess(translate("passkey.added"));
-            }
-        } catch {
-            notifyError(translate("errors.passkey.saveFailed"));
-        }
-    };
 
     return (
         <section className="space-y-4">
@@ -85,7 +58,7 @@ const PasskeySettings = (): ReactNode => {
                 ))}
             </ul>
             <Button
-                disabled={addPasskeyMutation.isPending || !addAllowed}
+                disabled={isAdding || !addAllowed}
                 onClick={() => {
                     void addPasskey();
                 }}

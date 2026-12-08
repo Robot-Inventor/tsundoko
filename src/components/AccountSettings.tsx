@@ -1,4 +1,5 @@
 // oxlint-disable import/max-dependencies -- Account settings cover avatar, name, and language.
+
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { type ReactNode, useRef, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";

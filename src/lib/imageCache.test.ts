@@ -1,4 +1,3 @@
-/* oxlint-disable no-magic-numbers -- The image dimensions are what these tests assert. */
 import { describe, expect, it } from "vitest";
 import { faviconCacheKey, renderWebp } from "./imageCache";
 import sharp from "sharp";
@@ -18,25 +17,32 @@ const makePng = async (width: number, height: number): Promise<Uint8Array> => {
     return new Uint8Array(png);
 };
 
+const largePngWidth = 1200;
+const largePngHeight = 600;
+const targetWidth = 800;
+const expectedWebpHeight = 400;
+const smallPngSize = 32;
+const largerTargetWidth = 64;
+
 describe("renderWebp", () => {
     it("scales an image down to the target width and encodes it as WebP", async () => {
-        const webp = await renderWebp(await makePng(1200, 600), 800);
+        const webp = await renderWebp(await makePng(largePngWidth, largePngHeight), targetWidth);
         const metadata = await sharp(Buffer.from(webp)).metadata();
 
-        expect([metadata.format, metadata.width, metadata.height]).toEqual(["webp", 800, 400]);
+        expect([metadata.format, metadata.width, metadata.height]).toEqual(["webp", targetWidth, expectedWebpHeight]);
     });
 
     it("keeps an image smaller than the target width at its own size", async () => {
-        const webp = await renderWebp(await makePng(32, 32), 64);
+        const webp = await renderWebp(await makePng(smallPngSize, smallPngSize), largerTargetWidth);
         const metadata = await sharp(Buffer.from(webp)).metadata();
 
-        expect([metadata.format, metadata.width, metadata.height]).toEqual(["webp", 32, 32]);
+        expect([metadata.format, metadata.width, metadata.height]).toEqual(["webp", smallPngSize, smallPngSize]);
     });
 
     it("rejects data that is not an image", async () => {
         const notAnImage = new Uint8Array(Buffer.from("not an image"));
 
-        await expect(renderWebp(notAnImage, 800)).rejects.toThrow();
+        await expect(renderWebp(notAnImage, targetWidth)).rejects.toThrow();
     });
 });
 
