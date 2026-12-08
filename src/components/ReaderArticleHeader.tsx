@@ -1,0 +1,53 @@
+import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
+import { ExternalLinkIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import type { ReaderContent } from "../lib/readerContent";
+import { buttonVariants } from "./ui/button";
+import { useLocale } from "../hooks/useLocale";
+import { useTranslation } from "react-i18next";
+
+interface ReaderArticleHeaderProps {
+    bookmark: ReaderContent;
+    headingRef?: React.Ref<HTMLHeadingElement> | undefined;
+}
+
+const ReaderArticleHeader = ({ bookmark, headingRef }: ReaderArticleHeaderProps): ReactNode => {
+    const { locale } = useLocale();
+    const { t: translate } = useTranslation();
+
+    return (
+        <div className="space-y-3">
+            <div className="hidden justify-end md:flex">
+                <a className={buttonVariants()} href={bookmark.url} rel="noopener noreferrer" target="_blank">
+                    <ExternalLinkIcon aria-hidden="true" />
+                    {translate("bookmark.actionOpenOriginal")}
+                    <span className="sr-only">{translate("common.opensInNewTab")}</span>
+                </a>
+            </div>
+
+            <h1 className="text-2xl font-semibold wrap-anywhere" ref={headingRef} tabIndex={-1}>
+                {bookmark.title}
+            </h1>
+
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                {bookmark.publishedAt && (
+                    <span>
+                        {translate("reader.publishedAt", {
+                            date: formatPublishedAt(locale, bookmark.publishedAt, translate("common.unknownDate"))
+                        })}
+                    </span>
+                )}
+                {bookmark.readingTime !== null && (
+                    <span>{translate("reader.readingTime", { minutes: bookmark.readingTime })}</span>
+                )}
+                <span>
+                    {translate("reader.addedAt", {
+                        date: formatDateTime(locale, bookmark.addedAt, translate("common.unknownDate"))
+                    })}
+                </span>
+            </div>
+        </div>
+    );
+};
+
+export { ReaderArticleHeader };

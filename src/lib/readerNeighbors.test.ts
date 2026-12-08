@@ -57,7 +57,6 @@ const fetchPageReturning =
     () =>
         Promise.resolve(returned);
 
-// oxlint-disable-next-line max-lines-per-function -- One describe groups the lookup cases; splitting them would obscure the budget story.
 describe("loadReaderNeighbors", () => {
     let queryClient = new QueryClient();
 
@@ -104,6 +103,14 @@ describe("loadReaderNeighbors", () => {
             next: null,
             prev: null
         });
+    });
+});
+
+describe("loadReaderNeighbors fetching beyond the cached range", () => {
+    let queryClient = new QueryClient();
+
+    beforeEach(() => {
+        queryClient = new QueryClient();
     });
 
     it("fetches the next page when the neighbor sits past the fetched range", async () => {
