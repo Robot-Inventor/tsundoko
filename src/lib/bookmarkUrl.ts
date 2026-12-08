@@ -27,4 +27,4 @@ const parseUrl = (schema: typeof bookmarkUrl, input: string): URL | null => {
 const parseBookmarkUrl = (input: string): URL | null => parseUrl(bookmarkUrl, input);
 const parseImageUrl = (input: string): URL | null => parseUrl(imageUrl, input);
 
-export { bookmarkUrl, maxBookmarkUrlLength, parseBookmarkUrl, parseImageUrl };
+export { bookmarkUrl, maxBookmarkUrlLength, maxImageUrlLength, parseBookmarkUrl, parseImageUrl };

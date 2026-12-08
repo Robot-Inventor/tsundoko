@@ -1,4 +1,5 @@
 // oxlint-disable eslint-core-js/camelcase
+
 import type { AppTheme } from "./lib/theme";
 import type { Locale } from "./lib/locale";
 

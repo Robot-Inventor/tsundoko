@@ -1,15 +1,11 @@
-// oxlint-disable import/max-dependencies -- Auth config wires the adapter, plugins, hooks, and signup context.
 import { account, apikey, passkey as passkeys, session, user, verification } from "../db/auth-schema";
-import { createSignupUser, resolveSignupUser, verifySignup } from "./signupUser";
 import { apiKey } from "@better-auth/api-key";
 import { authHooks } from "./authHooks";
+import { authPasskeyPlugin } from "./authPasskeyPlugin";
 import { betterAuth } from "better-auth";
 import { db } from "../db";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { env } from "../env";
-import { getCurrentAdapter } from "@better-auth/core/context";
-import { passkey } from "@better-auth/passkey";
-import { signupContextMarker } from "./signupContext";
 
 const auth = betterAuth({
     baseURL: env.BETTER_AUTH_URL,
@@ -40,23 +36,7 @@ const auth = betterAuth({
             },
             requireName: true
         }),
-        passkey({
-            registration: {
-                afterVerification: async (contextData) => {
-                    if (contextData.context !== signupContextMarker) {
-                        return;
-                    }
-
-                    const signup = verifySignup(contextData.ctx.body, contextData.ctx.request);
-                    const adapter = await getCurrentAdapter(contextData.ctx.context.adapter);
-
-                    return await createSignupUser(adapter, contextData.user.id, signup);
-                },
-                requireSession: false,
-                resolveUser: ({ ctx }) => resolveSignupUser(ctx.request)
-            },
-            rpName: "Tsundoko"
-        })
+        authPasskeyPlugin
     ],
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: ["http://localhost:5173"]

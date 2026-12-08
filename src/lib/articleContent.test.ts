@@ -1,12 +1,12 @@
-/* oxlint-disable no-magic-numbers -- The paragraph count only needs to make the page readerable. */
 import { describe, expect, it } from "vitest";
 import { extractArticleContent } from "./articleContent";
 
 const paragraph = "アフォーダンスという考えかたをご存知だろうか。人が環境を認知していく仕組みについて考えてみよう。";
+const readerableParagraphCount = 15;
 
 const articleHtml = [
     "<html><head><title>アフォーダンスとコードについて</title></head><body><article>",
-    `<p>${paragraph.repeat(15)}</p>`,
+    `<p>${paragraph.repeat(readerableParagraphCount)}</p>`,
     "<table><thead><tr><th>処理</th><th>時間</th></tr></thead><tbody><tr><td>読み取り</td><td>166.8</td></tr></tbody></table>",
     `<p>この段落は<del>取り消し線</del>を含む。</p>`,
     "</article></body></html>"

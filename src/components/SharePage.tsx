@@ -1,16 +1,15 @@
-// oxlint-disable import/max-dependencies -- The share page wires the confirmation form and the add loop.
-// oxlint-disable no-magic-numbers
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type ShareOutcome, useShareBookmarks } from "../hooks/useShareBookmarks";
 import { notifyError, notifyInfo, notifySuccess } from "../lib/appToast";
 import { useLoaderData, useNavigate, useSearch } from "@tanstack/react-router";
-import { Button } from "./ui/button";
 import { LoaderCircleIcon } from "lucide-react";
+import { ShareConfirmDialog } from "./ShareConfirmDialog";
 import type { TFunction } from "i18next";
-import { TagInput } from "./TagInput";
 import { useLoginRedirect } from "../hooks/useLoginRedirect";
 import { useTranslation } from "react-i18next";
+
+const initialDoneCount = 0;
+const oneBasedOffset = 1;
 
 const reportOutcome = (outcome: ShareOutcome, translate: TFunction): void => {
     const separator = translate("common.summarySeparator");
@@ -31,7 +30,6 @@ const reportOutcome = (outcome: ShareOutcome, translate: TFunction): void => {
     }
 };
 
-// oxlint-disable-next-line max-lines-per-function -- The page keeps the run, its progress, and the confirmation answer together.
 const SharePage = (): ReactNode => {
     const { requiresConfirmation, urls } = useLoaderData({ from: "/share" });
     const { tags } = useSearch({ from: "/share" });
@@ -39,11 +37,11 @@ const SharePage = (): ReactNode => {
     const redirectToLogin = useLoginRedirect();
     const { mutateAsync: shareBookmarks } = useShareBookmarks();
     const [confirmed, setConfirmed] = useState(!requiresConfirmation);
-    const [done, setDone] = useState(0);
+    const [done, setDone] = useState(initialDoneCount);
     const [tagNames, setTagNames] = useState<string[]>(tags ? [tags] : []);
     const started = useRef(false);
     const answered = useRef(false);
-    const waitsForConfirmation = requiresConfirmation && urls.length > 0 && !confirmed;
+    const waitsForConfirmation = requiresConfirmation && Boolean(urls.length) && !confirmed;
     const { t: translate } = useTranslation();
 
     const cancel = (): void => {
@@ -91,39 +89,14 @@ const SharePage = (): ReactNode => {
 
     if (waitsForConfirmation) {
         return (
-            <Dialog
-                onOpenChange={(nextOpen) => {
-                    if (!nextOpen) {
-                        cancel();
-                    }
-                }}
-                open
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{translate("share.confirmTitle")}</DialogTitle>
-                        <DialogDescription>
-                            {translate("share.confirmDescription", { count: urls.length })}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <ul className="max-h-60 space-y-1 overflow-y-auto">
-                        {urls.map((url) => (
-                            <li className="wrap-anywhere" key={url}>
-                                {url}
-                            </li>
-                        ))}
-                    </ul>
-                    <TagInput onChange={setTagNames} value={tagNames} />
-                    <DialogFooter>
-                        <Button onClick={cancel} type="button" variant="outline">
-                            {translate("common.cancel")}
-                        </Button>
-                        <Button onClick={confirm} type="button">
-                            {translate("common.add")}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <ShareConfirmDialog
+                onCancel={cancel}
+                onConfirm={confirm}
+                setTagNames={setTagNames}
+                tagNames={tagNames}
+                translate={translate}
+                urls={urls}
+            />
         );
     }
 
@@ -135,7 +108,10 @@ const SharePage = (): ReactNode => {
         <div className="flex flex-col items-center gap-3 py-24">
             <LoaderCircleIcon aria-hidden="true" className="size-6 animate-spin text-muted-foreground" />
             <p className="text-sm text-muted-foreground" role="status">
-                {translate("share.adding", { current: Math.min(done + 1, urls.length), total: urls.length })}
+                {translate("share.adding", {
+                    current: Math.min(done + oneBasedOffset, urls.length),
+                    total: urls.length
+                })}
             </p>
         </div>
     );

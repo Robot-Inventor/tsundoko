@@ -8,6 +8,7 @@ import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 
 const maxContentLength = 100_000;
+const textStart = 0;
 
 const sanitizeSchema: Options = {
     ...defaultSchema,
@@ -41,8 +42,7 @@ const extractArticleContent = async (html: string): Promise<string | null> => {
 
         const markdown = String(await htmlToMarkdown.process(article.content)).trim();
 
-        // oxlint-disable-next-line no-magic-numbers -- Keep the first `maxContentLength` characters.
-        return markdown ? markdown.slice(0, maxContentLength) : null;
+        return markdown ? markdown.slice(textStart, maxContentLength) : null;
     } catch {
         return null;
     }

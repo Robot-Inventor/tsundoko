@@ -84,11 +84,11 @@ const faviconSourceUrls = (faviconUrl: string | null, hostname: string): [string
     return faviconUrl && !faviconUrl.endsWith(".svg") ? [faviconUrl, google] : [google];
 };
 
-/* oxlint-disable no-await-in-loop -- Sources are fallbacks in priority order; fetching them in parallel wastes requests. */
 const cacheRemoteFavicon = async (
     hostname: string,
     faviconUrl: string | null
 ): Promise<Uint8Array<ArrayBuffer> | null> => {
+    /* oxlint-disable no-await-in-loop -- Sources are fallbacks in priority order; fetching them in parallel wastes requests. */
     for (const source of faviconSourceUrls(faviconUrl, hostname)) {
         try {
             const image = await fetchValidImage(source);
@@ -103,7 +103,6 @@ const cacheRemoteFavicon = async (
 
     return null;
 };
-/* oxlint-enable no-await-in-loop */
 
 const deleteThumbnail = (id: string): Promise<void> => unlinkQuietly(thumbnailCachePath(id));
 

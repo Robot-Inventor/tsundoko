@@ -1,4 +1,3 @@
-// oxlint-disable roboin/object-newline -- 表形式のテストケースを1行に保つため。
 import { type TagRuleCondition, type TagRuleInput, evaluateTagRules, isOperatorAllowed } from "./tagRuleMatcher";
 import { describe, expect, it } from "vitest";
 
@@ -12,66 +11,99 @@ const cond = (field: Field, value: string, operator: Operator = "contains"): Tag
     value
 });
 
-const page: TagRuleInput = { content: "歴史の本文。", title: "京都の歴史", url: "https://example.com/kyoto" };
+const page: TagRuleInput = {
+    content: "歴史の本文。",
+    title: "京都の歴史",
+    url: "https://example.com/kyoto"
+};
 
 const matches = (condition: TagRuleCondition, input = page): boolean => evaluateTagRules([condition], input);
 
+const fieldCases: Array<[string, TagRuleCondition, TagRuleInput, boolean]> = [
+    ["title contains", cond("title", "京都"), page, true],
+    ["title notContains", cond("title", "大阪", "notContains"), page, true],
+    ["content contains", cond("content", "歴史"), page, true],
+    [
+        "content contains with null content",
+        cond("content", "歴史"),
+        {
+            ...page,
+            content: null
+        },
+        false
+    ],
+    [
+        "content notContains with null content",
+        cond("content", "広告", "notContains"),
+        {
+            ...page,
+            content: null
+        },
+        true
+    ],
+    ["url contains", cond("url", "example.com/kyoto"), page, true],
+    ["url contains is case-insensitive", cond("url", "EXAMPLE.COM"), page, true],
+    ["url notContains", cond("url", "kyoto", "notContains"), page, false],
+    ["host matches", cond("host", "example.com", "matches"), page, true],
+    [
+        "host matches ignores scheme and path",
+        cond("host", "https://example.com", "matches"),
+        {
+            ...page,
+            url: "http://example.com"
+        },
+        true
+    ],
+    [
+        "host matches rejects subdomains",
+        cond("host", "example.com", "matches"),
+        {
+            ...page,
+            url: "https://www.example.com/a"
+        },
+        false
+    ],
+    [
+        "host matches rejects other hosts",
+        cond("host", "example.com", "matches"),
+        {
+            ...page,
+            url: "https://badexample.com/a"
+        },
+        false
+    ],
+    [
+        "host matches rejects invalid URLs",
+        cond("host", "example.com", "matches"),
+        {
+            ...page,
+            url: "not a url"
+        },
+        false
+    ],
+    [
+        "host matches normalizes Unicode domains",
+        cond("host", "例え.jp", "matches"),
+        {
+            ...page,
+            url: "https://xn--r8jz45g.jp/"
+        },
+        true
+    ],
+    [
+        "host matches rejects Unicode subdomains",
+        cond("host", "例え.jp", "matches"),
+        {
+            ...page,
+            url: "https://www.例え.jp/"
+        },
+        false
+    ]
+];
+
 describe("evaluateTagRules", () => {
     it("matches each field with its operator", () => {
-        const cases: Array<[string, TagRuleCondition, TagRuleInput, boolean]> = [
-            ["title contains", cond("title", "京都"), page, true],
-            ["title notContains", cond("title", "大阪", "notContains"), page, true],
-            ["content contains", cond("content", "歴史"), page, true],
-            ["content contains with null content", cond("content", "歴史"), { ...page, content: null }, false],
-            [
-                "content notContains with null content",
-                cond("content", "広告", "notContains"),
-                { ...page, content: null },
-                true
-            ],
-            ["url contains", cond("url", "example.com/kyoto"), page, true],
-            ["url contains is case-insensitive", cond("url", "EXAMPLE.COM"), page, true],
-            ["url notContains", cond("url", "kyoto", "notContains"), page, false],
-            ["host matches", cond("host", "example.com", "matches"), page, true],
-            [
-                "host matches ignores scheme and path",
-                cond("host", "https://example.com", "matches"),
-                { ...page, url: "http://example.com" },
-                true
-            ],
-            [
-                "host matches rejects subdomains",
-                cond("host", "example.com", "matches"),
-                { ...page, url: "https://www.example.com/a" },
-                false
-            ],
-            [
-                "host matches rejects other hosts",
-                cond("host", "example.com", "matches"),
-                { ...page, url: "https://badexample.com/a" },
-                false
-            ],
-            [
-                "host matches rejects invalid URLs",
-                cond("host", "example.com", "matches"),
-                { ...page, url: "not a url" },
-                false
-            ],
-            [
-                "host matches normalizes Unicode domains",
-                cond("host", "例え.jp", "matches"),
-                { ...page, url: "https://xn--r8jz45g.jp/" },
-                true
-            ],
-            [
-                "host matches rejects Unicode subdomains",
-                cond("host", "例え.jp", "matches"),
-                { ...page, url: "https://www.例え.jp/" },
-                false
-            ]
-        ];
-
-        for (const [label, condition, input, expected] of cases) {
+        for (const [label, condition, input, expected] of fieldCases) {
             expect(matches(condition, input), label).toBe(expected);
         }
     });
@@ -79,8 +111,14 @@ describe("evaluateTagRules", () => {
     it("evaluates AND before OR without nesting", () => {
         const rules = [
             cond("title", "東京"),
-            { ...cond("title", "京都", "notContains"), logic: "or" },
-            { ...cond("host", "example.com", "matches"), logic: "and" }
+            {
+                ...cond("title", "京都", "notContains"),
+                logic: "or"
+            },
+            {
+                ...cond("host", "example.com", "matches"),
+                logic: "and"
+            }
         ] as const;
 
         expect(evaluateTagRules(rules, page)).toBe(false);
@@ -93,7 +131,10 @@ describe("evaluateTagRules", () => {
         const rules = [
             cond("title", "東京"),
             cond("title", "京都"),
-            { ...cond("title", "大阪"), logic: "or" }
+            {
+                ...cond("title", "大阪"),
+                logic: "or"
+            }
         ] as const;
 
         expect(evaluateTagRules(rules, page)).toBe(false);

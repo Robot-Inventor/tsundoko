@@ -5,13 +5,13 @@ const renderWidth = 390;
 const renderDpr = 2;
 const maxXPostTitleLength = 100;
 const maxThumbnailBytes = 5_242_880;
+const textStart = 0;
 
 const titleSegmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 
 const firstGraphemes = (text: string, length: number): string =>
     Array.from(titleSegmenter.segment(text), (segment) => segment.segment)
-        // oxlint-disable-next-line no-magic-numbers -- Keep the first `length` graphemes.
-        .slice(0, length)
+        .slice(textStart, length)
         .join("");
 
 interface XPostThumbnail {

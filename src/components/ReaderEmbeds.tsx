@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 // (`twttr.private.resize`), so the iframe can grow to fit without an inner scrollbar.
 const xEmbedOrigins = new Set(["https://platform.twitter.com", "https://platform.x.com"]);
 const defaultXEmbedHeight = 250;
+const noHeight = 0;
 // Cap the reported height so a malicious message cannot stretch the reader page.
 const maxXEmbedHeight = 1400;
 
@@ -37,8 +38,7 @@ const resizeHeight = (data: unknown): number | null => {
             const [firstParam] = call.params ?? [];
             const height = Number(firstParam?.height);
 
-            // oxlint-disable-next-line no-magic-numbers -- Only a positive pixel height is a usable resize.
-            if (Number.isFinite(height) && height > 0) {
+            if (Number.isFinite(height) && height > noHeight) {
                 return Math.min(Math.ceil(height), maxXEmbedHeight);
             }
         }

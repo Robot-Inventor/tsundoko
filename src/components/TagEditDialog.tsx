@@ -1,31 +1,65 @@
-// oxlint-disable import/max-dependencies -- The editor composes the form, confirmations, and mutation requests.
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, useRef, useState } from "react";
-import type { TagMutationFailure, TagMutationResult } from "../lib/tagMutation";
+import { type TagChange, useTagEditorActions } from "../hooks/useTagEditorActions";
 import { type TagSummary, normalizeTagNames, tagNameKey } from "../lib/tags";
-import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { TagColorField } from "./TagColorField";
-import { TagNameField } from "./TagNameField";
-import { Trash2Icon } from "lucide-react";
+import { TagEditForm } from "./TagEditForm";
 import { useTagListContext } from "../hooks/useTagList";
-import { useTagMutations } from "../hooks/useTagMutations";
 import { useTranslation } from "react-i18next";
 
-const errorId = "tag-edit-error";
-
-const failureKeys = {
-    invalid: "errors.tag.invalidName",
-    mergeBlocked: "errors.tagRule.mergeBlocked",
-    notFound: "errors.tag.notFound",
-    rateLimit: "errors.rateLimit",
-    save: "errors.tag.saveFailed"
-} as const satisfies Record<TagMutationFailure, string>;
-
-interface TagChange {
-    from: string;
-    to: string;
+interface TagEditConfirmDialogsProps {
+    deleteOpen: boolean;
+    mergeName: string | null;
+    onCloseDelete: () => void;
+    onCloseMerge: () => void;
+    onConfirmDelete: () => void;
+    onConfirmMerge: (target: string | null) => void;
+    onMergeClosed: () => void;
+    pending: "save" | "delete" | null;
+    tag: TagSummary;
 }
+
+const TagEditConfirmDialogs = ({
+    deleteOpen,
+    mergeName,
+    onCloseDelete,
+    onCloseMerge,
+    onConfirmDelete,
+    onConfirmMerge,
+    onMergeClosed,
+    pending,
+    tag
+}: TagEditConfirmDialogsProps): ReactNode => {
+    const { t: translate } = useTranslation();
+
+    return (
+        <>
+            <ConfirmDialog
+                busy={pending === "delete"}
+                confirmLabel={translate("common.delete")}
+                description={translate("tag.deleteDescription", { name: tag.name })}
+                onCancel={onCloseDelete}
+                onConfirm={onConfirmDelete}
+                open={deleteOpen}
+                title={translate("tag.deleteTitle")}
+                variant="destructive"
+            />
+
+            <ConfirmDialog
+                busy={pending === "save"}
+                confirmLabel={translate("tag.mergeConfirm")}
+                description={translate("tag.mergeDescription", { name: mergeName ?? "" })}
+                onCancel={onCloseMerge}
+                onClosed={onMergeClosed}
+                onConfirm={() => {
+                    onConfirmMerge(mergeName);
+                }}
+                open={mergeName !== null}
+                title={translate("tag.mergeTitle")}
+                variant="default"
+            />
+        </>
+    );
+};
 
 interface TagEditDialogProps {
     onClose: () => void;
@@ -34,57 +68,23 @@ interface TagEditDialogProps {
     tag: TagSummary;
 }
 
-// oxlint-disable-next-line max-lines-per-function -- The editor's state and its save, merge, and delete paths share one source of truth.
 const TagEditDialog = ({ onClose, onDeleted, onSaved, tag }: TagEditDialogProps): ReactNode => {
     const [name, setName] = useState(tag.name);
     const [color, setColor] = useState(tag.color);
-    const [pending, setPending] = useState<"save" | "delete" | null>(null);
-    const [error, setError] = useState("");
     const [nameInvalid, setNameInvalid] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [mergeName, setMergeName] = useState<string | null>(null);
     const nameInput = useRef<HTMLInputElement>(null);
     const tagList = useTagListContext();
-    const tagMutations = useTagMutations();
+    const { busy, deleteTag, error, pending, setError, saveTag } = useTagEditorActions({
+        color,
+        onClose,
+        onDeleted,
+        onSaved,
+        tag
+    });
+
     const { t: translate } = useTranslation();
-    const busy = pending !== null;
-
-    const run = async (
-        kind: "save" | "delete",
-        action: () => Promise<TagMutationResult>,
-        onSuccess: () => void
-    ): Promise<void> => {
-        if (pending !== null) {
-            return;
-        }
-
-        setPending(kind);
-        setError("");
-
-        try {
-            const result = await action();
-
-            if ("failure" in result) {
-                setError(translate(failureKeys[result.failure]));
-            } else {
-                onSuccess();
-                onClose();
-            }
-        } catch {
-            // The dialog stays open when the request throws.
-        }
-
-        setPending(null);
-    };
-
-    const save = (nextName: string): Promise<void> =>
-        run(
-            "save",
-            () => tagMutations.update.mutateAsync({ color, id: tag.id, name: nextName }),
-            () => {
-                onSaved({ from: tag.name, to: nextName });
-            }
-        );
 
     const submit = (): void => {
         const [nextName] = normalizeTagNames([name]) ?? [];
@@ -110,128 +110,59 @@ const TagEditDialog = ({ onClose, onDeleted, onSaved, tag }: TagEditDialogProps)
             return;
         }
 
-        void save(nextName);
+        void saveTag(nextName);
     };
-
-    const remove = (): Promise<void> =>
-        run(
-            "delete",
-            () => tagMutations.remove.mutateAsync(tag.id),
-            () => {
-                onDeleted(tag.name);
-            }
-        );
 
     return (
         <>
-            <Dialog
-                onOpenChange={(open) => {
-                    if (!open && !busy) {
-                        onClose();
-                    }
+            <TagEditForm
+                busy={busy}
+                color={color}
+                error={error}
+                name={name}
+                nameInput={nameInput}
+                nameInvalid={nameInvalid}
+                onChangeColor={(next) => {
+                    setColor(next);
+                    setError("");
                 }}
-                open
-            >
-                <DialogContent initialFocus={nameInput} showCloseButton={!busy}>
-                    <DialogHeader>
-                        <DialogTitle>{translate("tag.editTitle")}</DialogTitle>
-                    </DialogHeader>
-                    <form
-                        autoComplete="off"
-                        className="space-y-4"
-                        noValidate
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            submit();
-                        }}
-                    >
-                        <TagNameField
-                            describedBy={error ? errorId : ""}
-                            disabled={busy}
-                            invalid={nameInvalid}
-                            name={name}
-                            nameInput={nameInput}
-                            onChange={(next) => {
-                                setName(next);
-                                setNameInvalid(false);
-                                setError("");
-                            }}
-                        />
-                        <TagColorField
-                            color={color}
-                            disabled={busy}
-                            onChange={(next) => {
-                                setColor(next);
-                                setError("");
-                            }}
-                        />
-                        {error ? (
-                            <p className="text-sm wrap-anywhere text-destructive" id={errorId} role="alert">
-                                {error}
-                            </p>
-                        ) : null}
-                        <DialogFooter>
-                            <Button
-                                className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20 sm:me-auto"
-                                disabled={busy}
-                                onClick={() => {
-                                    setDeleteOpen(true);
-                                }}
-                                type="button"
-                                variant="ghost"
-                            >
-                                <Trash2Icon aria-hidden="true" />
-                                {translate("tag.delete")}
-                            </Button>
-                            <Button disabled={busy} onClick={onClose} type="button" variant="outline">
-                                {translate("common.cancel")}
-                            </Button>
-                            <Button disabled={busy} type="submit">
-                                {translate("common.save")}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
-
-            <ConfirmDialog
-                busy={pending === "delete"}
-                confirmLabel={translate("common.delete")}
-                description={translate("tag.deleteDescription", { name: tag.name })}
-                onCancel={() => {
-                    setDeleteOpen(false);
+                onChangeName={(next) => {
+                    setName(next);
+                    setNameInvalid(false);
+                    setError("");
                 }}
-                onConfirm={() => {
-                    setDeleteOpen(false);
-                    void remove();
+                onClose={onClose}
+                onDelete={() => {
+                    setDeleteOpen(true);
                 }}
-                open={deleteOpen}
-                title={translate("tag.deleteTitle")}
-                variant="destructive"
+                onSubmit={submit}
             />
 
-            <ConfirmDialog
-                busy={pending === "save"}
-                confirmLabel={translate("tag.mergeConfirm")}
-                description={translate("tag.mergeDescription", { name: mergeName ?? "" })}
-                onCancel={() => {
+            <TagEditConfirmDialogs
+                deleteOpen={deleteOpen}
+                mergeName={mergeName}
+                onCloseDelete={() => {
+                    setDeleteOpen(false);
+                }}
+                onCloseMerge={() => {
                     setMergeName(null);
                 }}
-                onClosed={() => {
-                    nameInput.current?.focus();
+                onConfirmDelete={() => {
+                    setDeleteOpen(false);
+                    void deleteTag();
                 }}
-                onConfirm={() => {
-                    const target = mergeName;
-
+                onConfirmMerge={(target) => {
                     setMergeName(null);
 
                     if (target) {
-                        void save(target);
+                        void saveTag(target);
                     }
                 }}
-                open={mergeName !== null}
-                title={translate("tag.mergeTitle")}
-                variant="default"
+                onMergeClosed={() => {
+                    nameInput.current?.focus();
+                }}
+                pending={pending}
+                tag={tag}
             />
         </>
     );

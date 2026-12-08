@@ -1,26 +1,13 @@
-// oxlint-disable import/max-dependencies -- Storage, search, tags, and previews legitimately meet here.
-import { type BookmarkCursorValues, encodeBookmarkCursor } from "../lib/bookmarkCursor";
-import {
-    type BookmarkListFilter,
-    type ReadingTimeFilter,
-    type SavedBookmark,
-    type SavedBookmarkPage,
-    bookmarkPageSize
-} from "../lib/bookmark";
-import { type BookmarkListItem, type BookmarkRow, bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
-import { type SQL, and, cosineDistance, eq, gte, isNotNull, isNull, lt, not, or, sql } from "drizzle-orm";
-import { type SortBy, defaultSortBy, listSortBy } from "../lib/bookmarkSort";
-import { attachTags, getBookmarkTags, tagFilterCondition, textSearchCondition } from "./bookmarkTags";
-import { cursorConditions, keywordOrderBy } from "./bookmarkOrder";
+import { type BookmarkRow, bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
+import { type SaveBookmarkInput, toBookmarkInsert } from "./bookmarkInsert";
+import { and, eq, sql } from "drizzle-orm";
+import { attachTags, getBookmarkTags } from "./bookmarkTags";
 import { deleteFavicon, deleteThumbnail } from "../lib/imageCache";
-import type { PreviewData } from "../lib/preview";
-import type { XPostThumbnail } from "../lib/xPost";
+import type { SavedBookmark } from "../lib/bookmark";
 import { applyTagRulesToBookmark } from "./tagRules";
 import { bookmarks } from "./schema";
 import { db } from "./index";
-import { embed } from "../lib/embedding";
-import { normalizeBookmarkUrl } from "../lib/normalizeBookmarkUrl";
-import { readingTimeFromContent } from "../lib/readingTime";
+import { listBookmarks } from "./bookmarkList";
 
 const bookmarkExists = async (url: string, userId: string): Promise<boolean> => {
     const existing = await db
@@ -31,121 +18,10 @@ const bookmarkExists = async (url: string, userId: string): Promise<boolean> => 
     return Boolean(existing.length);
 };
 
-const likePattern = (query: string): string => `%${query.replace(/[\\%_]/gu, "\\$&")}%`;
-
 const hostnamePattern = (hostname: string): string =>
     `^https?://${hostname.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&")}([/:?#]|$)`;
 
-const vectorResultLimit = 20;
-
-const lookaheadRows = 1;
-const lastRowOffset = -1;
-const noRows = 0;
-
-// 読了時間フィルターの境界値(分)。「5分未満」「5〜15分」「15分以上」の3つの範囲を作る。
-const readingTimeShortMax = 5;
-const readingTimeMediumMax = 15;
-
-// 本文がなく読了時間が未計算のアイテムは「5分未満」に含め、より長い範囲には含めない。
-const readingTimeCondition = (range: ReadingTimeFilter | null): SQL | null => {
-    switch (range) {
-        case "long":
-            return gte(bookmarks.readingTime, readingTimeMediumMax);
-        case "medium":
-            return (
-                and(gte(bookmarks.readingTime, readingTimeShortMax), lt(bookmarks.readingTime, readingTimeMediumMax)) ??
-                null
-            );
-        case "short":
-            // 比較条件はNULLを一致にしないため、未計算のアイテムは「5分未満」に明示的に含める。
-            return or(lt(bookmarks.readingTime, readingTimeShortMax), isNull(bookmarks.readingTime)) ?? null;
-        case null:
-        default:
-            return null;
-    }
-};
-
-interface ListBookmarksFilter extends BookmarkListFilter {
-    cursor?: BookmarkCursorValues | null;
-    limit?: number;
-    sortBy?: SortBy;
-}
-
-const listBookmarks = async (
-    {
-        cursor = null,
-        limit = bookmarkPageSize,
-        query,
-        readingTime,
-        scope,
-        sortBy = defaultSortBy,
-        tag = ""
-    }: ListBookmarksFilter,
-    userId: string
-): Promise<SavedBookmarkPage> => {
-    const effectiveSortBy = listSortBy(query, sortBy);
-    const pattern = query ? likePattern(query) : null;
-    const tagCondition = tagFilterCondition(tag, userId);
-    const searchCondition = textSearchCondition(pattern, userId);
-    const readingTimeFilter = readingTimeCondition(readingTime ?? null);
-
-    const scopeCondition = scope === "active" ? isNull(bookmarks.archivedAt) : isNotNull(bookmarks.archivedAt);
-
-    const embeddingRequest = query && !cursor ? embed(query, userId) : Promise.resolve(null);
-
-    const keywordRows = await db
-        .select(bookmarkListItemColumns)
-        .from(bookmarks)
-        .where(
-            and(
-                eq(bookmarks.userId, userId),
-                searchCondition,
-                scopeCondition,
-                tagCondition,
-                ...(readingTimeFilter ? [readingTimeFilter] : []),
-                ...cursorConditions(effectiveSortBy, cursor)
-            )
-        )
-        .orderBy(...keywordOrderBy(effectiveSortBy))
-        .limit(limit + lookaheadRows);
-
-    const pageRows = keywordRows.slice(noRows, limit);
-    const lastRow = pageRows.at(lastRowOffset);
-    const nextCursor = keywordRows.length > limit && lastRow ? encodeBookmarkCursor(effectiveSortBy, lastRow) : null;
-
-    const queryEmbedding = await embeddingRequest;
-    let relatedRows: BookmarkListItem[] = [];
-
-    if (queryEmbedding) {
-        const vectorRows = await db
-            .select(bookmarkListItemColumns)
-            .from(bookmarks)
-            .where(
-                and(
-                    eq(bookmarks.userId, userId),
-                    scopeCondition,
-                    tagCondition,
-                    isNotNull(bookmarks.embedding),
-                    ...(searchCondition ? [not(sql`coalesce(${searchCondition}, false)`)] : [])
-                )
-            )
-            .orderBy(cosineDistance(bookmarks.embedding, queryEmbedding))
-            .limit(vectorResultLimit);
-
-        relatedRows = vectorRows;
-    }
-
-    const tagsByBookmark = await getBookmarkTags(
-        [...pageRows, ...relatedRows].map((row) => row.id),
-        userId
-    );
-
-    return {
-        bookmarks: pageRows.map((row) => toSavedBookmark(row, tagsByBookmark.get(row.id) ?? [])),
-        nextCursor,
-        related: relatedRows.map((row) => toSavedBookmark(row, tagsByBookmark.get(row.id) ?? []))
-    };
-};
+const existenceCheckLimit = 1;
 
 const getBookmarkImageUrls = async (
     id: string,
@@ -162,29 +38,6 @@ const getBookmarkImageUrls = async (
 
     return row ?? null;
 };
-
-interface SaveBookmarkInput {
-    preview: PreviewData | null;
-    tagNames?: string[];
-    url: URL;
-    userId: string;
-    xPost: XPostThumbnail | null;
-}
-
-// oxlint-disable-next-line complexity -- プレビュー値のフォールバック連鎖によるもので、分岐の複雑さではない。
-const toBookmarkInsert = ({ preview, url, xPost }: Pick<SaveBookmarkInput, "preview" | "url" | "xPost">) =>
-    ({
-        content: preview?.content ?? null,
-        description: preview?.description ?? null,
-        faviconUrl: preview?.faviconUrl ?? null,
-        publishedAt: preview?.publishedAt ?? null,
-        readingTime: readingTimeFromContent(preview?.content ?? null),
-        siteName: xPost?.siteName ?? preview?.siteName ?? url.hostname,
-        thumbnailFit: xPost ? "top" : "center",
-        thumbnailUrl: preview?.thumbnailUrl ?? null,
-        title: xPost?.title ?? preview?.title ?? url.hostname,
-        url: normalizeBookmarkUrl(url)
-    }) as const;
 
 const saveBookmark = async ({
     preview,
@@ -276,8 +129,7 @@ const deleteBookmark = async (id: string, userId: string): Promise<boolean> => {
         .select({ id: bookmarks.id })
         .from(bookmarks)
         .where(sql`${bookmarks.url} ~ ${hostnamePattern(hostname)}`)
-        // oxlint-disable-next-line no-magic-numbers -- One row is enough to know the site is still in use.
-        .limit(1);
+        .limit(existenceCheckLimit);
 
     if (!remaining) {
         await deleteFavicon(hostname);

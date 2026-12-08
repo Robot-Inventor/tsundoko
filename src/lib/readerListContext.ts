@@ -1,6 +1,7 @@
-// oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 import type { BookmarkScope, ReadingTimeFilter } from "./bookmark";
 import { parseListSearch } from "./searchQuery";
+
+// oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 
 interface ReaderListContext {
     query: string;

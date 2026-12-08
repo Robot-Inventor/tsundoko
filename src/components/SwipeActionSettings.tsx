@@ -1,50 +1,14 @@
-// oxlint-disable import/max-dependencies -- Swipe action settings cover both sides' selects with optimistic saves.
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { defaultSwipeActions, parseSwipeAction } from "../lib/swipeActions";
-import type { Account } from "../lib/meClient";
 import type { ReactNode } from "react";
-import { errorMessage } from "../lib/errorMessage";
-import { notifyError } from "../lib/appToast";
-import { queryKeys } from "../lib/queryKeys";
+import { defaultSwipeActions } from "../lib/swipeActions";
 import { useAccountContext } from "../hooks/useAccount";
-import { usePatchAccount } from "../hooks/useAccountMutations";
-import { useQueryClient } from "@tanstack/react-query";
+import { useSwipeActionChange } from "../hooks/useSwipeActionChange";
 import { useTranslation } from "react-i18next";
-
-type SwipeActionField = "swipeActionLeft" | "swipeActionRight";
 
 const SwipeActionSettings = (): ReactNode => {
     const { account } = useAccountContext();
-    const queryClient = useQueryClient();
-    const patchAccount = usePatchAccount();
+    const change = useSwipeActionChange(account);
     const { t: translate } = useTranslation();
-
-    const change = (field: SwipeActionField, value: string | null): void => {
-        if (!account || patchAccount.isPending) {
-            return;
-        }
-
-        const previous = queryClient.getQueryData<Account>(queryKeys.account);
-        const next = parseSwipeAction(value, account[field]);
-
-        if (next === account[field]) {
-            return;
-        }
-
-        queryClient.setQueryData<Account>(queryKeys.account, (current) =>
-            current
-                ? {
-                      ...current,
-                      [field]: next
-                  }
-                : current
-        );
-
-        void patchAccount.mutateAsync({ [field]: next }).catch(() => {
-            queryClient.setQueryData(queryKeys.account, previous);
-            notifyError(errorMessage("auth.swipeActionSaveFailed"));
-        });
-    };
 
     const options = [
         {

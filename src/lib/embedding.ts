@@ -1,8 +1,10 @@
 import { embeddingDimensions } from "../db/schema";
 import { env } from "../env";
+import { httpStatus } from "./httpStatus";
 import { runOutbound } from "./outboundLimit";
 import { type } from "arktype";
 
+const textStart = 0;
 const requestTimeoutMs = 3000;
 const maxContentLength = 6000;
 
@@ -20,8 +22,7 @@ interface EmbeddingSource {
 }
 
 const embeddingInput = ({ content, description, tags = [], title }: EmbeddingSource): string => {
-    // oxlint-disable-next-line no-magic-numbers -- Keep the first `maxContentLength` characters.
-    const contentPrefix = content?.slice(0, maxContentLength);
+    const contentPrefix = content?.slice(textStart, maxContentLength);
 
     return [title, description, contentPrefix, tags.length ? `Tags: ${tags.join(", ")}` : null]
         .filter((part) => part?.trim())
@@ -49,8 +50,7 @@ const embed = async (text: string, key: string): Promise<number[] | null> => {
             })
         );
 
-        // oxlint-disable-next-line no-magic-numbers -- 200 is the only success status for this endpoint.
-        if (response.status !== 200) {
+        if (response.status !== httpStatus.ok) {
             await response.body?.cancel();
             // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
             console.warn("Embedding request failed with status", response.status);

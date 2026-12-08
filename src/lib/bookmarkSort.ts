@@ -15,6 +15,7 @@ type SortBy = (typeof sortByValues)[number];
 
 const defaultSortBy: SortBy = "newest";
 const noMatch = -1;
+const noRemovals = 0;
 const sortsBefore = -1;
 const sortsAfter = 1;
 
@@ -90,12 +91,13 @@ const compareBySortBy = (left: Bookmark, right: Bookmark, sortBy: SortBy): numbe
 const listSortBy = (query: string, sortBy: SortBy): SortBy => (query ? defaultSortBy : sortBy);
 
 const insertBySortBy = (bookmarks: Bookmark[], bookmark: Bookmark, sortBy: SortBy): Bookmark[] => {
-    // oxlint-disable-next-line no-magic-numbers
-    const index = bookmarks.findIndex((existing) => compareBySortBy(bookmark, existing, sortBy) < 0);
+    const index = bookmarks.findIndex(
+        (existing) => Math.sign(compareBySortBy(bookmark, existing, sortBy)) === sortsBefore
+    );
+
     const next = [...bookmarks];
 
-    // oxlint-disable-next-line no-magic-numbers
-    next.splice(index === noMatch ? next.length : index, 0, bookmark);
+    next.splice(index === noMatch ? next.length : index, noRemovals, bookmark);
 
     return next;
 };
