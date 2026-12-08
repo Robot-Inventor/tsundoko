@@ -18,9 +18,7 @@ const BookmarkCardTags = ({ tags }: BookmarkCardTagsProps): ReactNode => {
     const { t: translate } = useTranslation();
     const colorByKey = new Map(tagList.map((tag) => [tagNameKey(tag.name), tag.color]));
 
-    if (!tags.length) {
-        return null;
-    }
+    if (!tags.length) return null;
 
     return (
         <div className="mt-auto hidden flex-nowrap gap-x-2 pt-1 text-muted-foreground sm:flex">

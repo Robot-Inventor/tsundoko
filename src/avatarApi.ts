@@ -35,9 +35,7 @@ const avatarApi = new Hono<AuthEnv>()
                 return context.json(apiError("rateLimit"), httpStatus.tooManyRequests);
             }
 
-            if (!avatarUrl) {
-                return context.json(apiError("auth.avatarReadFailed"), httpStatus.badRequest);
-            }
+            if (!avatarUrl) return context.json(apiError("auth.avatarReadFailed"), httpStatus.badRequest);
 
             await db
                 .update(user)

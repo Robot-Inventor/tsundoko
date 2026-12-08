@@ -113,9 +113,7 @@ const callTool = async (
 
     const parsed = toolResponse(JSON.parse(data ?? text));
 
-    if (parsed instanceof type.errors) {
-        throw new Error("Unexpected MCP response.");
-    }
+    if (parsed instanceof type.errors) throw new Error("Unexpected MCP response.");
 
     return parsed;
 };
@@ -129,9 +127,7 @@ const searchResult = async (
     const text = body.result?.content?.[0]?.text;
     const parsed = searchResultPage(text ? JSON.parse(text) : "");
 
-    if (parsed instanceof type.errors) {
-        throw new Error("Unexpected search response.");
-    }
+    if (parsed instanceof type.errors) throw new Error("Unexpected search response.");
 
     return parsed;
 };

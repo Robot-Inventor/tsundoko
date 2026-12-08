@@ -14,9 +14,7 @@ const editTag = withRateLimit(tagWriteLimiter, async (userId, input: typeof upda
     const [name] = normalizeTagNames([input.name]) ?? [];
     const color = input.color?.toLowerCase() ?? null;
 
-    if (!name) {
-        return errorResult("Invalid tag name.");
-    }
+    if (!name) return errorResult("Invalid tag name.");
 
     if (!isValidTagColor(color)) {
         return errorResult("Invalid color. Use a hex value like #12a594, or null to clear it.");

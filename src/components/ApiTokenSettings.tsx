@@ -1,10 +1,9 @@
 import type { ApiToken, CreatedApiToken } from "../lib/tokenClient";
+import { DeleteTokenDialog, TokenListItem } from "./TokenList";
 import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
 import { CreateTokenDialog } from "./CreateTokenDialog";
 import { CreatedTokenDialog } from "./CreatedTokenDialog";
-import { DeleteTokenDialog } from "./DeleteTokenDialog";
-import { TokenListItem } from "./TokenListItem";
 import { errorMessage } from "../lib/errorMessage";
 import { useApiTokens } from "./useApiTokens";
 import { useTranslation } from "react-i18next";

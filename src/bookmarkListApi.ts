@@ -71,9 +71,7 @@ const bookmarkListApi = new Hono<{ Variables: { userId: string } }>().get(
         const query = context.req.valid("query");
         const cursor = query.cursor ? decodeBookmarkCursor(listSortBy(query.q, query.sortBy), query.cursor) : null;
 
-        if (query.cursor && !cursor) {
-            return context.json(apiError("bookmark.invalidCursor"), httpStatus.badRequest);
-        }
+        if (query.cursor && !cursor) return context.json(apiError("bookmark.invalidCursor"), httpStatus.badRequest);
 
         try {
             return context.json(

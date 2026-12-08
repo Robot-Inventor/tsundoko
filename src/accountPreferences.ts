@@ -17,17 +17,11 @@ const invalidPatchError = (
 ): "auth.invalidLocale" | "auth.invalidReaderMode" | "auth.invalidSortBy" | "auth.invalidSwipeAction" => {
     const hasField = (name: string): boolean => typeof body === "object" && body !== null && name in body;
 
-    if (hasField("locale")) {
-        return "auth.invalidLocale";
-    }
+    if (hasField("locale")) return "auth.invalidLocale";
 
-    if (hasField("readerMode")) {
-        return "auth.invalidReaderMode";
-    }
+    if (hasField("readerMode")) return "auth.invalidReaderMode";
 
-    if (hasField("swipeActionLeft") || hasField("swipeActionRight")) {
-        return "auth.invalidSwipeAction";
-    }
+    if (hasField("swipeActionLeft") || hasField("swipeActionRight")) return "auth.invalidSwipeAction";
 
     return "auth.invalidSortBy";
 };

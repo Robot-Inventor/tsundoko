@@ -21,9 +21,7 @@ const bookmarkCreateApi = new Hono<{ Variables: { userId: string } }>().post(
 
         const input = parseBookmarkCreation(await context.req.text());
 
-        if ("error" in input) {
-            return context.json(apiError(input.error), httpStatus.badRequest);
-        }
+        if ("error" in input) return context.json(apiError(input.error), httpStatus.badRequest);
 
         const outcome = await saveBookmarkFromUrl({
             tags: input.tags,
@@ -31,9 +29,7 @@ const bookmarkCreateApi = new Hono<{ Variables: { userId: string } }>().post(
             userId: context.get("userId")
         });
 
-        if (outcome.status === "created") {
-            return context.json(outcome.bookmark, httpStatus.created);
-        }
+        if (outcome.status === "created") return context.json(outcome.bookmark, httpStatus.created);
 
         const errorByOutcome = {
             duplicate: "bookmark.duplicate",

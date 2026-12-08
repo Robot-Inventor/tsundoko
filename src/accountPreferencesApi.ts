@@ -17,9 +17,7 @@ const accountPreferencesApi = new Hono<AuthEnv>().patch(
         const body: unknown = await context.req.json().catch(() => null);
         const parsed = parseAccountPreferences(body);
 
-        if (!parsed) {
-            return context.json(apiError(invalidPatchError(body)), httpStatus.badRequest);
-        }
+        if (!parsed) return context.json(apiError(invalidPatchError(body)), httpStatus.badRequest);
 
         if (Object.keys(parsed).length) {
             await db

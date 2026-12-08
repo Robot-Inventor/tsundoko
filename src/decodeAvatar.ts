@@ -16,9 +16,7 @@ const decodeAvatar = async (
 ): Promise<string | null | typeof avatarBusy> =>
     await runAvatarDecode(userId, () => renderAvatar(bytes).catch(() => null)).catch(
         (error: unknown): string | null | typeof avatarBusy => {
-            if (error instanceof RateLimiterRes) {
-                return avatarBusy;
-            }
+            if (error instanceof RateLimiterRes) return avatarBusy;
 
             throw error;
         }

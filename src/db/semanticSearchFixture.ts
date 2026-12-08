@@ -91,9 +91,7 @@ const embeddingServer = createServer((request, response) => {
 const state: { current?: TestDatabase } = {};
 
 const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
+    if (!state.current) throw new Error("テスト用データベースが起動していません。");
 
     return state.current;
 };
@@ -127,9 +125,7 @@ const saveSemanticBookmark = async ({ content, owner, path, tags = [], title }: 
         xPost: null
     });
 
-    if (!saved) {
-        throw new Error("テスト用ブックマークを保存できませんでした。");
-    }
+    if (!saved) throw new Error("テスト用ブックマークを保存できませんでした。");
 
     const embedding = await embed(
         embeddingInput({ content, description: saved.description, tags, title: saved.title }),
@@ -176,9 +172,7 @@ beforeAll(async () => {
 
     const address = embeddingServer.address();
 
-    if (!address || typeof address === "string") {
-        throw new Error("テスト用埋め込みサーバーが起動していません。");
-    }
+    if (!address || typeof address === "string") throw new Error("テスト用埋め込みサーバーが起動していません。");
 
     await database.insert(user).values([
         {

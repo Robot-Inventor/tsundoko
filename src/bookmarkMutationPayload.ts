@@ -27,9 +27,7 @@ const archivePayload = validator("json", (value, context) => {
 const editPayload = validator("json", (value, context) => {
     const parsed = editRequest(value);
 
-    if (parsed instanceof type.errors) {
-        return context.json(apiError("bookmark.invalidTitle"), httpStatus.badRequest);
-    }
+    if (parsed instanceof type.errors) return context.json(apiError("bookmark.invalidTitle"), httpStatus.badRequest);
 
     return parsed;
 });

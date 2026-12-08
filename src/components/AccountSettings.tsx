@@ -1,6 +1,5 @@
-import { AccountAvatarForm } from "./AccountAvatarForm";
+import { AccountAvatarForm, AccountNameForm } from "./AccountProfileForm";
 import { AccountLanguageSettings } from "./AccountLanguageSettings";
-import { AccountNameForm } from "./AccountNameForm";
 import type { ReactNode } from "react";
 import { ReaderModeSettings } from "./ReaderModeSettings";
 import { SwipeActionSettings } from "./SwipeActionSettings";

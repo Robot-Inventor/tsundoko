@@ -7,9 +7,7 @@ import { saveBookmarkFromUrl } from "../lib/saveBookmarkFlow";
 const addBookmark = withRateLimit(bookmarkWriteLimiter, async (userId, input: typeof addBookmarkInput.infer) => {
     const tags = normalizeTagNames(input.tags ?? []);
 
-    if (!tags) {
-        return errorResult("Invalid tags. Use at most 10 tags of 30 characters or fewer.");
-    }
+    if (!tags) return errorResult("Invalid tags. Use at most 10 tags of 30 characters or fewer.");
 
     const outcome = await saveBookmarkFromUrl({ tags, url: input.url, userId });
 

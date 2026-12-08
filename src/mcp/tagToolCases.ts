@@ -17,9 +17,7 @@ const createTaggedBookmark = async (path: string, tagName: string): Promise<void
         xPost: null
     });
 
-    if (!saved) {
-        throw new Error("Bookmark was not saved.");
-    }
+    if (!saved) throw new Error("Bookmark was not saved.");
 
     await callTool(
         "update_bookmark",
@@ -37,9 +35,7 @@ const updatesTagNameAndColor = async (): Promise<void> => {
 
     const tag = (await listTags(userId)).find((entry) => entry.name === "Teal");
 
-    if (!tag) {
-        throw new Error("Tag was not created.");
-    }
+    if (!tag) throw new Error("Tag was not created.");
 
     const updated = await callTool(
         "update_tag",
@@ -81,9 +77,7 @@ const keepsMergeTarget = async (): Promise<void> => {
     const source = tags.find((entry) => entry.name === "MergeFrom");
     const target = tags.find((entry) => entry.name === "MergeInto");
 
-    if (!source || !target) {
-        throw new Error("Tags were not created.");
-    }
+    if (!source || !target) throw new Error("Tags were not created.");
 
     await callTool(
         "update_tag",
@@ -107,9 +101,7 @@ const keepsMergeTarget = async (): Promise<void> => {
 
     const mergedTag = tagResult(JSON.parse(merged.result?.content?.[0]?.text ?? "{}"));
 
-    if (mergedTag instanceof type.errors) {
-        throw new Error("Unexpected tag response.");
-    }
+    if (mergedTag instanceof type.errors) throw new Error("Unexpected tag response.");
 
     expect(mergedTag).toEqual({
         color: "#12a594",

@@ -44,9 +44,7 @@ const bookmarkMutationApi = new Hono<{ Variables: { userId: string } }>()
             const { tags, title } = context.req.valid("json");
             const tagNames = normalizeTagNames(tags);
 
-            if (!tagNames) {
-                return context.json(apiError("tag.invalid"), httpStatus.badRequest);
-            }
+            if (!tagNames) return context.json(apiError("tag.invalid"), httpStatus.badRequest);
 
             try {
                 const updated = await updateBookmark({ id, tags: tagNames, title, userId: context.get("userId") });

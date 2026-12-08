@@ -1,8 +1,11 @@
+import { notifyError, notifySuccess } from "../lib/appToast";
 import type { ApiToken } from "../lib/tokenClient";
 import { Button } from "./ui/button";
+import { ConfirmDialog } from "./ConfirmDialog";
 import type { ReactNode } from "react";
 import { formatDateTime } from "../lib/dateFormat";
 import { tokenPermissionLabelKeys } from "../lib/tokenPermissions";
+import { useDeleteToken } from "../hooks/useTokenMutations";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
 
@@ -47,4 +50,44 @@ const TokenListItem = ({ onDelete, token }: { onDelete: (token: ApiToken) => voi
     );
 };
 
-export { TokenListItem };
+const DeleteTokenDialog = ({
+    deleteTarget,
+    setDeleteTarget
+}: {
+    deleteTarget: ApiToken | null;
+    setDeleteTarget: (target: ApiToken | null) => void;
+}): ReactNode => {
+    const removeToken = useDeleteToken();
+    const { t: translate } = useTranslation();
+
+    return (
+        <ConfirmDialog
+            busy={removeToken.isPending}
+            confirmLabel={translate("settings.tokenDelete")}
+            description={translate("settings.tokenDeleteDescription", { name: deleteTarget?.name ?? "" })}
+            onCancel={() => {
+                setDeleteTarget(null);
+            }}
+            onConfirm={() => {
+                if (!deleteTarget) {
+                    return;
+                }
+
+                void removeToken
+                    .mutateAsync(deleteTarget.id)
+                    .then(() => {
+                        setDeleteTarget(null);
+                        notifySuccess(translate("settings.tokenDeleted"));
+                    })
+                    .catch(() => {
+                        notifyError(translate("errors.token.saveFailed"));
+                    });
+            }}
+            open={deleteTarget !== null}
+            title={translate("settings.tokenDeleteTitle")}
+            variant="destructive"
+        />
+    );
+};
+
+export { DeleteTokenDialog, TokenListItem };

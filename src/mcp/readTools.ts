@@ -29,9 +29,7 @@ const searchBookmarks = withRateLimit(bookmarkListLimiter, async (userId, input:
     const sortBy: SortBy = input.sortBy ?? defaultSortBy;
     const cursor = input.cursor ? decodeBookmarkCursor(query ? defaultSortBy : sortBy, input.cursor) : null;
 
-    if (input.cursor && !cursor) {
-        return errorResult("Invalid cursor.");
-    }
+    if (input.cursor && !cursor) return errorResult("Invalid cursor.");
 
     return textResult(
         await listBookmarks(
@@ -52,15 +50,11 @@ const searchBookmarks = withRateLimit(bookmarkListLimiter, async (userId, input:
 const getBookmark = withRateLimit(bookmarkListLimiter, async (userId, id: string) => {
     const bookmark = await getBookmarkWithContent(id, userId);
 
-    if (!bookmark) {
-        return errorResult("Bookmark not found.");
-    }
+    if (!bookmark) return errorResult("Bookmark not found.");
 
     const body = bookmark.content;
 
-    if (body === null || body.length <= contentCharacterLimit) {
-        return textResult(bookmark);
-    }
+    if (body === null || body.length <= contentCharacterLimit) return textResult(bookmark);
 
     const notice = `\n\n[Content truncated at ${String(contentCharacterLimit)} characters.]`;
     const truncated = body.slice(textStart, contentCharacterLimit - notice.length);
