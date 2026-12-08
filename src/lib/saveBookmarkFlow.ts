@@ -1,6 +1,9 @@
 import { type SavedBookmark, httpStatus } from "./bookmark";
-import { bookmarkExists, saveBookmark } from "../db/bookmarks";
+import { bookmarkExists, saveBookmark, updateBookmarkEmbedding } from "../db/bookmarks";
+import { embed, embeddingInput } from "./embedding";
 import { fetchPreview, warmImageCache } from "./bookmarkPreview";
+import type { PreviewData } from "./preview";
+import type { XPostThumbnail } from "./xPost";
 import { normalizeBookmarkUrl } from "./normalizeBookmarkUrl";
 import { parseBookmarkUrl } from "./bookmarkUrl";
 
@@ -13,6 +16,46 @@ interface SaveBookmarkRequest {
     url: string;
     userId: string;
 }
+
+const finalizeBookmark = async ({
+    preview,
+    saved,
+    tagNames,
+    userId,
+    xPost
+}: {
+    preview: PreviewData | null;
+    saved: SavedBookmark;
+    tagNames: string[];
+    userId: string;
+    xPost: XPostThumbnail | null;
+}): Promise<void> => {
+    const [embedding] = await Promise.all([
+        embed(
+            embeddingInput({
+                content: preview?.content ?? null,
+                description: saved.description,
+                tags: tagNames,
+                title: saved.title
+            }),
+            userId
+        ),
+        warmImageCache(
+            userId,
+            {
+                faviconUrl: saved.faviconUrl,
+                hostname: new URL(saved.url).hostname,
+                id: saved.id,
+                thumbnailUrl: saved.thumbnailUrl
+            },
+            xPost?.png ?? null
+        )
+    ]);
+
+    if (embedding) {
+        await updateBookmarkEmbedding(saved.id, embedding, userId);
+    }
+};
 
 const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): Promise<SaveBookmarkOutcome> => {
     const parsed = parseBookmarkUrl(url);
@@ -54,16 +97,11 @@ const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): 
             };
         }
 
-        await warmImageCache(
-            userId,
-            {
-                faviconUrl: preview?.faviconUrl ?? null,
-                hostname: new URL(saved.url).hostname,
-                id: saved.id,
-                thumbnailUrl: preview?.thumbnailUrl ?? null
-            },
-            xPost?.png ?? null
-        );
+        // 埋め込みAPIと画像の取得は秒単位でかかるため、保存応答を待たせずバックグラウンドで完了させる。
+        void finalizeBookmark({ preview, saved, tagNames: tags, userId, xPost }).catch((error: unknown) => {
+            // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
+            console.warn("Bookmark finalization failed:", error);
+        });
 
         return {
             bookmark: saved,
