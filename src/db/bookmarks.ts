@@ -13,12 +13,12 @@ import { type SortBy, defaultSortBy, listSortBy } from "../lib/bookmarkSort";
 import { attachTags, getBookmarkTags, tagFilterCondition, textSearchCondition } from "./bookmarkTags";
 import { cursorConditions, keywordOrderBy } from "./bookmarkOrder";
 import { deleteFavicon, deleteThumbnail } from "../lib/imageCache";
-import { embed, embeddingInput } from "../lib/embedding";
 import type { PreviewData } from "../lib/preview";
 import type { XPostThumbnail } from "../lib/xPost";
 import { applyTagRulesToBookmark } from "./tagRules";
 import { bookmarks } from "./schema";
 import { db } from "./index";
+import { embed } from "../lib/embedding";
 import { normalizeBookmarkUrl } from "../lib/normalizeBookmarkUrl";
 import { readingTimeFromContent } from "../lib/readingTime";
 
@@ -196,12 +196,10 @@ const saveBookmark = async ({
     const id = crypto.randomUUID();
     const bookmark = toBookmarkInsert({ preview, url, xPost });
 
-    const embedding = await embed(embeddingInput({ ...bookmark, tags: tagNames }), userId);
-
     const saved = await db.transaction(async (tx) => {
         const [row] = await tx
             .insert(bookmarks)
-            .values({ ...bookmark, embedding, id, userId })
+            .values({ ...bookmark, id, userId })
             .onConflictDoNothing({ target: [bookmarks.userId, bookmarks.url] })
             .returning(bookmarkListItemColumns);
 
@@ -232,6 +230,13 @@ const saveBookmark = async ({
     });
 
     return saved ? toSavedBookmark(saved.row, saved.names) : null;
+};
+
+const updateBookmarkEmbedding = async (id: string, embedding: number[], userId: string): Promise<void> => {
+    await db
+        .update(bookmarks)
+        .set({ embedding })
+        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)));
 };
 
 const setBookmarkArchived = async (
@@ -281,4 +286,12 @@ const deleteBookmark = async (id: string, userId: string): Promise<boolean> => {
     return true;
 };
 
-export { bookmarkExists, deleteBookmark, getBookmarkImageUrls, listBookmarks, saveBookmark, setBookmarkArchived };
+export {
+    bookmarkExists,
+    deleteBookmark,
+    getBookmarkImageUrls,
+    listBookmarks,
+    saveBookmark,
+    setBookmarkArchived,
+    updateBookmarkEmbedding
+};

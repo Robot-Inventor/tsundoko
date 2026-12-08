@@ -92,7 +92,8 @@ interface SemanticBookmark {
 }
 
 const saveSemanticBookmark = async ({ content, owner, path, tags, title }: SemanticBookmark): Promise<string> => {
-    const { saveBookmark } = await import("./bookmarks");
+    const { saveBookmark, updateBookmarkEmbedding } = await import("./bookmarks");
+    const { embed, embeddingInput } = await import("../lib/embedding");
     const saved = await saveBookmark({
         preview: {
             content,
@@ -110,6 +111,15 @@ const saveSemanticBookmark = async ({ content, owner, path, tags, title }: Seman
 
     if (!saved) {
         throw new Error("テスト用ブックマークを保存できませんでした。");
+    }
+
+    const embedding = await embed(
+        embeddingInput({ content, description: saved.description, tags, title: saved.title }),
+        owner
+    );
+
+    if (embedding) {
+        await updateBookmarkEmbedding(saved.id, embedding, owner);
     }
 
     return saved.id;
