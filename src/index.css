@@ -143,10 +143,25 @@ html:has([data-reader-gesture]) {
     overscroll-behavior-y: none;
 }
 
-/* Pair the reader pane and its source card for the open/close morph; a pull-down duplicate only skips a rare mid-pull transition. */
-[data-reader-pane],
-[data-reader-card-source] {
-    view-transition-name: reader-source-card;
+/* The clicked card's surface expands into the reader pane and back; its title morphs into the
+   article heading, and its thumbnail (which the reader never shows) carries its own name so it
+   fades in place instead of scaling with the card. fit-content keeps each title box on its words,
+   so the text morph moves the words instead of stretching their box. A scrolled reader un-pairs the
+   pane and heading, so a deep close fades away instead of flying in from above the viewport. A
+   pull-down duplicate only skips a rare mid-pull transition. */
+[data-reader-card-source],
+[data-reader-pane]:not([data-reader-scrolled]) {
+    view-transition-name: reader-card;
+}
+
+[data-reader-card-source] h2,
+[data-reader-pane]:not([data-reader-scrolled]) [data-reader-heading] {
+    view-transition-name: reader-title;
+    width: fit-content;
+}
+
+[data-reader-card-source] [data-reader-card-thumb] {
+    view-transition-name: reader-thumb;
 }
 
 /* Reader open/close morphs the clicked card into the article and back; with reduced motion the views swap instantly. */

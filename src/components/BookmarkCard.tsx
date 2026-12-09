@@ -30,7 +30,7 @@ const BookmarkCard = ({
     showReadingTime
 }: BookmarkCardProps): ReactNode => (
     <Card className={cardLayoutClass} data-reader-card-source={isReaderTransitionSource(bookmark.id) ? "" : null}>
-        <div className={thumbnailLayoutClass}>
+        <div className={thumbnailLayoutClass} data-reader-card-thumb="">
             <BookmarkThumbnail bookmark={bookmark} className={thumbnailClass} eager={eager} />
             <BookmarkCardMenu archived={archived} bookmark={bookmark} onEdit={onEdit} readerMode={readerMode} />
         </div>
