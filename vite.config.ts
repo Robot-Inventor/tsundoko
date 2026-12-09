@@ -1,4 +1,5 @@
-import { type Plugin, defineConfig } from "vite";
+import type { Plugin } from "vite";
+import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { apiPort } from "./src/apiPort.ts";
@@ -17,8 +18,30 @@ const arktypeCspProbe = {
     }
 } satisfies Plugin;
 
+const integrationTests = "**/*.integration.test.ts";
+
 export default defineConfig({
     plugins: [react({ compiler: true }), tailwindcss(), arktypeCspProbe],
+    test: {
+        projects: [
+            {
+                extends: true,
+                test: {
+                    name: "unit",
+                    exclude: [...configDefaults.exclude, integrationTests],
+                    pool: "vmForks"
+                }
+            },
+            {
+                extends: true,
+                test: {
+                    name: "integration",
+                    include: [integrationTests],
+                    globalSetup: "./src/db/testDatabaseSetup.ts"
+                }
+            }
+        ]
+    },
     server: {
         headers: {
             "accept-ch": "Sec-CH-Prefers-Color-Scheme"

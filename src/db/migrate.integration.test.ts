@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { containerTimeoutMs, createTestDatabase } from "./testDatabase";
 import postgres from "postgres";
 import { readdir } from "node:fs/promises";
 
-const containerTimeoutMs = 120_000;
 const migrationTestTimeoutMs = 15_000;
 const migrationDirectory = new URL("../../drizzle/", import.meta.url);
 
@@ -30,15 +29,15 @@ const countAppliedMigrations = async ({ client }: TestDatabase): Promise<number>
 };
 
 beforeAll(async () => {
-    const container = await new PostgreSqlContainer("pgvector/pgvector:pg16").start();
+    const connectionUri = await createTestDatabase();
 
     state.current = {
-        client: postgres(container.getConnectionUri())
+        client: postgres(connectionUri)
     };
 
     process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
     process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = container.getConnectionUri();
+    process.env.DATABASE_URL = connectionUri;
     delete process.env.EMBEDDING_API_KEY;
     process.env.ENABLE_SIGNUP = "false";
 

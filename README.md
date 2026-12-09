@@ -25,6 +25,11 @@ Run `bun run embeddings:backfill` to embed bookmarks saved while the feature was
 
 Run `bun run contents:backfill` to re-fetch article bodies for bookmarks saved without them, such as those added before a bug fix in the body extraction.
 
+### Tests
+
+- `bun run test` runs all tests. The integration project uses Docker to start one PostgreSQL container and creates a separate database for each test file.
+- `bun run test --project unit` runs without Docker. Use `bun run test --project unit -t "test name"` to filter by test name without starting PostgreSQL.
+
 ## Deployment
 
 Run `bun run migrate:apply` to apply the latest migrations, and run `bun run build` to produce `dist/`. Then `bun run start` starts the server to serve the built UI and the API together from one process on port 3300. The app needs PostgreSQL and the environment variables above.
