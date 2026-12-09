@@ -26,6 +26,12 @@ const htmlToMarkdown = unified()
     .use(remarkGfm)
     .use(remarkStringify);
 
+const articleMarkdown = async (html: string): Promise<string | null> => {
+    const markdown = String(await htmlToMarkdown.process(html)).trim();
+
+    return markdown ? markdown.slice(textStart, maxContentLength) : null;
+};
+
 const extractArticleContent = async (html: string): Promise<string | null> => {
     try {
         const { document } = parseHTML(html);
@@ -40,12 +46,10 @@ const extractArticleContent = async (html: string): Promise<string | null> => {
             return null;
         }
 
-        const markdown = String(await htmlToMarkdown.process(article.content)).trim();
-
-        return markdown ? markdown.slice(textStart, maxContentLength) : null;
+        return await articleMarkdown(article.content);
     } catch {
         return null;
     }
 };
 
-export { extractArticleContent };
+export { articleMarkdown, extractArticleContent };

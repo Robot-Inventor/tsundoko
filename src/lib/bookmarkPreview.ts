@@ -66,7 +66,7 @@ const fetchPreview = async (userId: string, url: URL): Promise<FetchedPreview> =
     return {
         preview: fetchedPage?.preview ?? null,
         url: fetchedPage?.pageUrl ?? url,
-        xPost
+        xPost: fetchedPage?.preview.content ? null : xPost
     };
 };
 
