@@ -1,5 +1,35 @@
 # tsundoko
 
+## 0.4.0
+
+### Minor Changes
+
+- [#233](https://github.com/Robot-Inventor/tsundoko/pull/233) [`5f07c92`](https://github.com/Robot-Inventor/tsundoko/commit/5f07c9293db622b7372f13fb1737589a4acf0ad7) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: let users customize the left and right swipe actions
+
+- [#262](https://github.com/Robot-Inventor/tsundoko/pull/262) [`7974017`](https://github.com/Robot-Inventor/tsundoko/commit/7974017348b032445daecd07fa9fd31dfbb56242) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: display X Articles in reader view
+
+- [#259](https://github.com/Robot-Inventor/tsundoko/pull/259) [`e2c3b44`](https://github.com/Robot-Inventor/tsundoko/commit/e2c3b44435d723fd9808b2aeeb835785f8a8e5c8) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: highlight code blocks with declared languages or WebGPU
+
+- [#218](https://github.com/Robot-Inventor/tsundoko/pull/218) [`6ddbe4f`](https://github.com/Robot-Inventor/tsundoko/commit/6ddbe4f0a3dbe4f242836c6e0c6c4366affd444c) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: add View Transitions for Reader View
+
+- [#266](https://github.com/Robot-Inventor/tsundoko/pull/266) [`2939851`](https://github.com/Robot-Inventor/tsundoko/commit/293985120035f71a1de5ae8b2843a17498249bd2) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: change the UI font to Noto Sans JP
+
+### Patch Changes
+
+- [#238](https://github.com/Robot-Inventor/tsundoko/pull/238) [`b094585`](https://github.com/Robot-Inventor/tsundoko/commit/b0945852fece486a5e926a06858b58c659c9bfa7) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: save article bodies that contain GFM elements
+
+- [#246](https://github.com/Robot-Inventor/tsundoko/pull/246) [`bc4b2fe`](https://github.com/Robot-Inventor/tsundoko/commit/bc4b2feb27cee8d3f1556f526ab075d90bd41559) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - perf: defer embedding and image caching until after the bookmark save response
+
+- [#263](https://github.com/Robot-Inventor/tsundoko/pull/263) [`9a7d0f2`](https://github.com/Robot-Inventor/tsundoko/commit/9a7d0f22c5261d394c8cc985bb5a57b1a2287253) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: render the signed-in page in the app layout right after login
+
+- [#250](https://github.com/Robot-Inventor/tsundoko/pull/250) [`201eb4d`](https://github.com/Robot-Inventor/tsundoko/commit/201eb4d3ec69ac79ae8909fa66278a78c873f78a) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - chore: remove fixable oxlint-disable directives and fix the underlying lint violations
+
+- [#238](https://github.com/Robot-Inventor/tsundoko/pull/238) [`b094585`](https://github.com/Robot-Inventor/tsundoko/commit/b0945852fece486a5e926a06858b58c659c9bfa7) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: add contents:backfill script that re-fetches article bodies
+
+- [#268](https://github.com/Robot-Inventor/tsundoko/pull/268) [`1ed8f5f`](https://github.com/Robot-Inventor/tsundoko/commit/1ed8f5f3277ac142c23caf805539630212f69261) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: improve View Transitions
+
+- [#235](https://github.com/Robot-Inventor/tsundoko/pull/235) [`e3f2554`](https://github.com/Robot-Inventor/tsundoko/commit/e3f25549eb9abb8ae98447be414a8aecc00888f6) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore: update tracking parameter rules
+
 ## 0.3.1
 
 ### Patch Changes
