@@ -1,5 +1,6 @@
+import { expect, inject } from "vitest";
 import { readFile, readdir } from "node:fs/promises";
-import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { createHash } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
@@ -12,9 +13,31 @@ interface TestDatabase {
     database: ReturnType<typeof drizzle>;
 }
 
+const createTestDatabase = async (): Promise<string> => {
+    const { testPath } = expect.getState();
+
+    if (!testPath) {
+        throw new Error("Cannot create a test database outside a test file.");
+    }
+
+    const name = `suite_${createHash("sha256").update(testPath).digest("base64url")}`;
+    const uri = new URL(inject("testDatabaseUri"));
+    const admin = postgres(uri.href);
+
+    try {
+        await admin`drop database if exists ${admin(name)} with (force)`;
+        await admin`create database ${admin(name)}`;
+    } finally {
+        await admin.end();
+    }
+
+    uri.pathname = `/${name}`;
+
+    return uri.href;
+};
+
 const startTestDatabase = async (): Promise<TestDatabase> => {
-    const container = await new PostgreSqlContainer("pgvector/pgvector:pg16").start();
-    const connectionUri = container.getConnectionUri();
+    const connectionUri = await createTestDatabase();
     const client = postgres(connectionUri);
     const files = (await readdir(migrationDirectory)).filter((name) => name.endsWith(".sql")).sort();
     const statements = await Promise.all(
@@ -39,4 +62,4 @@ const startTestDatabase = async (): Promise<TestDatabase> => {
     };
 };
 
-export { containerTimeoutMs, startTestDatabase, type TestDatabase };
+export { containerTimeoutMs, createTestDatabase, startTestDatabase, type TestDatabase };
