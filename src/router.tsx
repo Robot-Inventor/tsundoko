@@ -8,14 +8,7 @@ import { setUnauthorizedHandler } from "./lib/authFetch";
 import { shareRoute } from "./shareRoute";
 
 const routeTree = rootRoute.addChildren([
-    appLayoutRoute.addChildren([
-        archiveRoute,
-        homeRoute,
-        readerRoute,
-        settingsRoute,
-        shareRoute,
-        tagRoute
-    ]),
+    appLayoutRoute.addChildren([archiveRoute, homeRoute, readerRoute, settingsRoute, shareRoute, tagRoute]),
     authLayoutRoute.addChildren([loginRoute, signupRoute])
 ]);
 
