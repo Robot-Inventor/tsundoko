@@ -25,7 +25,7 @@ interface ReaderArticleProps {
 const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArticleProps): ReactNode => {
     const { t: translate } = useTranslation();
     const embed = embedFromUrl(bookmark.url);
-    const articleRef = useReaderCodeHighlighting(embed?.kind === "xPost" ? null : bookmark.content);
+    const articleRef = useReaderCodeHighlighting(bookmark.content);
 
     const fallbackContent = bookmark.description ? (
         <p className="wrap-anywhere">{bookmark.description}</p>
@@ -39,7 +39,7 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
 
             <ReaderTags tags={bookmark.tags} />
 
-            {embed?.kind === "xPost" ? (
+            {embed?.kind === "xPost" && !bookmark.content ? (
                 <XPostEmbed title={bookmark.title} tweetId={embed.tweetId} />
             ) : (
                 <>
