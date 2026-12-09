@@ -1,0 +1,34 @@
+.reader-markdown [data-reader-theme] {
+    color: light-dark(var(--hls-light), var(--hls-dark));
+    font-style: var(--hls-light-font-style);
+    font-weight: var(--hls-light-font-weight);
+    text-decoration: var(--hls-light-text-decoration);
+}
+
+@media (prefers-color-scheme: dark) {
+    .reader-markdown [data-reader-theme] {
+        font-style: var(--hls-dark-font-style);
+        font-weight: var(--hls-dark-font-weight);
+        text-decoration: var(--hls-dark-text-decoration);
+    }
+}
+
+.reader-markdown [data-reader-token="comment"] {
+    color: light-dark(#57606a, #8b949e);
+}
+
+.reader-markdown :is([data-reader-token="keyword"], [data-reader-token="operator"]) {
+    color: light-dark(#a40e26, #ff7b72);
+}
+
+.reader-markdown [data-reader-token="string"] {
+    color: light-dark(#0a3069, #a5d6ff);
+}
+
+.reader-markdown :is([data-reader-token="number"], [data-reader-token="constant"]) {
+    color: light-dark(#0550ae, #79c0ff);
+}
+
+.reader-markdown :is([data-reader-token="type"], [data-reader-token="function"]) {
+    color: light-dark(#6639ba, #d2a8ff);
+}

@@ -1,5 +1,6 @@
 import "@pierre/words/styles.css";
 import { XPostEmbed, YouTubeEmbed } from "./ReaderEmbeds";
+import { readerCodePlugins, useReaderCodeHighlighting } from "./readerCodeHighlighting";
 import { Markdown } from "@pierre/words/react";
 import type { ReactNode } from "react";
 import { ReaderArticleHeader } from "./ReaderArticleHeader";
@@ -23,6 +24,8 @@ interface ReaderArticleProps {
 
 const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArticleProps): ReactNode => {
     const { t: translate } = useTranslation();
+    const embed = embedFromUrl(bookmark.url);
+    const articleRef = useReaderCodeHighlighting(embed?.kind === "xPost" ? null : bookmark.content);
 
     const fallbackContent = bookmark.description ? (
         <p className="wrap-anywhere">{bookmark.description}</p>
@@ -30,10 +33,8 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
         <p className="text-muted-foreground">{translate("reader.noContent")}</p>
     );
 
-    const embed = embedFromUrl(bookmark.url);
-
     return (
-        <article className="mx-auto max-w-3xl space-y-6">
+        <article className="mx-auto max-w-3xl space-y-6" ref={articleRef}>
             <ReaderArticleHeader bookmark={bookmark} headingRef={headingRef} />
 
             <ReaderTags tags={bookmark.tags} />
@@ -44,7 +45,12 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
                 <>
                     {embed?.kind === "youtube" && <YouTubeEmbed title={bookmark.title} videoId={embed.videoId} />}
                     {bookmark.content ? (
-                        <Markdown components={markdownComponents} mode="static">
+                        <Markdown
+                            className="reader-markdown"
+                            components={markdownComponents}
+                            mode="static"
+                            plugins={readerCodePlugins}
+                        >
                             {bookmark.content}
                         </Markdown>
                     ) : (
