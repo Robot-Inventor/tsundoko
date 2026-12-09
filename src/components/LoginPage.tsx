@@ -6,8 +6,8 @@ import { authErrorMessage } from "../lib/errorMessage";
 import { useTranslation } from "react-i18next";
 
 const LoginPage = (): ReactNode => {
-    const { needsSetup, signupEnabled } = useLoaderData({ from: "/login" });
-    const { redirect } = useSearch({ from: "/login" });
+    const { needsSetup, signupEnabled } = useLoaderData({ from: "/auth/login" });
+    const { redirect } = useSearch({ from: "/auth/login" });
     const router = useRouter();
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);

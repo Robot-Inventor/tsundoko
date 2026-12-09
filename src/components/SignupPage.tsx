@@ -66,7 +66,7 @@ const SignupForm = ({
 };
 
 const SignupPage = (): ReactNode => {
-    const { needsSetup } = useLoaderData({ from: "/signup" });
+    const { needsSetup } = useLoaderData({ from: "/auth/signup" });
     const router = useRouter();
     const [email, setEmail] = useState("");
     const [name, setName] = useState("");

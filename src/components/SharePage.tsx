@@ -31,8 +31,8 @@ const reportOutcome = (outcome: ShareOutcome, translate: TFunction): void => {
 };
 
 const SharePage = (): ReactNode => {
-    const { requiresConfirmation, urls } = useLoaderData({ from: "/share" });
-    const { tags } = useSearch({ from: "/share" });
+    const { requiresConfirmation, urls } = useLoaderData({ from: "/app/share" });
+    const { tags } = useSearch({ from: "/app/share" });
     const navigate = useNavigate();
     const redirectToLogin = useLoginRedirect();
     const { mutateAsync: shareBookmarks } = useShareBookmarks();
