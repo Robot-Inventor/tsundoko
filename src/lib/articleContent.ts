@@ -34,7 +34,7 @@ const extractArticleContent = async (html: string): Promise<string | null> => {
             return null;
         }
 
-        const article = new Readability(document).parse();
+        const article = new Readability(document, { keepClasses: true }).parse();
 
         if (!article?.content) {
             return null;
