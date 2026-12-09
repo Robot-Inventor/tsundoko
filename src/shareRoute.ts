@@ -9,8 +9,8 @@ import {
 import { createRoute, redirect } from "@tanstack/react-router";
 import { savePendingShare, takePendingShare } from "./lib/pendingShare";
 import { SharePage } from "./components/SharePage";
+import { appLayoutRoute } from "./layoutRoutes";
 import { getAuthState } from "./lib/authClient";
-import { rootRoute } from "./rootRoute";
 
 interface ShareSearch extends SharedContent {
     confirm?: string;
@@ -65,7 +65,7 @@ const shareRoute = createRoute({
         });
     },
     component: SharePage,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => appLayoutRoute,
     loader: ({ deps, location }): ShareRequest => {
         if (Object.keys(deps).length) {
             const internalShare = isInternalShare(location.state);
@@ -88,4 +88,4 @@ const shareRoute = createRoute({
     validateSearch: shareSearch
 });
 
-export { shareRoute };
+export { shareRoute, type ShareSearch };

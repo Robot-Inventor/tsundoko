@@ -30,7 +30,7 @@ const MobileSearchToggle = ({ search, visible }: { search: UseSearchResult; visi
     const buttonRef = useRef<HTMLButtonElement>(null);
     const wasOpen = useRef(false);
     const readerId = useMatch({
-        from: "/reader/$bookmarkId",
+        from: "/app/reader/$bookmarkId",
         select: (match) => match.params.bookmarkId,
         shouldThrow: false
     });

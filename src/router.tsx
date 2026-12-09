@@ -1,3 +1,4 @@
+import { appLayoutRoute, authLayoutRoute } from "./layoutRoutes";
 import { archiveRoute, homeRoute, settingsRoute, tagRoute } from "./bookmarkRoutes";
 import { loginRoute, signupRoute } from "./authRoutes";
 import { createRouter } from "@tanstack/react-router";
@@ -7,14 +8,15 @@ import { setUnauthorizedHandler } from "./lib/authFetch";
 import { shareRoute } from "./shareRoute";
 
 const routeTree = rootRoute.addChildren([
-    archiveRoute,
-    homeRoute,
-    loginRoute,
-    readerRoute,
-    settingsRoute,
-    shareRoute,
-    signupRoute,
-    tagRoute
+    appLayoutRoute.addChildren([
+        archiveRoute,
+        homeRoute,
+        readerRoute,
+        settingsRoute,
+        shareRoute,
+        tagRoute
+    ]),
+    authLayoutRoute.addChildren([loginRoute, signupRoute])
 ]);
 
 const isReaderPath = (pathname: string): boolean => pathname.startsWith("/reader/");

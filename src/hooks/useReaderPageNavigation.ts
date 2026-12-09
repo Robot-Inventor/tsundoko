@@ -16,7 +16,7 @@ interface ReaderNavigationState {
 }
 
 const useReaderPageNavigation = (bookmarkId: string): ReaderNavigationState => {
-    const listSearch = useSearch({ from: "/reader/$bookmarkId" });
+    const listSearch = useSearch({ from: "/app/reader/$bookmarkId" });
 
     const context = useMemo(() => toReaderListContext(listSearch), [listSearch]);
     const { close, open } = useReaderNavigation(context);

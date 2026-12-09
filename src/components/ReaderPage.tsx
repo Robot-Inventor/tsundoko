@@ -10,7 +10,7 @@ import { useReaderScroll } from "../hooks/useReaderScroll";
 import { useTranslation } from "react-i18next";
 
 const ReaderPage = (): ReactNode => {
-    const { bookmarkId } = useParams({ from: "/reader/$bookmarkId" });
+    const { bookmarkId } = useParams({ from: "/app/reader/$bookmarkId" });
     const bookmark = useReaderContent(bookmarkId);
     const { t: translate } = useTranslation();
     const { context, gestures, neighbors } = useReaderPageNavigation(bookmarkId);

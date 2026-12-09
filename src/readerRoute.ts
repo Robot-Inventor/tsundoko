@@ -1,16 +1,16 @@
 import { ReaderPage } from "./components/ReaderPage";
+import { appLayoutRoute } from "./layoutRoutes";
 import { createRoute } from "@tanstack/react-router";
 import { loadReaderContent } from "./lib/readerContent";
 import { parseReaderListSearch } from "./lib/readerListContext";
 import { queryClient } from "./lib/queryClient";
 import { queryKeys } from "./lib/queryKeys";
 import { requireSignedIn } from "./routeAuth";
-import { rootRoute } from "./rootRoute";
 
 const readerRoute = createRoute({
     beforeLoad: requireSignedIn,
     component: ReaderPage,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => appLayoutRoute,
     loader: ({ params }) =>
         queryClient.query({
             queryFn: () => loadReaderContent(params.bookmarkId),

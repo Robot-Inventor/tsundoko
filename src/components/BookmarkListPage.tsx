@@ -115,7 +115,7 @@ const HomePage = (): ReactNode => <BookmarkListPage />;
 const ArchivePage = (): ReactNode => <BookmarkListPage archived />;
 
 const TagPage = (): ReactNode => {
-    const { tag } = useParams({ from: "/tags/$tag" });
+    const { tag } = useParams({ from: "/app/tags/$tag" });
 
     return <BookmarkListPage tag={tag} />;
 };

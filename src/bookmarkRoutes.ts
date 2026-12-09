@@ -1,14 +1,14 @@
 import { ArchivePage, HomePage, TagPage } from "./components/BookmarkListPage";
 import { SettingsPage } from "./components/SettingsPage";
+import { appLayoutRoute } from "./layoutRoutes";
 import { createRoute } from "@tanstack/react-router";
 import { parseListSearch } from "./lib/searchQuery";
 import { requireSignedIn } from "./routeAuth";
-import { rootRoute } from "./rootRoute";
 
 const homeRoute = createRoute({
     beforeLoad: requireSignedIn,
     component: HomePage,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => appLayoutRoute,
     path: "/",
     validateSearch: parseListSearch
 });
@@ -16,7 +16,7 @@ const homeRoute = createRoute({
 const archiveRoute = createRoute({
     beforeLoad: requireSignedIn,
     component: ArchivePage,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => appLayoutRoute,
     path: "/archive",
     validateSearch: parseListSearch
 });
@@ -24,14 +24,14 @@ const archiveRoute = createRoute({
 const settingsRoute = createRoute({
     beforeLoad: requireSignedIn,
     component: SettingsPage,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => appLayoutRoute,
     path: "/settings"
 });
 
 const tagRoute = createRoute({
     beforeLoad: requireSignedIn,
     component: TagPage,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => appLayoutRoute,
     path: "/tags/$tag",
     validateSearch: parseListSearch
 });
