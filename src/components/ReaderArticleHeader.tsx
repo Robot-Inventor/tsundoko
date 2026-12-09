@@ -25,7 +25,14 @@ const ReaderArticleHeader = ({ bookmark, headingRef }: ReaderArticleHeaderProps)
                 </a>
             </div>
 
-            <h1 className="text-2xl font-semibold wrap-anywhere" ref={headingRef} tabIndex={-1}>
+            {/* The pairing attribute marks only the transition target heading; a neighbor pane's
+                copy must never carry it, or two elements share one view-transition-name. */}
+            <h1
+                className="text-2xl font-semibold wrap-anywhere"
+                data-reader-heading={headingRef ? "" : null}
+                ref={headingRef}
+                tabIndex={-1}
+            >
                 {bookmark.title}
             </h1>
 
