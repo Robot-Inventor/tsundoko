@@ -20,7 +20,7 @@
         "@tanstack/react-router": "^1.171.0",
         "@xeet/core": "^0.1.2",
         "arkregex": "^0.0.20",
-        "arktype": "^3.0.4",
+        "arktype": "^3.0.5",
         "better-auth": "^1.7.30",
         "chardet": "^2.2.0",
         "class-variance-authority": "^0.7.1",
@@ -921,7 +921,7 @@
 
     "arkregex": ["arkregex@0.0.20", "", {}, "sha512-2CkuWH4Fh3GccndAYWpIsCjd2U4WjZ537jsScfhgzO4aLPPrHM1tC/KK0nPd1XWQr50LStzeimYv6PVko4Lb5w=="],
 
-    "arktype": ["arktype@3.0.4", "", { "bin": { "ark": "out/cli.js" } }, "sha512-oPr5Oea7N8ssQ36QxBQ6PSHe7dOhGy+h1ub3AYQea5l/Ej+LSKYRsCn8m+YL4tJDRrwKpJNLWghzrHfLxBeyJw=="],
+    "arktype": ["arktype@3.0.6", "", { "bin": { "ark": "out/cli.js" } }, "sha512-LQRqvx5U2fatyrH9EPCqtv38UFfWAn83jWb7zBjg7ijVJuOuYMdp/qf3yZjaltHI7mnqf84p1pYOM089yKQr2Q=="],
 
     "array-buffer-byte-length": ["array-buffer-byte-length@1.0.2", "", { "dependencies": { "call-bound": "^1.0.3", "is-array-buffer": "^3.0.5" } }, "sha512-LHE+8BuR7RYGDKvnrmcuSq3tDcKv9OFEXQt/HpbZhY7V6h0zlUXutnAD82GiFx9rdieCMjkvtcsPqBwgUl1Iiw=="],
 
