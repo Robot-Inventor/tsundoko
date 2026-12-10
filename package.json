@@ -49,7 +49,7 @@
     "@mozilla/readability": "^0.6.0",
     "@pierre/highlights": "^0.7.0",
     "@pierre/words": "^0.3.0",
-    "@tanstack/react-query": "^5.108.6",
+    "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
     "@xeet/core": "^0.1.2",
     "arkregex": "^0.0.21",
