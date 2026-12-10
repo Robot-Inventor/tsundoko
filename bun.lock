@@ -19,7 +19,7 @@
         "@tanstack/react-query": "^5.108.6",
         "@tanstack/react-router": "^1.171.0",
         "@xeet/core": "^0.1.2",
-        "arkregex": "^0.0.20",
+        "arkregex": "^0.0.21",
         "arktype": "^3.0.5",
         "better-auth": "^1.7.30",
         "chardet": "^2.2.0",
@@ -919,7 +919,7 @@
 
     "are-docs-informative": ["are-docs-informative@0.1.2", "", {}, "sha512-ivIO3M7NYwWxOmC0uU9wBGF/c6b8VdKmYuIbH6cwpvfw8W5MttFaecUmMqOl77D/rZU9ipN/eB1E17ry+SEI4Q=="],
 
-    "arkregex": ["arkregex@0.0.20", "", {}, "sha512-2CkuWH4Fh3GccndAYWpIsCjd2U4WjZ537jsScfhgzO4aLPPrHM1tC/KK0nPd1XWQr50LStzeimYv6PVko4Lb5w=="],
+    "arkregex": ["arkregex@0.0.21", "", {}, "sha512-+MRUo8K33zNPrd4al9j4oHpPp2v4Gd97UtzOz3yP/FpVsicK6u9hr+7/r9krLYV22rKBGAxMkE7dBuXi70lNrQ=="],
 
     "arktype": ["arktype@3.0.6", "", { "bin": { "ark": "out/cli.js" } }, "sha512-LQRqvx5U2fatyrH9EPCqtv38UFfWAn83jWb7zBjg7ijVJuOuYMdp/qf3yZjaltHI7mnqf84p1pYOM089yKQr2Q=="],
 
