@@ -146,12 +146,19 @@ html:has([data-reader-gesture]) {
 /* The clicked card's surface expands into the reader pane and back; its title morphs into the
    article heading, and its thumbnail (which the reader never shows) carries its own name so it
    fades in place instead of scaling with the card. fit-content keeps each title box on its words,
-   so the text morph moves the words instead of stretching their box. A scrolled reader un-pairs the
-   pane and heading, so a deep close fades away instead of flying in from above the viewport. A
-   pull-down duplicate only skips a rare mid-pull transition. */
+   so the text morph moves the words instead of stretching their box. A scrolled close pairs the
+   pane through the viewport-anchored capture prepared in readerTransition.ts (the pane box would
+   otherwise reach above the viewport and fly in from there); its heading stays unpaired for the
+   same reason. A pull-down duplicate only skips a rare mid-pull transition. */
 [data-reader-card-source],
 [data-reader-pane]:not([data-reader-scrolled]) {
     view-transition-name: reader-card;
+}
+
+/* The header is identical on both sides of a reader transition, so it keeps its own morph group and
+   stays put above the reader surface, which covers the header strip during a scrolled close. */
+[data-app-header] {
+    view-transition-name: app-header;
 }
 
 [data-reader-card-source] h2,
@@ -164,9 +171,89 @@ html:has([data-reader-gesture]) {
     view-transition-name: reader-thumb;
 }
 
+/* The source card keeps a paint-free box of its own so a scrolled close can point the reader
+   surface at the item without dragging the card's content along: pairing the surface with the card
+   itself would stretch the card's site name, favicon and description across the viewport, which
+   reads as them flying in from the top. */
+[data-reader-card-source]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+:root:active-view-transition-type(reader-close-scrolled) [data-reader-card-source] {
+    view-transition-name: none;
+}
+
+:root:active-view-transition-type(reader-close-scrolled) [data-reader-card-source]::before {
+    view-transition-name: reader-card;
+}
+
+/* While the surface shrinks it keeps a soft shadow, so its edges stay visible over the incoming
+   list; without it a surface painted in the page background would read as a plain fade. */
+:root:active-view-transition-type(reader-close-scrolled)::view-transition-old(reader-card) {
+    animation-name: reader-close-surface-out;
+}
+
+@keyframes reader-close-surface-out {
+    from {
+        opacity: 1;
+        box-shadow: 0 0 48px rgb(0 0 0 / 45%);
+    }
+    to {
+        opacity: 0;
+        box-shadow: 0 0 0 rgb(0 0 0 / 0%);
+    }
+}
+
 :root:has([data-reader-pane])::view-transition-new(reader-card) {
     object-fit: none;
     object-position: top center;
+}
+
+/* Mobile cards carry no background of their own, so during a scrolled close the incoming list is
+   dimmed and blurred: the shrinking reader surface stays fully visible against it until it settles
+   into the item, reading as an overlay that fades as the surface shrinks. The dim holds while the
+   surface is still travelling, then releases with the final settle. Reduced motion is excluded so
+   the instant swap below stays authoritative. */
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+    :root:active-view-transition-type(reader-close-scrolled)::view-transition-old(root) {
+        animation-name: reader-close-dim-out;
+    }
+
+    :root:active-view-transition-type(reader-close-scrolled)::view-transition-new(root) {
+        animation-name: reader-close-dim-in;
+    }
+}
+
+@keyframes reader-close-dim-out {
+    from {
+        opacity: 1;
+        filter: brightness(0.4) blur(8px);
+    }
+    60% {
+        opacity: 1;
+        filter: brightness(0.4) blur(8px);
+    }
+    to {
+        opacity: 0;
+        filter: none;
+    }
+}
+
+@keyframes reader-close-dim-in {
+    from {
+        opacity: 0;
+        filter: brightness(0.4) blur(8px);
+    }
+    60% {
+        opacity: 1;
+        filter: brightness(0.4) blur(8px);
+    }
+    to {
+        opacity: 1;
+        filter: none;
+    }
 }
 
 /* Reader open/close morphs the clicked card into the article and back; with reduced motion the views swap instantly. */
