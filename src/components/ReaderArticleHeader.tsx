@@ -44,14 +44,14 @@ const ReaderArticleHeader = ({ bookmark, headingRef }: ReaderArticleHeaderProps)
                         })}
                     </span>
                 )}
-                {bookmark.readingTime !== null && (
-                    <span>{translate("reader.readingTime", { minutes: bookmark.readingTime })}</span>
-                )}
                 <span>
                     {translate("reader.addedAt", {
                         date: formatDateTime(locale, bookmark.addedAt, translate("common.unknownDate"))
                     })}
                 </span>
+                {bookmark.readingTime !== null && (
+                    <span>{translate("reader.readingTime", { minutes: bookmark.readingTime })}</span>
+                )}
             </div>
         </div>
     );
