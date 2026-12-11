@@ -1,9 +1,7 @@
 import { clearReaderScrollOffsets, getReaderScrollOffset, saveReaderScrollOffset } from "../lib/readerScroll";
+import { markReaderTransitionSource, syncReaderScrolledMark } from "../lib/readerTransition";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { markReaderTransitionSource } from "../lib/readerTransition";
 import { useRouter } from "@tanstack/react-router";
-
-const scrollThresholdPx = 0;
 
 const useReaderScroll = (bookmarkId: string, reset: () => void): React.RefObject<HTMLHeadingElement | null> => {
     const router = useRouter();
@@ -37,21 +35,16 @@ const useReaderScroll = (bookmarkId: string, reset: () => void): React.RefObject
         headingRef.current?.focus({ preventScroll: true });
     }, [bookmarkId, reset]);
 
-    // The card-to-pane pair only morphs while the reader is unscrolled; a scrolled close then fades
-    // the full-screen view away instead of flying in from above the viewport. The attribute starts
-    // absent (paired), which is the entry state, and scroll events — including the restore that runs
-    // a frame after an article switch — keep it current.
+    // The pane keeps this attribute while scrolled so the off-screen heading never pairs with a
+    // card title, and readerTransition.ts reads it to capture a viewport-anchored pane surface on
+    // close. The attribute starts absent (paired), which is the entry state — the window still
+    // carries the list's scroll offset while the reader mounts, and the router scrolls to top
+    // afterwards — and scroll events keep it current while reading.
     useEffect(() => {
-        const markPaneScrolled = (): void => {
-            headingRef.current
-                ?.closest("[data-reader-pane]")
-                ?.toggleAttribute("data-reader-scrolled", window.scrollY > scrollThresholdPx);
-        };
-
-        window.addEventListener("scroll", markPaneScrolled, { passive: true });
+        window.addEventListener("scroll", syncReaderScrolledMark, { passive: true });
 
         return (): void => {
-            window.removeEventListener("scroll", markPaneScrolled);
+            window.removeEventListener("scroll", syncReaderScrolledMark);
         };
     }, []);
 

@@ -54,7 +54,10 @@ const AppHeader = ({
     }, []);
 
     return (
-        <header className="sticky top-0 z-20 flex h-[calc(3.5rem_+_env(safe-area-inset-top))] items-center gap-2 border-b bg-background px-3 pt-[env(safe-area-inset-top)] md:px-4">
+        <header
+            data-app-header=""
+            className="sticky top-0 z-20 flex h-[calc(3.5rem_+_env(safe-area-inset-top))] items-center gap-2 border-b bg-background px-3 pt-[env(safe-area-inset-top)] md:px-4"
+        >
             <MobileMenu
                 finalFocus={() => (window.matchMedia(desktopLayout).matches ? desktopHomeLink.current : true)}
                 onOpenChange={setMenuOpen}
