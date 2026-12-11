@@ -1,6 +1,6 @@
 import { apiError } from "./lib/apiError";
 import { auth } from "./lib/auth";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { httpStatus } from "./lib/httpStatus";
 
 interface AuthEnv {
@@ -10,7 +10,7 @@ interface AuthEnv {
     };
 }
 
-const requireAuth = createMiddleware<AuthEnv>(async (context, next) => {
+const requireAuth = defineMiddleware<AuthEnv>(async (context, next) => {
     const session = await auth.api.getSession({ headers: context.req.raw.headers });
 
     if (!session) {

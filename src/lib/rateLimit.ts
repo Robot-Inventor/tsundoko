@@ -2,7 +2,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
 import type { AuthEnv } from "../authMiddleware";
 import { apiError } from "./apiError";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { httpStatus } from "./httpStatus";
 
 const rateLimitWindowSeconds = 60;
@@ -41,7 +41,7 @@ const rateLimitMiddleware = (
     consume: (key: string) => Promise<RateLimitResult>,
     key: RateLimitKey = userIdRateLimitKey
 ): MiddlewareHandler<AuthEnv> =>
-    createMiddleware<AuthEnv>(async (context, next) => {
+    defineMiddleware<AuthEnv>(async (context, next) => {
         const result = await consume(key(context));
 
         if (!result.allowed) {
