@@ -164,6 +164,11 @@ html:has([data-reader-gesture]) {
     view-transition-name: reader-thumb;
 }
 
+:root:has([data-reader-pane])::view-transition-new(reader-card) {
+    object-fit: none;
+    object-position: top center;
+}
+
 /* Reader open/close morphs the clicked card into the article and back; with reduced motion the views swap instantly. */
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),
