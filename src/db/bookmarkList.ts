@@ -3,7 +3,9 @@ import {
     type BookmarkListFilter,
     type ReadingTimeFilter,
     type SavedBookmarkPage,
-    bookmarkPageSize
+    bookmarkPageSize,
+    readingTimeMediumMax,
+    readingTimeShortMax
 } from "../lib/bookmark";
 import { type BookmarkListItem, bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
 import { type SQL, and, cosineDistance, eq, gte, isNotNull, isNull, lt, not, or, sql } from "drizzle-orm";
@@ -21,10 +23,6 @@ const vectorResultLimit = 20;
 const lookaheadRows = 1;
 const lastRowOffset = -1;
 const noRows = 0;
-
-// 読了時間フィルターの境界値(分)。「5分未満」「5〜15分」「15分以上」の3つの範囲を作る。
-const readingTimeShortMax = 5;
-const readingTimeMediumMax = 15;
 
 // 本文がなく読了時間が未計算のアイテムは「5分未満」に含め、より長い範囲には含めない。
 const readingTimeCondition = (range: ReadingTimeFilter | null): SQL | null => {
