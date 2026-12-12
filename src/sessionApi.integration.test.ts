@@ -178,7 +178,7 @@ describe("single session revocation", () => {
         });
 
         const strangerApp = await buildApp(otherUserId);
-        const deleteResponse = await strangerApp.request("/api/sessions/session-9", { method: "DELETE" });
+        const deleteResponse = await strangerApp.request("/api/sessions/session-1", { method: "DELETE" });
 
         expect(deleteResponse.status).toBe(notFoundStatus);
 
