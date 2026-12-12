@@ -5,8 +5,8 @@ const sortByValues = [
     "oldest",
     "publishedNewest",
     "publishedOldest",
-    "readingTimeLongest",
     "readingTimeShortest",
+    "readingTimeLongest",
     "titleAsc",
     "titleDesc"
 ] as const;
