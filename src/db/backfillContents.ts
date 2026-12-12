@@ -9,13 +9,17 @@ import { readingTimeFromContent } from "../lib/readingTime";
 
 const backfillContents = async (): Promise<void> => {
     const targets = await db
-        .select({ id: bookmarks.id, url: bookmarks.url })
+        .select({
+            id: bookmarks.id,
+            title: bookmarks.title,
+            url: bookmarks.url
+        })
         .from(bookmarks)
         .where(isNull(bookmarks.content));
 
     const failed: string[] = [];
 
-    for (const { id, url } of targets) {
+    for (const { id, title, url } of targets) {
         try {
             const { preview } = await getPreview(new URL(url));
 
@@ -27,11 +31,12 @@ const backfillContents = async (): Promise<void> => {
                     publishedAt: preview.publishedAt ?? null,
                     readingTime: readingTimeFromContent(preview.content),
                     siteName: preview.siteName,
-                    thumbnailUrl: preview.thumbnailUrl,
-                    title: preview.title
+                    thumbnailUrl: preview.thumbnailUrl
                 } as const;
 
-                const embedding = embeddingsEnabled ? await embed(embeddingInput(updated), "backfill") : null;
+                const embedding = embeddingsEnabled
+                    ? await embed(embeddingInput({ ...updated, title }), "backfill")
+                    : null;
 
                 await db
                     .update(bookmarks)
