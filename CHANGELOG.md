@@ -1,5 +1,43 @@
 # tsundoko
 
+## 0.5.0
+
+### Minor Changes
+
+- [#301](https://github.com/Robot-Inventor/tsundoko/pull/301) [`fb1fe46`](https://github.com/Robot-Inventor/tsundoko/commit/fb1fe46717782ad0ca8bd4769cbb8b60091a47db) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: let users view and revoke active sign-in sessions
+
+### Patch Changes
+
+- [#288](https://github.com/Robot-Inventor/tsundoko/pull/288) [`f3d908a`](https://github.com/Robot-Inventor/tsundoko/commit/f3d908a183f829a728d0adadbc26b7ed21f6bca6) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - refactor: simplify client requests, remove unused UI code and consolidate test fixtures
+
+- [#293](https://github.com/Robot-Inventor/tsundoko/pull/293) [`a871909`](https://github.com/Robot-Inventor/tsundoko/commit/a871909d99a26be1e5124bb62bcf9143f7095ea3) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: respect reading time filters when adding, archiving, or restoring bookmarks in cached lists
+
+- [#294](https://github.com/Robot-Inventor/tsundoko/pull/294) [`2811b4c`](https://github.com/Robot-Inventor/tsundoko/commit/2811b4cde9985640e2f4acc77795c366e0cd72ce) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: prevent transient reader errors from being cached as missing articles
+
+- [#295](https://github.com/Robot-Inventor/tsundoko/pull/295) [`d26167c`](https://github.com/Robot-Inventor/tsundoko/commit/d26167c606a13ba0ca8e0e3995d387a62bb39434) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: avoid caching reader request failures as missing articles
+
+- [#280](https://github.com/Robot-Inventor/tsundoko/pull/280) [`34815e2`](https://github.com/Robot-Inventor/tsundoko/commit/34815e241d880ef49965e050331c4dbd446bf869) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: stabilize reader view transitions while article content loads
+
+- [#288](https://github.com/Robot-Inventor/tsundoko/pull/288) [`f3d908a`](https://github.com/Robot-Inventor/tsundoko/commit/f3d908a183f829a728d0adadbc26b7ed21f6bca6) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - refactor: simplify bookmark ordering, reader navigation and tag updates
+
+- [#291](https://github.com/Robot-Inventor/tsundoko/pull/291) [`daa68df`](https://github.com/Robot-Inventor/tsundoko/commit/daa68dfabef4807392ac7d0f25a16745fb97dc8c) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: preserve bookmark titles when backfilling article content
+
+- [#298](https://github.com/Robot-Inventor/tsundoko/pull/298) [`9746d1e`](https://github.com/Robot-Inventor/tsundoko/commit/9746d1ee833f2d39acb8df7066d41ede4e97dfab) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: invalidate cached search results after archiving or restoring bookmarks
+
+- [#292](https://github.com/Robot-Inventor/tsundoko/pull/292) [`fba003d`](https://github.com/Robot-Inventor/tsundoko/commit/fba003d5795624cdd17ebb1757b2e1417b5923db) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: commit pending bookmark actions on page exit
+
+- [#276](https://github.com/Robot-Inventor/tsundoko/pull/276) [`71dd0c7`](https://github.com/Robot-Inventor/tsundoko/commit/71dd0c721322a70e01fdf0e2b02fcdd550677423) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: show estimated reading time after dates in the reader view
+
+- [#283](https://github.com/Robot-Inventor/tsundoko/pull/283) [`8dd9cf7`](https://github.com/Robot-Inventor/tsundoko/commit/8dd9cf7a404fb5cd8fcbfd68fc535318e77f306b) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: improve View Transitions
+
+- [#296](https://github.com/Robot-Inventor/tsundoko/pull/296) [`d4c6517`](https://github.com/Robot-Inventor/tsundoko/commit/d4c6517f2daa1b49838474402e7eaf1f68c1daad) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: prevent delayed initial embeddings from overwriting bookmark edits
+
+- [#300](https://github.com/Robot-Inventor/tsundoko/pull/300) [`18e5ff5`](https://github.com/Robot-Inventor/tsundoko/commit/18e5ff5c512e490aa5c9508bcc17efd3ae9bb98e) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: require share confirmation for cross-site /share links even without a referrer
+
+- [#299](https://github.com/Robot-Inventor/tsundoko/pull/299) [`672f5b6`](https://github.com/Robot-Inventor/tsundoko/commit/672f5b68a2898af6182b95d0842542cf7777384d) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: apply the reading time filter to semantic search related results
+
+- [#297](https://github.com/Robot-Inventor/tsundoko/pull/297) [`25b5150`](https://github.com/Robot-Inventor/tsundoko/commit/25b5150427743db81fea8f5748852858e962c12d) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: reorder reading time options in the sort menu to list shortest first
+
 ## 0.4.0
 
 ### Minor Changes
