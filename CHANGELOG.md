@@ -1,5 +1,19 @@
 # tsundoko
 
+## 0.4.1
+
+### Patch Changes
+
+- [#288](https://github.com/Robot-Inventor/tsundoko/pull/288) [`f3d908a`](https://github.com/Robot-Inventor/tsundoko/commit/f3d908a183f829a728d0adadbc26b7ed21f6bca6) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - refactor: simplify client requests, remove unused UI code and consolidate test fixtures
+
+- [#280](https://github.com/Robot-Inventor/tsundoko/pull/280) [`34815e2`](https://github.com/Robot-Inventor/tsundoko/commit/34815e241d880ef49965e050331c4dbd446bf869) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: stabilize reader view transitions while article content loads
+
+- [#288](https://github.com/Robot-Inventor/tsundoko/pull/288) [`f3d908a`](https://github.com/Robot-Inventor/tsundoko/commit/f3d908a183f829a728d0adadbc26b7ed21f6bca6) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - refactor: simplify bookmark ordering, reader navigation and tag updates
+
+- [#276](https://github.com/Robot-Inventor/tsundoko/pull/276) [`71dd0c7`](https://github.com/Robot-Inventor/tsundoko/commit/71dd0c721322a70e01fdf0e2b02fcdd550677423) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: show estimated reading time after dates in the reader view
+
+- [#283](https://github.com/Robot-Inventor/tsundoko/pull/283) [`8dd9cf7`](https://github.com/Robot-Inventor/tsundoko/commit/8dd9cf7a404fb5cd8fcbfd68fc535318e77f306b) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: improve View Transitions
+
 ## 0.4.0
 
 ### Minor Changes
