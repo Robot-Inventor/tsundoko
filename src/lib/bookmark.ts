@@ -42,6 +42,15 @@ type BookmarkScope = "active" | "archived";
 
 type ReadingTimeFilter = "long" | "medium" | "short";
 
+const readingTimeShortMax = 5;
+const readingTimeMediumMax = 15;
+
+const readingTimeRange = (minutes: number | null): ReadingTimeFilter => {
+    if (minutes === null || minutes < readingTimeShortMax) return "short";
+
+    return minutes < readingTimeMediumMax ? "medium" : "long";
+};
+
 interface BookmarkListFilter {
     query: string;
     readingTime?: ReadingTimeFilter | null;
@@ -60,5 +69,8 @@ export {
     type SavedBookmarkPage,
     bookmarkPageSize,
     httpStatus,
-    maxBookmarkPageSize
+    maxBookmarkPageSize,
+    readingTimeMediumMax,
+    readingTimeRange,
+    readingTimeShortMax
 };

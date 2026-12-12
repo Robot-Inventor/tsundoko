@@ -1,4 +1,4 @@
-import type { Bookmark, BookmarkScope } from "./bookmark";
+import { type Bookmark, type BookmarkScope, readingTimeRange } from "./bookmark";
 import { type BookmarkListData, insertBookmarkIntoPages, removeBookmarkFromPages } from "./bookmarkListCache";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { parseBookmarkListFilter, queryKeys } from "./queryKeys";
@@ -41,6 +41,7 @@ const applyActionToData = (key: QueryKey, data: BookmarkListData, { bookmark, ki
     const belongs =
         targetScope[kind] === filter.scope &&
         !filter.query &&
+        (filter.readingTime === null || filter.readingTime === readingTimeRange(bookmark.readingTime)) &&
         (!filter.tag || bookmark.tags.some((name) => tagNameKey(name) === tagNameKey(filter.tag)));
 
     if (kind === "add" && !belongs) {
