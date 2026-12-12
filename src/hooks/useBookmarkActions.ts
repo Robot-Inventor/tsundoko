@@ -1,6 +1,6 @@
 import { type BookmarkActionKind, type PendingBookmarkAction, captureBookmarkLists } from "../lib/bookmarkActions";
 import { appToastManager, toastTimeoutMs } from "../lib/appToast";
-import { createContext, useCallback, useContext, useMemo, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import type { Bookmark } from "../lib/bookmark";
 import { i18n } from "../lib/i18n";
 import { queryKeys } from "../lib/queryKeys";
@@ -34,13 +34,11 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
     }, []);
 
     const undo = useCallback(
-        (id: string): void => {
-            const action = pending.current.get(id);
-
-            if (!action) return;
+        (action: PendingBookmarkAction): void => {
+            if (toastOwner.current !== action) return;
 
             clearTimeout(action.timer);
-            pending.current.delete(id);
+            pending.current.delete(action.bookmark.id);
             rebuild();
 
             if (!pending.current.size) {
@@ -54,21 +52,31 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
 
     const commit = useCallback(
         (action: PendingBookmarkAction): void => {
-            if (pending.current.get(action.bookmark.id) !== action) return;
+            if (!action.timer || pending.current.get(action.bookmark.id) !== action) return;
 
+            clearTimeout(action.timer);
+            delete action.timer;
             closeToast(action);
             mutate(action);
         },
         [closeToast, mutate, pending]
     );
 
+    useEffect(() => {
+        const commitPending = (): void => {
+            pending.current.forEach(commit);
+        };
+
+        window.addEventListener("pagehide", commitPending);
+
+        return (): void => {
+            window.removeEventListener("pagehide", commitPending);
+        };
+    }, [commit, pending]);
+
     const requestAction = useCallback(
         (kind: BookmarkActionKind, bookmark: Bookmark): void => {
-            const previous = pending.current.get(bookmark.id);
-
-            if (previous) {
-                clearTimeout(previous.timer);
-            }
+            clearTimeout(pending.current.get(bookmark.id)?.timer);
 
             if (!pending.current.size) {
                 void queryClient.cancelQueries({ queryKey: queryKeys.bookmarkLists });
@@ -91,15 +99,14 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
                 actionProps: {
                     children: i18n.t("common.undo"),
                     onClick: () => {
-                        undo(bookmark.id);
+                        undo(action);
                     }
                 },
                 id: actionToastId,
                 onClose: () => {
-                    if (toastOwner.current !== action || pending.current.get(bookmark.id) !== action) return;
+                    if (toastOwner.current !== action) return;
 
                     toastOwner.current = null;
-                    clearTimeout(action.timer);
                     commit(action);
                 },
                 timeout: 0,

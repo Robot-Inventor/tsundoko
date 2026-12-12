@@ -13,7 +13,7 @@ type QuerySnapshot = readonly [QueryKey, BookmarkListData | undefined];
 interface PendingBookmarkAction {
     bookmark: Bookmark;
     kind: BookmarkActionKind;
-    timer: number;
+    timer?: number;
 }
 
 const targetScope = {
@@ -75,18 +75,26 @@ const restoreBookmarkLists = (queryClient: QueryClient, snapshots: readonly Quer
 const applyActionToSnapshots = (snapshots: readonly QuerySnapshot[], action: ListChange): readonly QuerySnapshot[] =>
     snapshots.map(([key, data]) => [key, data ? applyActionToData(key, data, action) : data]);
 
+const actionRequestOptions = {
+    init: {
+        keepalive: true
+    }
+} as const;
+
 const sendActionRequest = async ({ bookmark, kind }: PendingBookmarkAction): Promise<Response> => {
     const params = idParam(bookmark.id);
-
     const response =
         kind === "delete"
-            ? await bookmarkClient.api.bookmarks[":id"].$delete(params)
-            : await bookmarkClient.api.bookmarks[":id"].$patch({
-                  ...params,
-                  json: {
-                      archivedAt: kind === "archive" ? new Date() : null
-                  }
-              });
+            ? await bookmarkClient.api.bookmarks[":id"].$delete(params, actionRequestOptions)
+            : await bookmarkClient.api.bookmarks[":id"].$patch(
+                  {
+                      ...params,
+                      json: {
+                          archivedAt: kind === "archive" ? new Date() : null
+                      }
+                  },
+                  actionRequestOptions
+              );
 
     if (!response.ok) {
         throw new Error("Bookmark action failed.");
