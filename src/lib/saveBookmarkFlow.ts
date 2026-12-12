@@ -15,23 +15,20 @@ interface SaveBookmarkRequest {
     userId: string;
 }
 
-const finalizeBookmark = async (
+const saveInitialEmbedding = async (
     saved: SavedBookmark,
-    { preview, xPost }: FetchedPreview,
+    { preview }: FetchedPreview,
     { tags, userId }: SaveBookmarkRequest
 ): Promise<void> => {
-    const [embedding] = await Promise.all([
-        embed(
-            embeddingInput({
-                content: preview?.content ?? null,
-                description: saved.description,
-                tags,
-                title: saved.title
-            }),
-            userId
-        ),
-        warmImageCache(userId, saved, xPost?.png ?? null)
-    ]);
+    const embedding = await embed(
+        embeddingInput({
+            content: preview?.content ?? null,
+            description: saved.description,
+            tags,
+            title: saved.title
+        }),
+        userId
+    );
 
     if (embedding) {
         await updateBookmarkEmbedding(saved.id, embedding, userId);
@@ -79,7 +76,10 @@ const saveBookmarkFromUrl = async (request: SaveBookmarkRequest): Promise<SaveBo
         }
 
         // 埋め込みAPIと画像の取得は秒単位でかかるため、保存応答を待たせずバックグラウンドで完了させる。
-        void finalizeBookmark(saved, fetched, request).catch((error: unknown) => {
+        void Promise.all([
+            saveInitialEmbedding(saved, fetched, request),
+            warmImageCache(userId, saved, fetched.xPost?.png ?? null)
+        ]).catch((error: unknown) => {
             // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
             console.warn("Bookmark finalization failed:", error);
         });
