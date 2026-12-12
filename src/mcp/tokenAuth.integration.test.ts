@@ -1,8 +1,8 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "../db/testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { apikey, user } from "../db/auth-schema";
+import { describe, expect, it } from "vitest";
 import type { McpAuthOutcome } from "./tokenAuth";
+import { apikey } from "../db/auth-schema";
 import { eq } from "drizzle-orm";
+import { setupTestDatabase } from "../db/testDatabase";
 
 const userId = "user-a";
 const unauthorizedStatus = 401;
@@ -11,41 +11,7 @@ const tokenLimit = 120;
 const requestId = 1;
 const okStatus = 200;
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
-
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-
-    await setup.database.insert(user).values({
-        createdAt: new Date(),
-        email: "a@example.com",
-        id: userId,
-        name: "A",
-        updatedAt: new Date()
-    });
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
-    process.env.ENABLE_SIGNUP = "false";
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
-});
+setupTestDatabase([userId]);
 
 const createToken = async (): Promise<string> => {
     const { auth } = await import("../lib/auth");

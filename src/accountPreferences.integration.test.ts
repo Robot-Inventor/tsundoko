@@ -1,37 +1,26 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./db/testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { AuthEnv } from "./authMiddleware";
 import { Hono } from "hono";
-import { user } from "./db/auth-schema";
+import { setupTestDatabase } from "./db/testDatabase";
 
-const userId = "swipe-settings-user";
+const userId = "settings-user";
 const noContent = 204;
 const badRequest = 400;
 
-const state: { current?: TestDatabase } = {};
+setupTestDatabase([userId]);
 
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
+const app = new Hono<AuthEnv>();
 
-    return state.current;
-};
+app.use("*", async (context, next) => {
+    context.set("sessionStartedAt", new Date());
+    context.set("userId", userId);
+    await next();
+});
 
-const accountApp = async (): Promise<Hono<AuthEnv>> => {
+beforeAll(async () => {
     const { accountApi } = await import("./accountApi");
-    const app = new Hono<AuthEnv>();
-
-    app.use("*", async (context, next) => {
-        context.set("sessionStartedAt", new Date());
-        context.set("userId", userId);
-        await next();
-    });
-
     app.route("/", accountApi);
-
-    return app;
-};
+});
 
 const jsonPatch = (body: object): RequestInit => ({
     body: JSON.stringify(body),
@@ -41,34 +30,37 @@ const jsonPatch = (body: object): RequestInit => ({
     method: "PATCH"
 });
 
-beforeAll(async () => {
-    const setup = await startTestDatabase();
+describe("account sort settings API", () => {
+    it("saves each scope's sort option and returns them from GET /api/me", async () => {
+        const saved = await app.request(
+            "/api/me",
+            jsonPatch({ sortByActive: "readingTimeShortest", sortByArchived: "titleAsc" })
+        );
 
-    await setup.database.insert(user).values({
-        createdAt: new Date(),
-        email: "swipe@example.com",
-        id: userId,
-        name: "Swipe",
-        updatedAt: new Date()
+        expect(saved.status).toBe(noContent);
+
+        const response = await app.request("/api/me");
+
+        expect(await response.json()).toMatchObject({
+            sortByActive: "readingTimeShortest",
+            sortByArchived: "titleAsc"
+        });
     });
 
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
+    it("rejects an unknown sort option", async () => {
+        const response = await app.request("/api/me", jsonPatch({ sortByActive: "unknown" }));
 
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
+        expect(response.status).toBe(badRequest);
+        expect(await response.json()).toMatchObject({
+            error: {
+                code: "auth.invalidSortBy"
+            }
+        });
+    });
 });
 
 describe("account swipe action settings API", () => {
     it("returns the default actions for a new account", async () => {
-        const app = await accountApp();
         const response = await app.request("/api/me");
 
         expect(await response.json()).toMatchObject({
@@ -78,7 +70,6 @@ describe("account swipe action settings API", () => {
     });
 
     it("saves each side's action, allowing the same one on both sides", async () => {
-        const app = await accountApp();
         const saved = await app.request("/api/me", jsonPatch({ swipeActionLeft: "edit", swipeActionRight: "edit" }));
 
         expect(saved.status).toBe(noContent);
@@ -92,7 +83,6 @@ describe("account swipe action settings API", () => {
     });
 
     it("rejects an unknown swipe action", async () => {
-        const app = await accountApp();
         const response = await app.request("/api/me", jsonPatch({ swipeActionLeft: "open" }));
 
         expect(response.status).toBe(badRequest);

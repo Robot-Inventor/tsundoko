@@ -1,11 +1,10 @@
 import { type BookmarkCursorValues, decodeBookmarkCursor } from "../lib/bookmarkCursor";
 import { type SortBy, sortByValues } from "../lib/bookmarkSort";
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { BookmarkListFilter } from "../lib/bookmark";
 import { bookmarks } from "./schema";
 import { eq } from "drizzle-orm";
-import { user } from "./auth-schema";
+import { setupTestDatabase } from "./testDatabase";
 
 const pagerUserId = "user-pager";
 const bookmarkCount = 23;
@@ -20,41 +19,7 @@ const millisecondsPerDay = 86_400_000;
 const addedAtBase = Date.parse("2024-06-01T00:00:00.000Z");
 const publishedAtBase = Date.parse("2024-01-01T00:00:00.000Z");
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
-
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-
-    await setup.database.insert(user).values({
-        createdAt: new Date(),
-        email: "pager@example.com",
-        id: pagerUserId,
-        name: "Pager",
-        updatedAt: new Date()
-    });
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
-    process.env.ENABLE_SIGNUP = "false";
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
-});
+const getDatabase = setupTestDatabase([pagerUserId]);
 
 const walkPages = async (filter: BookmarkListFilter, sortBy: SortBy): Promise<string[]> => {
     const { listBookmarks } = await import("./bookmarks");
@@ -80,7 +45,7 @@ const listedIds = async (filter: BookmarkListFilter & { limit: number; sortBy?: 
 describe("bookmark pagination", () => {
     beforeAll(async () => {
         const { saveBookmark } = await import("./bookmarks");
-        const { database } = getSetup();
+        const database = getDatabase();
 
         await Promise.all(
             [...Array(bookmarkCount).keys()].map(async (index) => {

@@ -3,6 +3,7 @@ import { type BookmarkListData, insertBookmarkIntoPages, removeBookmarkFromPages
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { parseBookmarkListFilter, queryKeys } from "./queryKeys";
 import { bookmarkClient } from "./bookmarkClient";
+import { idParam } from "./authFetch";
 import { tagNameKey } from "./tags";
 
 type BookmarkActionKind = "archive" | "unarchive" | "delete";
@@ -75,11 +76,7 @@ const applyActionToSnapshots = (snapshots: readonly QuerySnapshot[], action: Lis
     snapshots.map(([key, data]) => [key, data ? applyActionToData(key, data, action) : data]);
 
 const sendActionRequest = async ({ bookmark, kind }: PendingBookmarkAction): Promise<Response> => {
-    const params = {
-        param: {
-            id: bookmark.id
-        }
-    } as const;
+    const params = idParam(bookmark.id);
 
     const response =
         kind === "delete"

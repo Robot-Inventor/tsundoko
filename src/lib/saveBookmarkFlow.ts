@@ -1,9 +1,7 @@
+import { type FetchedPreview, fetchPreview, warmImageCache } from "./bookmarkPreview";
 import { type SavedBookmark, httpStatus } from "./bookmark";
 import { bookmarkExists, saveBookmark, updateBookmarkEmbedding } from "../db/bookmarks";
 import { embed, embeddingInput } from "./embedding";
-import { fetchPreview, warmImageCache } from "./bookmarkPreview";
-import type { PreviewData } from "./preview";
-import type { XPostThumbnail } from "./xPost";
 import { normalizeBookmarkUrl } from "./normalizeBookmarkUrl";
 import { parseBookmarkUrl } from "./bookmarkUrl";
 
@@ -17,39 +15,22 @@ interface SaveBookmarkRequest {
     userId: string;
 }
 
-const finalizeBookmark = async ({
-    preview,
-    saved,
-    tagNames,
-    userId,
-    xPost
-}: {
-    preview: PreviewData | null;
-    saved: SavedBookmark;
-    tagNames: string[];
-    userId: string;
-    xPost: XPostThumbnail | null;
-}): Promise<void> => {
+const finalizeBookmark = async (
+    saved: SavedBookmark,
+    { preview, xPost }: FetchedPreview,
+    { tags, userId }: SaveBookmarkRequest
+): Promise<void> => {
     const [embedding] = await Promise.all([
         embed(
             embeddingInput({
                 content: preview?.content ?? null,
                 description: saved.description,
-                tags: tagNames,
+                tags,
                 title: saved.title
             }),
             userId
         ),
-        warmImageCache(
-            userId,
-            {
-                faviconUrl: saved.faviconUrl,
-                hostname: new URL(saved.url).hostname,
-                id: saved.id,
-                thumbnailUrl: saved.thumbnailUrl
-            },
-            xPost?.png ?? null
-        )
+        warmImageCache(userId, saved, xPost?.png ?? null)
     ]);
 
     if (embedding) {
@@ -57,7 +38,8 @@ const finalizeBookmark = async ({
     }
 };
 
-const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): Promise<SaveBookmarkOutcome> => {
+const saveBookmarkFromUrl = async (request: SaveBookmarkRequest): Promise<SaveBookmarkOutcome> => {
+    const { tags, url, userId } = request;
     const parsed = parseBookmarkUrl(url);
 
     if (!parsed) {
@@ -66,10 +48,10 @@ const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): 
         };
     }
 
-    const submittedUrl = new URL(normalizeBookmarkUrl(parsed));
+    const submittedUrl = normalizeBookmarkUrl(parsed);
 
     try {
-        if (await bookmarkExists(submittedUrl.href, userId)) {
+        if (await bookmarkExists(submittedUrl, userId)) {
             return {
                 status: "duplicate"
             };
@@ -80,15 +62,14 @@ const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): 
         };
     }
 
-    const { preview, url: resolvedUrl, xPost } = await fetchPreview(userId, parsed);
+    const fetched = await fetchPreview(userId, parsed);
 
     try {
         const saved = await saveBookmark({
-            preview,
+            ...fetched,
             tagNames: tags,
-            url: new URL(normalizeBookmarkUrl(resolvedUrl)),
-            userId,
-            xPost
+            url: new URL(normalizeBookmarkUrl(fetched.url)),
+            userId
         });
 
         if (!saved) {
@@ -98,7 +79,7 @@ const saveBookmarkFromUrl = async ({ tags, url, userId }: SaveBookmarkRequest): 
         }
 
         // 埋め込みAPIと画像の取得は秒単位でかかるため、保存応答を待たせずバックグラウンドで完了させる。
-        void finalizeBookmark({ preview, saved, tagNames: tags, userId, xPost }).catch((error: unknown) => {
+        void finalizeBookmark(saved, fetched, request).catch((error: unknown) => {
             // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
             console.warn("Bookmark finalization failed:", error);
         });

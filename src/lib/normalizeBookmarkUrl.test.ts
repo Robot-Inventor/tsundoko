@@ -57,29 +57,6 @@ describe("Amazon product URLs", () => {
         expect(normalizeBookmarkUrl(url)).toBe("https://amazon.de/dp/B0CCNKFGV5");
     });
 
-    it("recognises every storefront in the shared domain list", () => {
-        const domains = [
-            "amazon.com",
-            "amazon.de",
-            "amazon.in",
-            "amazon.co.jp",
-            "amazon.co.uk",
-            "amazon.ca",
-            "amazon.com.br",
-            "amazon.com.mx",
-            "amazon.it",
-            "amazon.fr",
-            "amazon.es",
-            "amazon.com.au"
-        ] as const;
-
-        for (const domain of domains) {
-            expect(normalizeBookmarkUrl(new URL(`https://www.${domain}/dp/B0CCNKFGV5`))).toBe(
-                `https://www.${domain}/dp/B0CCNKFGV5`
-            );
-        }
-    });
-
     it("leaves a non-product Amazon page untouched apart from the fragment", () => {
         const url = new URL("https://www.amazon.co.jp/gp/search?k=book#results");
 

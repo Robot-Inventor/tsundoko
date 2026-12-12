@@ -1,14 +1,10 @@
-import type { PreviewData } from "../lib/preview";
-import type { XPostThumbnail } from "../lib/xPost";
+import type { FetchedPreview } from "../lib/bookmarkPreview";
 import { normalizeBookmarkUrl } from "../lib/normalizeBookmarkUrl";
 import { readingTimeFromContent } from "../lib/readingTime";
 
-interface SaveBookmarkInput {
-    preview: PreviewData | null;
+interface SaveBookmarkInput extends FetchedPreview {
     tagNames?: string[];
-    url: URL;
     userId: string;
-    xPost: XPostThumbnail | null;
 }
 
 interface BookmarkInsertValues {
@@ -24,27 +20,21 @@ interface BookmarkInsertValues {
     url: string;
 }
 
-const toBookmarkInsert = ({
-    preview,
-    url,
-    xPost
-}: Pick<SaveBookmarkInput, "preview" | "url" | "xPost">): BookmarkInsertValues => {
-    const previewFields: Partial<PreviewData> = preview ?? {};
-    const xPostFields: Partial<XPostThumbnail> = xPost ?? {};
-    const content = previewFields.content ?? null;
+const toBookmarkInsert = ({ preview, url, xPost }: FetchedPreview): BookmarkInsertValues => {
+    const content = preview?.content ?? null;
 
     return {
         content,
-        description: previewFields.description ?? null,
-        faviconUrl: previewFields.faviconUrl ?? null,
-        publishedAt: previewFields.publishedAt ?? null,
+        description: preview?.description ?? null,
+        faviconUrl: preview?.faviconUrl ?? null,
+        publishedAt: preview?.publishedAt ?? null,
         readingTime: readingTimeFromContent(content),
-        siteName: xPostFields.siteName ?? previewFields.siteName ?? url.hostname,
+        siteName: xPost?.siteName ?? preview?.siteName ?? url.hostname,
         thumbnailFit: xPost ? "top" : "center",
-        thumbnailUrl: previewFields.thumbnailUrl ?? null,
-        title: xPostFields.title ?? previewFields.title ?? url.hostname,
+        thumbnailUrl: preview?.thumbnailUrl ?? null,
+        title: xPost?.title ?? preview?.title ?? url.hostname,
         url: normalizeBookmarkUrl(url)
-    } as const;
+    };
 };
 
 export { type SaveBookmarkInput, toBookmarkInsert };

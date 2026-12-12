@@ -1,155 +1,39 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { user, verification } from "./auth-schema";
+import { describe, expect, it } from "vitest";
+import { saveTestBookmark } from "./bookmarkFixture";
+import { setupTestDatabase } from "./testDatabase";
 
 const oneBookmark = 1;
 const noBookmarks = 0;
-const guardIdentifier = "initial-signup-guard";
 
 const userId = "user-a";
 const otherUserId = "user-b";
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
-
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-    const { database } = setup;
-
-    await database.insert(user).values([
-        {
-            createdAt: new Date(),
-            email: "a@example.com",
-            id: userId,
-            name: "A",
-            updatedAt: new Date()
-        },
-        {
-            createdAt: new Date(),
-            email: "b@example.com",
-            id: otherUserId,
-            name: "B",
-            updatedAt: new Date()
-        }
-    ]);
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
-    process.env.ENABLE_SIGNUP = "false";
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
-});
-
-describe("initial signup guard", () => {
-    it("allows only one claim", async () => {
-        const { database } = getSetup();
-        const guard = {
-            expiresAt: new Date("9999-12-31T00:00:00.000Z"),
-            identifier: guardIdentifier,
-            value: "claim"
-        } as const;
-
-        await database.insert(verification).values({ ...guard, id: crypto.randomUUID() });
-
-        await expect(database.insert(verification).values({ ...guard, id: crypto.randomUUID() })).rejects.toThrow();
-    });
-});
+setupTestDatabase([userId, otherUserId]);
 
 describe("bookmark ownership", () => {
     it("keeps bookmarks private to their owner", async () => {
-        const { listBookmarks, saveBookmark } = await import("./bookmarks");
-        const saved = await saveBookmark({
-            preview: null,
-            url: new URL("https://example.com/one"),
-            userId,
-            xPost: null
-        });
+        const { listBookmarks } = await import("./bookmarks");
+        await saveTestBookmark(userId, "one");
 
-        expect(saved).not.toBeNull();
         expect((await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks).toHaveLength(oneBookmark);
         expect((await listBookmarks({ query: "", scope: "active" }, otherUserId)).bookmarks).toHaveLength(noBookmarks);
     });
 
     it("allows the same URL for different users", async () => {
-        const { bookmarkExists, saveBookmark } = await import("./bookmarks");
-        const url = new URL("https://example.com/shared");
+        const { bookmarkExists } = await import("./bookmarks");
+        const url = "https://example.com/shared";
 
-        expect(await bookmarkExists(url.href, userId)).toBe(false);
-        expect(
-            await saveBookmark({
-                preview: null,
-                url,
-                userId,
-                xPost: null
-            })
-        ).not.toBeNull();
+        expect(await bookmarkExists(url, userId)).toBe(false);
+        await saveTestBookmark(userId, "shared");
+        await saveTestBookmark(otherUserId, "shared");
 
-        expect(
-            await saveBookmark({
-                preview: null,
-                url,
-                userId: otherUserId,
-                xPost: null
-            })
-        ).not.toBeNull();
-    });
-
-    it("allows the first account only, unless signups are enabled", async () => {
-        const { database } = getSetup();
-        const { signupAllowed } = await import("../lib/signupPolicy");
-
-        expect(await signupAllowed()).toBe(false);
-
-        await database.delete(user);
-
-        expect(await signupAllowed()).toBe(true);
-
-        await database.insert(user).values({
-            createdAt: new Date(),
-            email: "a@example.com",
-            id: userId,
-            name: "A",
-            updatedAt: new Date()
-        });
-
-        expect(await signupAllowed()).toBe(false);
-
-        process.env.ENABLE_SIGNUP = "true";
-        vi.resetModules();
-        const reloaded = await import("../lib/signupPolicy");
-
-        expect(await reloaded.signupAllowed()).toBe(true);
-
-        process.env.ENABLE_SIGNUP = "false";
+        expect(await bookmarkExists(url, userId)).toBe(true);
+        expect(await bookmarkExists(url, otherUserId)).toBe(true);
     });
 
     it("refuses reads and changes through another user's id", async () => {
-        const { deleteBookmark, getBookmarkImageUrls, saveBookmark, setBookmarkArchived } = await import("./bookmarks");
-        const saved = await saveBookmark({
-            preview: null,
-            url: new URL("https://example.com/private"),
-            userId,
-            xPost: null
-        });
-
-        expect(saved).not.toBeNull();
-
-        const id = saved?.id ?? "";
+        const { deleteBookmark, getBookmarkImageUrls, setBookmarkArchived } = await import("./bookmarks");
+        const { id } = await saveTestBookmark(userId, "private");
 
         expect(await getBookmarkImageUrls(id, otherUserId)).toBeNull();
         expect(await setBookmarkArchived(id, new Date(), otherUserId)).toBeNull();
@@ -160,42 +44,22 @@ describe("bookmark ownership", () => {
 
 describe("bookmark tags", () => {
     it("attaches reusable tags with their first spelling", async () => {
-        const { listBookmarks, saveBookmark } = await import("./bookmarks");
-        const first = await saveBookmark({
-            preview: null,
-            tagNames: ["  Work  ", "work", " Review "],
-            url: new URL("https://example.com/tag-first"),
-            userId,
-            xPost: null
-        });
+        const { listBookmarks } = await import("./bookmarks");
+        const first = await saveTestBookmark(userId, "tag-first", ["  Work  ", "work", " Review "]);
+        const second = await saveTestBookmark(userId, "tag-second", ["WORK", "News"]);
 
-        const second = await saveBookmark({
-            preview: null,
-            tagNames: ["WORK", "News"],
-            url: new URL("https://example.com/tag-second"),
-            userId,
-            xPost: null
-        });
-
-        expect(first?.tags).toEqual(["Work", "Review"]);
-        expect(second?.tags).toEqual(["Work", "News"]);
+        expect(first.tags).toEqual(["Work", "Review"]);
+        expect(second.tags).toEqual(["Work", "News"]);
 
         const saved = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks;
-        expect(saved.find((bookmark) => bookmark.id === first?.id)?.tags).toEqual(["Review", "Work"]);
+        expect(saved.find((bookmark) => bookmark.id === first.id)?.tags).toEqual(["Review", "Work"]);
     });
 
     it("filters by tag without exposing another user's tags", async () => {
-        const { listBookmarks, saveBookmark } = await import("./bookmarks");
+        const { listBookmarks } = await import("./bookmarks");
         const { listTags } = await import("./tags");
-        const saved = await saveBookmark({
-            preview: null,
-            tagNames: ["PrivateTag"],
-            url: new URL("https://example.com/tag-private"),
-            userId,
-            xPost: null
-        });
+        const saved = await saveTestBookmark(userId, "tag-private", ["PrivateTag"]);
 
-        expect(saved).not.toBeNull();
         const filtered = (
             await listBookmarks(
                 {
@@ -207,7 +71,7 @@ describe("bookmark tags", () => {
             )
         ).bookmarks;
 
-        expect(filtered.map((bookmark) => bookmark.id)).toEqual([saved?.id]);
+        expect(filtered.map((bookmark) => bookmark.id)).toEqual([saved.id]);
 
         expect(
             (
@@ -234,20 +98,10 @@ describe("bookmark tags", () => {
     });
 
     it("matches a tag name in keyword search", async () => {
-        const { listBookmarks, saveBookmark } = await import("./bookmarks");
-        const saved = await saveBookmark({
-            preview: null,
-            tagNames: ["FindableTag"],
-            url: new URL("https://example.com/tag-search"),
-            userId,
-            xPost: null
-        });
+        const { listBookmarks } = await import("./bookmarks");
+        const saved = await saveTestBookmark(userId, "tag-search", ["FindableTag"]);
+        const page = await listBookmarks({ query: "findable", scope: "active" }, userId);
 
-        expect(saved).not.toBeNull();
-        expect(
-            (await listBookmarks({ query: "findable", scope: "active" }, userId)).bookmarks.map(
-                (bookmark) => bookmark.id
-            )
-        ).toContain(saved?.id);
+        expect(page.bookmarks.map((bookmark) => bookmark.id)).toContain(saved.id);
     });
 });

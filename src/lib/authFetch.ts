@@ -18,4 +18,10 @@ const authFetch: typeof fetch = async (input, init) => {
     return response;
 };
 
-export { authFetch, setUnauthorizedHandler };
+const idParam = (id: string): { param: { id: string } } => ({
+    param: {
+        id
+    }
+});
+
+export { authFetch, idParam, setUnauthorizedHandler };

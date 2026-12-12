@@ -35,20 +35,14 @@ const useReaderScroll = (bookmarkId: string, reset: () => void): React.RefObject
         headingRef.current?.focus({ preventScroll: true });
     }, [bookmarkId, reset]);
 
-    // The pane keeps this attribute while scrolled so the off-screen heading never pairs with a
-    // card title, and readerTransition.ts reads it to capture a viewport-anchored pane surface on
-    // close. The attribute starts absent (paired), which is the entry state — the window still
-    // carries the list's scroll offset while the reader mounts, and the router scrolls to top
-    // afterwards — and scroll events keep it current while reading.
     useEffect(() => {
         window.addEventListener("scroll", syncReaderScrolledMark, { passive: true });
 
         return (): void => {
             window.removeEventListener("scroll", syncReaderScrolledMark);
+            clearReaderScrollOffsets();
         };
     }, []);
-
-    useEffect(() => clearReaderScrollOffsets, []);
 
     return headingRef;
 };

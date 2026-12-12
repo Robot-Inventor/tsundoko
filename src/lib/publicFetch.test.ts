@@ -121,35 +121,18 @@ describe("publicFetch", () => {
 });
 
 describe("publicFetch redirect guard", () => {
-    it("refuses a redirect to a private address without dialing it", async () => {
-        const fetchMock = vi.fn(() => Promise.resolve(redirectResponse("http://169.254.169.254/latest/meta-data")));
+    it.each(["http://169.254.169.254/latest/meta-data", "file:///etc/passwd", "https://user:pass@example.net/"])(
+        "refuses a redirect to %s without dialing it",
+        async (location) => {
+            const fetchMock = vi.fn(() => Promise.resolve(redirectResponse(location)));
 
-        vi.stubGlobal("fetch", fetchMock);
+            vi.stubGlobal("fetch", fetchMock);
 
-        await expect(publicFetch(new URL("https://example.com/"), {}, resolvePublic)).rejects.toThrow();
+            await expect(publicFetch(new URL("https://example.com/"), {}, resolvePublic)).rejects.toThrow();
 
-        expect(fetchMock).toHaveBeenCalledOnce();
-    });
-
-    it("refuses a redirect off the http(s) schemes", async () => {
-        const fetchMock = vi.fn(() => Promise.resolve(redirectResponse("file:///etc/passwd")));
-
-        vi.stubGlobal("fetch", fetchMock);
-
-        await expect(publicFetch(new URL("https://example.com/"), {}, resolvePublic)).rejects.toThrow();
-
-        expect(fetchMock).toHaveBeenCalledOnce();
-    });
-
-    it("refuses a redirect with embedded credentials", async () => {
-        const fetchMock = vi.fn(() => Promise.resolve(redirectResponse("https://user:pass@example.net/")));
-
-        vi.stubGlobal("fetch", fetchMock);
-
-        await expect(publicFetch(new URL("https://example.com/"), {}, resolvePublic)).rejects.toThrow();
-
-        expect(fetchMock).toHaveBeenCalledOnce();
-    });
+            expect(fetchMock).toHaveBeenCalledOnce();
+        }
+    );
 
     it("stops following redirects at the hop limit", async () => {
         const fetchMock = vi.fn(() => Promise.resolve(redirectResponse("https://example.com/loop")));

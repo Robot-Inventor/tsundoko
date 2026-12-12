@@ -1,11 +1,10 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, vi } from "vitest";
+import { afterAll, beforeAll } from "vitest";
 import { bookmarks, embeddingDimensions } from "./schema";
 import type { SavedBookmark } from "../lib/bookmark";
 import { createServer } from "node:http";
 import { eq } from "drizzle-orm";
 import { httpStatus } from "../lib/httpStatus";
-import { user } from "./auth-schema";
+import { setupTestDatabase } from "./testDatabase";
 
 const ephemeralPort = 0;
 
@@ -88,13 +87,7 @@ const embeddingServer = createServer((request, response) => {
     });
 });
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) throw new Error("テスト用データベースが起動していません。");
-
-    return state.current;
-};
+const getDatabase = setupTestDatabase([semanticUserId, otherSemanticUserId]);
 
 interface SemanticBookmark {
     content: string | null;
@@ -153,8 +146,8 @@ const bookmarkTitles = async (query: string): Promise<string[]> =>
     (await searchBookmarks(query)).map((bookmark) => bookmark.title);
 
 const embeddingOf = async (id: string): Promise<number[] | null> => {
-    const [row] = await getSetup()
-        .database.select({ embedding: bookmarks.embedding })
+    const [row] = await getDatabase()
+        .select({ embedding: bookmarks.embedding })
         .from(bookmarks)
         .where(eq(bookmarks.id, id));
 
@@ -162,10 +155,6 @@ const embeddingOf = async (id: string): Promise<number[] | null> => {
 };
 
 beforeAll(async () => {
-    const setup = await startTestDatabase();
-    state.current = setup;
-    const { database } = setup;
-
     await new Promise<void>((resolve) => {
         embeddingServer.listen(ephemeralPort, "127.0.0.1", resolve);
     });
@@ -174,33 +163,10 @@ beforeAll(async () => {
 
     if (!address || typeof address === "string") throw new Error("テスト用埋め込みサーバーが起動していません。");
 
-    await database.insert(user).values([
-        {
-            createdAt: new Date(),
-            email: "semantic@example.com",
-            id: semanticUserId,
-            name: "Semantic",
-            updatedAt: new Date()
-        },
-        {
-            createdAt: new Date(),
-            email: "other-semantic@example.com",
-            id: otherSemanticUserId,
-            name: "Other semantic",
-            updatedAt: new Date()
-        }
-    ]);
-
-    process.env["BETTER_AUTH_SECRET"] = "test-secret-at-least-thirty-two-characters";
-    process.env["BETTER_AUTH_URL"] = "http://localhost:3300";
-    process.env["DATABASE_URL"] = setup.connectionUri;
     process.env["EMBEDDING_API_KEY"] = "test-key";
     process.env["EMBEDDING_BASE_URL"] = `http://127.0.0.1:${String(address.port)}`;
     process.env["EMBEDDING_MODEL"] = "test-model";
-    process.env["ENABLE_SIGNUP"] = "false";
-
-    vi.resetModules();
-}, containerTimeoutMs);
+});
 
 afterAll(async () => {
     embeddingServer.closeAllConnections();
@@ -210,8 +176,6 @@ afterAll(async () => {
             resolve();
         });
     });
-
-    await state.current?.client.end();
 });
 
 export {

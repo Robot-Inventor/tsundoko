@@ -1,20 +1,11 @@
 import { type SortBy, defaultSortBy } from "../lib/bookmarkSort";
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { bookmarks } from "./schema";
-import { user } from "./auth-schema";
+import { setupTestDatabase } from "./testDatabase";
 
 const userId = "published-sort-user";
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
+const getDatabase = setupTestDatabase([userId]);
 
 interface SortFixture {
     addedAt: string;
@@ -31,32 +22,6 @@ const sortBookmark = ({ addedAt, publishedAt, title }: SortFixture): Omit<typeof
     userId
 });
 
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-
-    await setup.database.insert(user).values({
-        createdAt: new Date(),
-        email: "published@example.com",
-        id: userId,
-        name: "Published",
-        updatedAt: new Date()
-    });
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
-    process.env.ENABLE_SIGNUP = "false";
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
-});
-
 const sortedTitles = async (sortBy: SortBy, query = ""): Promise<string[]> => {
     const { listBookmarks } = await import("./bookmarks");
     const listed = (await listBookmarks({ query, scope: "active", sortBy }, userId)).bookmarks;
@@ -66,8 +31,8 @@ const sortedTitles = async (sortBy: SortBy, query = ""): Promise<string[]> => {
 
 describe("bookmark sorting", () => {
     beforeAll(async () => {
-        await getSetup()
-            .database.insert(bookmarks)
+        await getDatabase()
+            .insert(bookmarks)
             .values([
                 sortBookmark({
                     addedAt: "2024-01-01",

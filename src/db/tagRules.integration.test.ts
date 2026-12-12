@@ -1,62 +1,19 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { tagRules, tags, user } from "./schema";
+import { describe, expect, it } from "vitest";
+import { tagRules, tags } from "./schema";
 import type { PreviewData } from "../lib/preview";
 import type { TagRuleCondition } from "../lib/tagRuleMatcher";
 import { eq } from "drizzle-orm";
+import { setupTestDatabase } from "./testDatabase";
 
 const userId = "rule-owner";
 const otherUserId = "other-rule-owner";
 const expectedTagged = 2;
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
-
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-
-    await setup.database.insert(user).values([
-        {
-            createdAt: new Date(),
-            email: "rule-owner@example.com",
-            id: userId,
-            name: "Rule Owner",
-            updatedAt: new Date()
-        },
-        {
-            createdAt: new Date(),
-            email: "other-rule-owner@example.com",
-            id: otherUserId,
-            name: "Other Rule Owner",
-            updatedAt: new Date()
-        }
-    ]);
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
-    process.env.ENABLE_SIGNUP = "false";
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
-});
+const getDatabase = setupTestDatabase([userId, otherUserId]);
 
 const createTag = async (name: string, owner = userId): Promise<string> => {
-    const [row] = await getSetup()
-        .database.insert(tags)
+    const [row] = await getDatabase()
+        .insert(tags)
         .values({ name, normalizedName: name.toLowerCase(), userId: owner })
         .returning({ id: tags.id });
 
@@ -206,6 +163,6 @@ describe("tagRules", () => {
 
         expect(await deleteTag(tagId, userId)).toBe(true);
         expect(await listTagRules(tagId, userId)).toBeNull();
-        expect(await getSetup().database.select().from(tagRules).where(eq(tagRules.tagId, tagId))).toEqual([]);
+        expect(await getDatabase().select().from(tagRules).where(eq(tagRules.tagId, tagId))).toEqual([]);
     });
 });

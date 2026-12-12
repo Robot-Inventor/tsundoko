@@ -1,5 +1,6 @@
 import type { TagRuleCondition } from "./tagRuleMatcher";
 import { httpStatus } from "./httpStatus";
+import { idParam } from "./authFetch";
 import { tagClient } from "./tagClient";
 
 type TagMutationFailure = "invalid" | "mergeBlocked" | "notFound" | "rateLimit" | "save";
@@ -46,34 +47,13 @@ const send = async (request: () => Promise<Response>): Promise<TagMutationResult
     }
 };
 
-const requestTagUpdate = ({ color, id, name }: TagUpdateInput): Promise<TagMutationResult> =>
-    send(() =>
-        tag.$patch({
-            json: {
-                color,
-                name
-            },
-            param: {
-                id
-            }
-        })
-    );
+const requestTagUpdate = ({ id, ...json }: TagUpdateInput): Promise<TagMutationResult> =>
+    send(() => tag.$patch({ ...idParam(id), json }));
 
-const requestTagDelete = (id: string): Promise<TagMutationResult> =>
-    send(() =>
-        tag.$delete({
-            param: {
-                id
-            }
-        })
-    );
+const requestTagDelete = (id: string): Promise<TagMutationResult> => send(() => tag.$delete(idParam(id)));
 
 const fetchTagRules = async (id: string): Promise<TagRuleCondition[]> => {
-    const response = await tag.rules.$get({
-        param: {
-            id
-        }
-    });
+    const response = await tag.rules.$get(idParam(id));
 
     if (!response.ok) {
         throw new Error("Failed to load tag rules");
@@ -82,25 +62,12 @@ const fetchTagRules = async (id: string): Promise<TagRuleCondition[]> => {
     return response.json();
 };
 
-const requestTagRulesUpdate = ({ id, rules }: TagRulesUpdateInput): Promise<TagMutationResult> =>
-    send(() =>
-        tag.rules.$put({
-            json: {
-                rules
-            },
-            param: {
-                id
-            }
-        })
-    );
+const requestTagRulesUpdate = ({ id, ...json }: TagRulesUpdateInput): Promise<TagMutationResult> =>
+    send(() => tag.rules.$put({ ...idParam(id), json }));
 
 const requestTagRulesApply = async (id: string): Promise<TagRulesApplyResult> => {
     try {
-        const response = await tag.rules.apply.$post({
-            param: {
-                id
-            }
-        });
+        const response = await tag.rules.apply.$post(idParam(id));
 
         if (!response.ok) {
             return {

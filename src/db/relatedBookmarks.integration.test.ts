@@ -1,7 +1,7 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { bookmarks, embeddingDimensions } from "./schema";
 import { eq } from "drizzle-orm";
+import { setupTestDatabase } from "./testDatabase";
 import { user } from "./auth-schema";
 
 const otherUserId = "other-related-user";
@@ -24,23 +24,15 @@ const oneHotVector = (dimension: number): number[] => {
 const catVector = oneHotVector(catDimension);
 const dogVector = oneHotVector(dogDimension);
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
+const getDatabase = setupTestDatabase([otherUserId]);
 
 let ownerId = "";
 
 const insertVectorBookmark = async (path: string, title: string, embedding: number[] | null): Promise<string> => {
     const id = crypto.randomUUID();
 
-    await getSetup()
-        .database.insert(bookmarks)
+    await getDatabase()
+        .insert(bookmarks)
         .values({
             addedAt: new Date(),
             archivedAt: null,
@@ -61,33 +53,11 @@ const relatedTitles = async (id: string): Promise<string[]> => {
     return ((await getRelatedBookmarks(id, ownerId)) ?? []).map((bookmark) => bookmark.title);
 };
 
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-    const { database } = setup;
-
-    await database.insert(user).values({
-        createdAt: new Date(),
-        email: "other-related@example.com",
-        id: otherUserId,
-        name: "Other related",
-        updatedAt: new Date()
-    });
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    process.env.ENABLE_SIGNUP = "false";
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
 beforeEach(async () => {
     ownerId = crypto.randomUUID();
 
-    await getSetup()
-        .database.insert(user)
+    await getDatabase()
+        .insert(user)
         .values({
             createdAt: new Date(),
             email: `${ownerId}@example.com`,
@@ -95,10 +65,6 @@ beforeEach(async () => {
             name: "Owner",
             updatedAt: new Date()
         });
-});
-
-afterAll(async () => {
-    await getSetup().client.end();
 });
 
 describe("related bookmarks", () => {
@@ -115,7 +81,7 @@ describe("related bookmarks", () => {
         const currentId = await insertVectorBookmark("current-filtered", "Current article", catVector);
         const archivedId = await insertVectorBookmark("archived", "Archived article", catVector);
 
-        await getSetup().database.update(bookmarks).set({ archivedAt: new Date() }).where(eq(bookmarks.id, archivedId));
+        await getDatabase().update(bookmarks).set({ archivedAt: new Date() }).where(eq(bookmarks.id, archivedId));
 
         await insertVectorBookmark("vector-less", "Vector-less article", null);
         await insertVectorBookmark("kept", "Kept article", dogVector);
@@ -127,7 +93,7 @@ describe("related bookmarks", () => {
         const currentId = await insertVectorBookmark("current-scoped", "Current article", catVector);
         const foreignId = await insertVectorBookmark("foreign", "Foreign article", catVector);
 
-        await getSetup().database.update(bookmarks).set({ userId: otherUserId }).where(eq(bookmarks.id, foreignId));
+        await getDatabase().update(bookmarks).set({ userId: otherUserId }).where(eq(bookmarks.id, foreignId));
 
         await insertVectorBookmark("own", "Own article", dogVector);
 

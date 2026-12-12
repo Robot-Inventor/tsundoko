@@ -1,55 +1,11 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { user } from "./auth-schema";
+import { describe, expect, it } from "vitest";
+import { saveTestBookmark } from "./bookmarkFixture";
+import { setupTestDatabase } from "./testDatabase";
 
 const userId = "tag-owner";
 const otherUserId = "other-tag-owner";
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
-
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-    const { database } = setup;
-
-    await database.insert(user).values([
-        {
-            createdAt: new Date(),
-            email: "tag-owner@example.com",
-            id: userId,
-            name: "Tag Owner",
-            updatedAt: new Date()
-        },
-        {
-            createdAt: new Date(),
-            email: "other-tag-owner@example.com",
-            id: otherUserId,
-            name: "Other Tag Owner",
-            updatedAt: new Date()
-        }
-    ]);
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
-    process.env.ENABLE_SIGNUP = "false";
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
-});
+setupTestDatabase([userId, otherUserId]);
 
 const findTag = async (name: string, owner = userId): Promise<{ color: string | null; count: number; id: string }> => {
     const { listTags } = await import("./tags");
@@ -62,22 +18,8 @@ const findTag = async (name: string, owner = userId): Promise<{ color: string | 
     return tag;
 };
 
-const saveTaggedBookmark = async (path: string, tagNames: string[], owner = userId): Promise<string> => {
-    const { saveBookmark } = await import("./bookmarks");
-    const saved = await saveBookmark({
-        preview: null,
-        tagNames,
-        url: new URL(`https://example.com/${path}`),
-        userId: owner,
-        xPost: null
-    });
-
-    if (!saved) {
-        throw new Error(`Bookmark was not saved: ${path}`);
-    }
-
-    return saved.id;
-};
+const saveTaggedBookmark = async (path: string, tagNames: string[], owner = userId): Promise<string> =>
+    (await saveTestBookmark(owner, path, tagNames)).id;
 
 describe("tag management", () => {
     it("renames a tag and every bookmark that uses it", async () => {
@@ -177,7 +119,6 @@ describe("tag cleanup and ownership", () => {
             (bookmark) => bookmark.id === bookmarkId
         );
 
-        expect(saved).toBeDefined();
         expect(saved?.tags).toEqual([]);
         expect((await listTags(userId)).map((candidate) => candidate.name)).not.toContain("DeleteMe");
     });

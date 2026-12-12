@@ -1,8 +1,6 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "../db/testDatabase";
-import { afterAll, beforeAll, vi } from "vitest";
 import type { AuthInfo } from "@modelcontextprotocol/server";
+import { setupTestDatabase } from "../db/testDatabase";
 import { type } from "arktype";
-import { user } from "../db/auth-schema";
 
 const requestId = 1;
 const userId = "user-a";
@@ -30,48 +28,7 @@ const searchResultPage = type({
     related: searchResultItem.array()
 });
 
-const state: { current?: TestDatabase } = {};
-
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-    state.current = setup;
-
-    await setup.database.insert(user).values([
-        {
-            createdAt: new Date(),
-            email: "a@example.com",
-            id: userId,
-            name: "A",
-            updatedAt: new Date()
-        },
-        {
-            createdAt: new Date(),
-            email: "b@example.com",
-            id: otherUserId,
-            name: "B",
-            updatedAt: new Date()
-        },
-        {
-            createdAt: new Date(),
-            email: "pages@example.com",
-            id: pagerUserId,
-            name: "Pages",
-            updatedAt: new Date()
-        }
-    ]);
-
-    process.env["BETTER_AUTH_SECRET"] = "test-secret-at-least-thirty-two-characters";
-    process.env["BETTER_AUTH_URL"] = "http://localhost:3300";
-    process.env["DATABASE_URL"] = setup.connectionUri;
-    delete process.env["EMBEDDING_API_KEY"];
-    process.env["ENABLE_SIGNUP"] = "false";
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await state.current?.client.end();
-});
+setupTestDatabase([userId, otherUserId, pagerUserId]);
 
 const authInfo = (scopes: string[], ownerId = userId): AuthInfo => ({
     clientId: ownerId,

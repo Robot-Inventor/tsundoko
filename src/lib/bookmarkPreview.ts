@@ -2,41 +2,29 @@ import { type PreviewData, getPreview } from "./preview";
 import { type XPostThumbnail, renderXPost } from "./xPost";
 import { cacheRemoteFavicon, cacheRemoteThumbnail, cacheRenderedThumbnail, readFavicon } from "./imageCache";
 import { runImageOutbound, runOutbound } from "./outboundLimit";
+import type { SavedBookmark } from "./bookmark";
 import { isXPostUrl } from "./embedUrl";
-
-interface BookmarkImageSources {
-    faviconUrl: string | null;
-    hostname: string;
-    id: string;
-    thumbnailUrl: string | null;
-}
-
-type ImageTask = () => Promise<Uint8Array<ArrayBuffer> | null>;
 
 const warmImageCache = async (
     userId: string,
-    sources: BookmarkImageSources,
+    { faviconUrl, id, thumbnailUrl, url }: SavedBookmark,
     xPostPng: Uint8Array | null
 ): Promise<void> => {
-    const cachedFavicon = await readFavicon(sources.hostname);
-    const { thumbnailUrl } = sources;
-    let thumbnail: ImageTask | null = null;
-    let favicon: ImageTask | null = null;
+    const { hostname } = new URL(url);
+    const cachedFavicon = await readFavicon(hostname);
+    const tasks: Array<Promise<unknown>> = [];
 
     if (xPostPng) {
-        thumbnail = (): Promise<Uint8Array<ArrayBuffer> | null> => cacheRenderedThumbnail(sources.id, xPostPng);
+        tasks.push(runImageOutbound(userId, () => cacheRenderedThumbnail(id, xPostPng)));
     } else if (thumbnailUrl) {
-        thumbnail = (): Promise<Uint8Array<ArrayBuffer> | null> => cacheRemoteThumbnail(sources.id, thumbnailUrl);
+        tasks.push(runImageOutbound(userId, () => cacheRemoteThumbnail(id, thumbnailUrl)));
     }
 
     if (!cachedFavicon) {
-        favicon = (): Promise<Uint8Array<ArrayBuffer> | null> =>
-            cacheRemoteFavicon(sources.hostname, sources.faviconUrl);
+        tasks.push(runImageOutbound(userId, () => cacheRemoteFavicon(hostname, faviconUrl)));
     }
 
-    await Promise.all(
-        [thumbnail, favicon].map(async (task) => (task ? runImageOutbound(userId, task).catch(() => null) : null))
-    );
+    await Promise.allSettled(tasks);
 };
 
 interface FetchedPreview {
@@ -70,4 +58,4 @@ const fetchPreview = async (userId: string, url: URL): Promise<FetchedPreview> =
     };
 };
 
-export { fetchPreview, warmImageCache };
+export { type FetchedPreview, fetchPreview, warmImageCache };
