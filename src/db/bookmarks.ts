@@ -1,6 +1,6 @@
 import { type BookmarkRow, bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
 import { type SaveBookmarkInput, toBookmarkInsert } from "./bookmarkInsert";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { attachTags, getBookmarkTags } from "./bookmarkTags";
 import { deleteFavicon, deleteThumbnail } from "../lib/imageCache";
 import type { SavedBookmark } from "../lib/bookmark";
@@ -89,7 +89,7 @@ const updateBookmarkEmbedding = async (id: string, embedding: number[], userId: 
     await db
         .update(bookmarks)
         .set({ embedding })
-        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)));
+        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId), isNull(bookmarks.embedding)));
 };
 
 const setBookmarkArchived = async (
