@@ -15,6 +15,7 @@ interface AccountSummary {
 
 interface Account extends AccountSummary {
     passkeyEditableUntil: string;
+    sessionRevocableUntil: string;
     locale: Locale;
     readerMode: boolean;
     sortByActive: SortBy;
@@ -50,6 +51,7 @@ const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Acco
         name: row.name,
         passkeyEditableUntil: getPasskeyEditingDeadline(sessionStartedAt).toISOString(),
         readerMode: row.readerMode,
+        sessionRevocableUntil: getPasskeyEditingDeadline(sessionStartedAt).toISOString(),
         sortByActive: parseSortBy(row.sortByActive),
         sortByArchived: parseSortBy(row.sortByArchived),
         swipeActionLeft: parseSwipeAction(row.swipeActionLeft, defaultSwipeActions.left),

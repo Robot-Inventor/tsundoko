@@ -6,6 +6,7 @@ import { apiError } from "./lib/apiError";
 import { avatarApi } from "./avatarApi";
 import { httpStatus } from "./lib/httpStatus";
 import { passkeyApi } from "./passkeyApi";
+import { sessionApi } from "./sessionApi";
 
 const accountApi = new Hono<AuthEnv>()
     .get("/api/me", async (context) => {
@@ -21,7 +22,8 @@ const accountApi = new Hono<AuthEnv>()
     })
     .route("/", accountPreferencesApi)
     .route("/", avatarApi)
-    .route("/", passkeyApi);
+    .route("/", passkeyApi)
+    .route("/", sessionApi);
 
 type AccountApi = typeof accountApi;
 

@@ -5,8 +5,9 @@ import { httpStatus } from "./lib/httpStatus";
 
 interface AuthEnv {
     Variables: {
-        userId: string;
         sessionStartedAt: Date;
+        sessionToken: string;
+        userId: string;
     };
 }
 
@@ -17,8 +18,9 @@ const requireAuth = defineMiddleware<AuthEnv>(async (context, next) => {
         return context.json(apiError("auth.loginRequired"), httpStatus.unauthorized);
     }
 
-    context.set("userId", session.user.id);
     context.set("sessionStartedAt", new Date(session.session.createdAt));
+    context.set("sessionToken", session.session.token);
+    context.set("userId", session.user.id);
 
     return next();
 });
