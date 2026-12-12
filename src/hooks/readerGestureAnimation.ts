@@ -1,10 +1,4 @@
-import {
-    type ActiveGesture,
-    type GesturePhase,
-    type NeighborDirection,
-    type ReaderGestureOptions,
-    paneContentOffset
-} from "../lib/readerGestures";
+import type { ActiveGesture, GesturePhase, NeighborDirection, ReaderGestureOptions } from "../lib/readerGestures";
 import { exitAnimationMs, restingOffsetPx } from "../lib/swipe";
 import { useCallback, useMemo } from "react";
 
@@ -80,7 +74,7 @@ const useReaderGestureStyles = ({
     // Counter-shifts the neighbor pane content so the target article shows from its stored offsetRef while the window stays put.
     const applyPaneScroll = useCallback(
         (direction: NeighborDirection): void => {
-            const shift = paneContentOffset(window.scrollY, callbacks.current.getNeighborOffset(direction));
+            const shift = window.scrollY - callbacks.current.getNeighborOffset(direction);
 
             containerRef.current?.style.setProperty("--reader-scroll", `${shift.toString()}px`);
         },

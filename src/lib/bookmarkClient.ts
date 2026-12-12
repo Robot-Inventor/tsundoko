@@ -6,9 +6,9 @@ import {
     bookmarkPageSize,
     httpStatus
 } from "./bookmark";
+import { authFetch, idParam } from "./authFetch";
 import type { BookmarkApi } from "../bookmarkApi";
 import type { SortBy } from "./bookmarkSort";
-import { authFetch } from "./authFetch";
 import { hc } from "hono/client";
 
 const bookmarkClient = hc<BookmarkApi>("/", { fetch: authFetch });
@@ -82,22 +82,10 @@ interface UpdateBookmarkInput {
     title: string;
 }
 
-const requestBookmarkUpdate = ({ id, tags, title }: UpdateBookmarkInput): Promise<UpdateBookmarkResult> =>
-    requestSavedBookmark(
-        () =>
-            bookmarkClient.api.bookmarks[":id"].$put({
-                json: {
-                    tags,
-                    title
-                },
-                param: {
-                    id
-                }
-            }),
-        {
-            [httpStatus.notFound]: "notFound"
-        }
-    );
+const requestBookmarkUpdate = ({ id, ...json }: UpdateBookmarkInput): Promise<UpdateBookmarkResult> =>
+    requestSavedBookmark(() => bookmarkClient.api.bookmarks[":id"].$put({ ...idParam(id), json }), {
+        [httpStatus.notFound]: "notFound"
+    });
 
 const fetchBookmarks = async ({
     cursor,
@@ -136,8 +124,6 @@ const fetchBookmarks = async ({
 export {
     type AddBookmarkFailure,
     type AddBookmarkResult,
-    type BookmarkWriteFailure,
-    type BookmarkWriteResult,
     type UpdateBookmarkFailure,
     type UpdateBookmarkInput,
     type UpdateBookmarkResult,

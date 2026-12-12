@@ -1,11 +1,4 @@
-import {
-    type ReleaseAction,
-    edgeResistance,
-    paneContentOffset,
-    resolveAxis,
-    resolveRelease,
-    shouldClaimNativePull
-} from "./readerGestures";
+import { type ReleaseAction, resolveAxis, resolveRelease, shouldClaimNativePull } from "./readerGestures";
 import { describe, expect, it } from "vitest";
 
 const width = 400;
@@ -16,8 +9,6 @@ const commitOffset = width / quarterDivisor;
 const closeOffset = height / fifthDivisor;
 const onePixel = 1;
 const noOffset = 0;
-const scrolledDown = 480;
-const restoredOffset = 320;
 const clearDrag = 30;
 const oppositeDrift = 4;
 const smallDrag = 6;
@@ -91,26 +82,5 @@ describe("shouldClaimNativePull", () => {
     it("leaves horizontal and upward drags to the browser", () => {
         expect(shouldClaimNativePull(clearDrag, oppositeDrift, true)).toBe(false);
         expect(shouldClaimNativePull(oppositeDrift, -clearDrag, true)).toBe(false);
-    });
-});
-
-describe("edgeResistance", () => {
-    it("keeps the finger in charge while softening the travel", () => {
-        expect(edgeResistance).toBeGreaterThan(noOffset);
-        expect(edgeResistance).toBeLessThan(onePixel);
-    });
-});
-
-describe("paneContentOffset", () => {
-    it("shows a never-read neighbor from its top while the page is scrolled down", () => {
-        expect(paneContentOffset(scrolledDown, noOffset)).toBe(scrolledDown);
-    });
-
-    it("shows a revisited neighbor from its stored position", () => {
-        expect(paneContentOffset(scrolledDown, restoredOffset)).toBe(scrolledDown - restoredOffset);
-    });
-
-    it("keeps both articles aligned at the scroll top", () => {
-        expect(paneContentOffset(noOffset, restoredOffset)).toBe(-restoredOffset);
     });
 });

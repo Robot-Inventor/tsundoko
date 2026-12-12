@@ -17,27 +17,19 @@ const isValidTagColor = (color: string | null): boolean => color === null || isT
 const tagNameKey = (value: string): string => trimTagName(value).toLowerCase();
 
 const normalizeTagNames = (values: readonly string[]): string[] | null => {
-    const names = values.map(trimTagName);
+    const names = new Map<string, string>();
 
-    if (names.some((name) => !name || name.length > maxTagLength)) {
-        return null;
+    for (const value of values) {
+        const name = trimTagName(value);
+        if (!name || name.length > maxTagLength) return null;
+
+        const key = tagNameKey(name);
+        if (!names.has(key)) {
+            names.set(key, name);
+        }
     }
 
-    const seen = new Set<string>();
-
-    const uniqueNames = names.filter((name) => {
-        const key = tagNameKey(name);
-
-        if (seen.has(key)) {
-            return false;
-        }
-
-        seen.add(key);
-
-        return true;
-    });
-
-    return uniqueNames.length > maxTagsPerBookmark ? null : uniqueNames;
+    return names.size > maxTagsPerBookmark ? null : [...names.values()];
 };
 
 export {

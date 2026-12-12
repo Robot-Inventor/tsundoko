@@ -1,18 +1,11 @@
-import type { BookmarkScope, ReadingTimeFilter } from "./bookmark";
-import { parseListSearch } from "./searchQuery";
+import { type ListSearch, parseListSearch } from "./searchQuery";
+import type { BookmarkListKeyFilter } from "./queryKeys";
 
 // oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 
-interface ReaderListContext {
-    query: string;
-    readingTime: ReadingTimeFilter | null;
-    scope: BookmarkScope;
-    tag: string;
-}
+type ReaderListContext = Omit<BookmarkListKeyFilter, "sortBy">;
 
-interface ReaderListSearch {
-    q?: string;
-    readingTime?: ReadingTimeFilter;
+interface ReaderListSearch extends ListSearch {
     scope?: "archived";
     tag?: string;
 }
@@ -25,17 +18,16 @@ interface ReaderListPath {
 
 const parseReaderListSearch = (search: Record<string, unknown>): ReaderListSearch => {
     const tag = typeof search["tag"] === "string" ? search["tag"].trim() : "";
-    const parsed: ReaderListSearch = parseListSearch(search);
 
-    if (search["scope"] === "archived") {
-        parsed.scope = "archived";
-    }
-
-    if (tag) {
-        parsed.tag = tag;
-    }
-
-    return parsed;
+    return {
+        ...parseListSearch(search),
+        ...(search["scope"] === "archived" && {
+            scope: "archived"
+        }),
+        ...(tag && {
+            tag
+        })
+    };
 };
 
 const toReaderListContext = (search: ReaderListSearch): ReaderListContext => ({
@@ -45,33 +37,24 @@ const toReaderListContext = (search: ReaderListSearch): ReaderListContext => ({
     tag: search.tag ?? ""
 });
 
-const listQuery = (context: ReaderListContext): ReaderListSearch => {
-    const search: ReaderListSearch = {};
+const listQuery = ({ query, readingTime }: ReaderListContext): ListSearch => ({
+    ...(query && {
+        q: query
+    }),
+    ...(readingTime && {
+        readingTime
+    })
+});
 
-    if (context.query) {
-        search.q = context.query;
-    }
-
-    if (context.readingTime) {
-        search.readingTime = context.readingTime;
-    }
-
-    return search;
-};
-
-const serializeReaderListContext = (context: ReaderListContext): ReaderListSearch => {
-    const search = listQuery(context);
-
-    if (context.scope !== "active") {
-        search.scope = context.scope;
-    }
-
-    if (context.tag) {
-        search.tag = context.tag;
-    }
-
-    return search;
-};
+const serializeReaderListContext = (context: ReaderListContext): ReaderListSearch => ({
+    ...listQuery(context),
+    ...(context.scope === "archived" && {
+        scope: context.scope
+    }),
+    ...(context.tag && {
+        tag: context.tag
+    })
+});
 
 const readerListPath = (context: ReaderListContext): ReaderListPath => {
     const search = listQuery(context);

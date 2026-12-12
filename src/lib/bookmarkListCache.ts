@@ -9,19 +9,17 @@ const lastRowOffset = -1;
 const noDifference = 0;
 
 const uniqueBookmarks = (pages: readonly BookmarkPage[]): Bookmark[] => {
-    const seen = new Set<string>();
+    const unique = new Map<string, Bookmark>();
 
-    return pages.flatMap((page) =>
-        [...page.bookmarks, ...page.related].filter((bookmark) => {
-            if (seen.has(bookmark.id)) {
-                return false;
+    for (const page of pages) {
+        for (const bookmark of [...page.bookmarks, ...page.related]) {
+            if (!unique.has(bookmark.id)) {
+                unique.set(bookmark.id, bookmark);
             }
+        }
+    }
 
-            seen.add(bookmark.id);
-
-            return true;
-        })
-    );
+    return [...unique.values()];
 };
 
 const removeBookmarkFromPages = (pages: readonly BookmarkPage[], id: string): BookmarkPage[] =>

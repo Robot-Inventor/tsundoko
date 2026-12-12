@@ -1,43 +1,32 @@
-import { count, eq } from "drizzle-orm";
 import { db } from "../db";
 import { env } from "../env";
+import { eq } from "drizzle-orm";
 import { user } from "../db/auth-schema";
 
 const noAccounts = 0;
 const needsSetupCacheMs = 5_000;
 
-const needsSetupCacheKey = "needsSetup";
-const needsSetupCache = new Map<string, { expiresAt: number; value: boolean }>();
+let needsSetupCache: { expiresAt: number; value: boolean } | null = null;
 
-const countUsers = async (): Promise<number> => {
-    const [result] = await db.select({ value: count() }).from(user);
-
-    return result?.value ?? noAccounts;
-};
-
-const needsSetup = async (): Promise<boolean> => {
-    const now = Date.now();
-    const cached = needsSetupCache.get(needsSetupCacheKey);
-
-    if (cached && cached.expiresAt > now) {
-        return cached.value;
-    }
-
-    const value = (await countUsers()) === noAccounts;
-    needsSetupCache.set(needsSetupCacheKey, {
+const refreshSetupCache = async (now: number): Promise<boolean> => {
+    const value = (await db.$count(user)) === noAccounts;
+    needsSetupCache = {
         expiresAt: now + needsSetupCacheMs,
         value
-    });
+    };
 
     return value;
 };
 
-const signupAllowed = async (): Promise<boolean> => (await countUsers()) === noAccounts || env.ENABLE_SIGNUP;
+const needsSetup = async (): Promise<boolean> => {
+    const now = Date.now();
 
-const emailTaken = async (email: string): Promise<boolean> => {
-    const existing = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
-
-    return existing.length > noAccounts;
+    return needsSetupCache && needsSetupCache.expiresAt > now ? needsSetupCache.value : refreshSetupCache(now);
 };
+
+const signupAllowed = async (): Promise<boolean> => (await db.$count(user)) === noAccounts || env.ENABLE_SIGNUP;
+
+const emailTaken = async (email: string): Promise<boolean> =>
+    (await db.$count(user, eq(user.email, email))) > noAccounts;
 
 export { emailTaken, needsSetup, signupAllowed };

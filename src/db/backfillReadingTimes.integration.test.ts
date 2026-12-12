@@ -1,7 +1,6 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { bookmarks } from "./schema";
-import { user } from "./auth-schema";
+import { setupTestDatabase } from "./testDatabase";
 
 const userId = "reading-time-backfill-user";
 
@@ -13,45 +12,12 @@ const englishMinutes = 1;
 const precalculatedMinutes = 7;
 const noRows = 0;
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
-
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-
-    await setup.database.insert(user).values({
-        createdAt: new Date(),
-        email: "reading-time@example.com",
-        id: userId,
-        name: "ReadingTime",
-        updatedAt: new Date()
-    });
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
-});
+const getDatabase = setupTestDatabase([userId]);
 
 describe("reading time backfill", () => {
     beforeAll(async () => {
-        await getSetup()
-            .database.insert(bookmarks)
+        await getDatabase()
+            .insert(bookmarks)
             .values([
                 {
                     addedAt: new Date("2024-01-01T00:00:00.000Z"),
@@ -94,7 +60,7 @@ describe("reading time backfill", () => {
 
         expect(await backfillReadingTimes()).toBe(expectedFilledRows);
 
-        const rows = await getSetup().database.select().from(bookmarks);
+        const rows = await getDatabase().select().from(bookmarks);
         const readingTimeByTitle = new Map(rows.map((row) => [row.title, row.readingTime]));
 
         expect(readingTimeByTitle.get("japanese")).toBe(japaneseMinutes);

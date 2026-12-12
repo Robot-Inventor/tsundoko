@@ -70,7 +70,7 @@ const parseTarget = (target: string): RuleTarget | null => {
 
 const parseDomains = (options: readonly string[]): { exceptHosts: readonly string[]; hosts: string[] } => {
     const domainOption = options.find((option) => option.startsWith("domain="));
-    const domainParts = domainOption ? domainOption.slice("domain=".length).split("|") : ([] as const);
+    const domainParts = domainOption?.slice("domain=".length).split("|") ?? [];
     const hosts = domainParts.filter((part) => !part.startsWith("~"));
     const exceptHosts = domainParts.filter((part) => part.startsWith("~")).map((part) => part.replace(/^~/u, ""));
 
@@ -82,7 +82,7 @@ const parseDomains = (options: readonly string[]): { exceptHosts: readonly strin
 
 const parseRule = (line: string): TrackingParamRule | null => {
     const exception = line.startsWith("@@");
-    const body = exception ? line.replace(/^@@/u, "") : line;
+    const body = line.replace(/^@@/u, "");
     const parts = /^(?<target>[^$]*)\$(?<options>.*)$/u.exec(body);
     const target = parts?.groups?.["target"];
     const rawOptions = parts?.groups?.["options"];
@@ -100,15 +100,14 @@ const parseRule = (line: string): TrackingParamRule | null => {
         return null;
     }
 
-    const domains = parseDomains(options);
-    const { hosts } = domains;
+    const { exceptHosts, hosts } = parseDomains(options);
 
     if (targetRule.host !== "") {
         hosts.unshift(targetRule.host);
     }
 
     return {
-        exceptHosts: domains.exceptHosts,
+        exceptHosts,
         exception,
         hosts,
         matcher,
@@ -123,7 +122,10 @@ const matchesHost = (hostname: string, pattern: string): boolean => {
         return hostname === normalized || hostname.endsWith(`.${normalized}`);
     }
 
-    const source = normalized.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&").replaceAll("\\*", ".*");
+    const source = normalized
+        .split("*")
+        .map((part) => RegExp.escape(part))
+        .join(".*");
 
     return new RegExp(`^(?:[^.]+\\.)*${source}$`, "u").test(hostname);
 };
@@ -142,43 +144,29 @@ const appliesTo = (rule: TrackingParamRule, url: URL): boolean => {
 
 const rules = trackingParamRules.map(parseRule).filter((rule) => rule !== null);
 
-const shouldRemove = (key: string, pair: string, url: URL): boolean => {
-    let remove = false;
-    let keep = false;
-
-    for (const rule of rules) {
-        if (appliesTo(rule, url) && rule.matcher(key, pair)) {
-            if (rule.exception) {
-                keep = true;
-            } else {
-                remove = true;
-            }
-        }
-    }
-
-    return remove && !keep;
-};
-
 const removeTrackingParams = (url: URL): void => {
     if (!url.search) {
         return;
     }
 
-    const remaining = new URLSearchParams();
-    let changed = false;
-
-    for (const [key, value] of url.searchParams) {
+    const applicable = rules.filter((rule) => appliesTo(rule, url));
+    const remaining = [...url.searchParams].filter(([key, value]) => {
         const pair = `${key}=${value}`;
+        let remove = false;
 
-        if (shouldRemove(key, pair, url)) {
-            changed = true;
-        } else {
-            remaining.append(key, value);
+        for (const rule of applicable) {
+            if (rule.matcher(key, pair)) {
+                if (rule.exception) return true;
+
+                remove = true;
+            }
         }
-    }
 
-    if (changed) {
-        url.search = remaining.toString();
+        return !remove;
+    });
+
+    if (remaining.length !== url.searchParams.size) {
+        url.search = new URLSearchParams(remaining).toString();
     }
 };
 

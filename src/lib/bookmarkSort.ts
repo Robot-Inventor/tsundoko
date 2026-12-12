@@ -16,8 +16,7 @@ type SortBy = (typeof sortByValues)[number];
 const defaultSortBy: SortBy = "newest";
 const noMatch = -1;
 const noRemovals = 0;
-const sortsBefore = -1;
-const sortsAfter = 1;
+const noDifference = 0;
 
 const parseSortBy = (value?: unknown): SortBy => sortByValues.find((candidate) => candidate === value) ?? defaultSortBy;
 
@@ -32,52 +31,20 @@ const compareTitle = (left: Bookmark, right: Bookmark, descending: boolean): num
     return titleOrder || left.addedAt.getTime() - right.addedAt.getTime() || right.id.localeCompare(left.id);
 };
 
-const comparePublished = (left: Bookmark, right: Bookmark, newestFirst: boolean): number => {
-    const leftTime = left.publishedAt?.getTime() ?? null;
-    const rightTime = right.publishedAt?.getTime() ?? null;
-
-    if (leftTime === null || rightTime === null) {
-        if (leftTime === rightTime) {
-            return byAddedDesc(left, right);
-        }
-
-        return newestFirst === (leftTime === null) ? sortsAfter : sortsBefore;
-    }
-
-    const difference = newestFirst ? rightTime - leftTime : leftTime - rightTime;
-
-    return difference || byAddedDesc(left, right);
-};
-
-const compareReadingTime = (left: Bookmark, right: Bookmark, longestFirst: boolean): number => {
-    const leftMinutes = left.readingTime;
-    const rightMinutes = right.readingTime;
-
-    if (leftMinutes === null || rightMinutes === null) {
-        if (leftMinutes === rightMinutes) {
-            return byAddedDesc(left, right);
-        }
-
-        return leftMinutes === null ? sortsAfter : sortsBefore;
-    }
-
-    const difference = longestFirst ? rightMinutes - leftMinutes : leftMinutes - rightMinutes;
-
-    return difference || byAddedDesc(left, right);
-};
+const publicationTime = (bookmark: Bookmark): number => bookmark.publishedAt?.getTime() ?? -Infinity;
 
 const compareBySortBy = (left: Bookmark, right: Bookmark, sortBy: SortBy): number => {
     switch (sortBy) {
         case "oldest":
             return byAddedDesc(right, left);
         case "publishedNewest":
-            return comparePublished(left, right, true);
+            return publicationTime(right) - publicationTime(left) || byAddedDesc(left, right);
         case "publishedOldest":
-            return comparePublished(left, right, false);
+            return publicationTime(left) - publicationTime(right) || byAddedDesc(left, right);
         case "readingTimeLongest":
-            return compareReadingTime(left, right, true);
+            return (right.readingTime ?? -Infinity) - (left.readingTime ?? -Infinity) || byAddedDesc(left, right);
         case "readingTimeShortest":
-            return compareReadingTime(left, right, false);
+            return (left.readingTime ?? Infinity) - (right.readingTime ?? Infinity) || byAddedDesc(left, right);
         case "titleAsc":
             return compareTitle(left, right, false);
         case "titleDesc":
@@ -91,15 +58,9 @@ const compareBySortBy = (left: Bookmark, right: Bookmark, sortBy: SortBy): numbe
 const listSortBy = (query: string, sortBy: SortBy): SortBy => (query ? defaultSortBy : sortBy);
 
 const insertBySortBy = (bookmarks: Bookmark[], bookmark: Bookmark, sortBy: SortBy): Bookmark[] => {
-    const index = bookmarks.findIndex(
-        (existing) => Math.sign(compareBySortBy(bookmark, existing, sortBy)) === sortsBefore
-    );
+    const index = bookmarks.findIndex((existing) => compareBySortBy(bookmark, existing, sortBy) < noDifference);
 
-    const next = [...bookmarks];
-
-    next.splice(index === noMatch ? next.length : index, noRemovals, bookmark);
-
-    return next;
+    return bookmarks.toSpliced(index === noMatch ? bookmarks.length : index, noRemovals, bookmark);
 };
 
 export { compareBySortBy, defaultSortBy, insertBySortBy, listSortBy, parseSortBy, type SortBy, sortByValues };

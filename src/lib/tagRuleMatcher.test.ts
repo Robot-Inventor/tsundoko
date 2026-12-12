@@ -19,93 +19,32 @@ const page: TagRuleInput = {
 
 const matches = (condition: TagRuleCondition, input = page): boolean => evaluateTagRules([condition], input);
 
-const fieldCases: Array<[string, TagRuleCondition, TagRuleInput, boolean]> = [
-    ["title contains", cond("title", "京都"), page, true],
-    ["title notContains", cond("title", "大阪", "notContains"), page, true],
-    ["content contains", cond("content", "歴史"), page, true],
-    [
-        "content contains with null content",
-        cond("content", "歴史"),
-        {
-            ...page,
-            content: null
-        },
-        false
-    ],
-    [
-        "content notContains with null content",
-        cond("content", "広告", "notContains"),
-        {
-            ...page,
-            content: null
-        },
-        true
-    ],
-    ["url contains", cond("url", "example.com/kyoto"), page, true],
-    ["url contains is case-insensitive", cond("url", "EXAMPLE.COM"), page, true],
-    ["url notContains", cond("url", "kyoto", "notContains"), page, false],
-    ["host matches", cond("host", "example.com", "matches"), page, true],
-    [
-        "host matches ignores scheme and path",
-        cond("host", "https://example.com", "matches"),
-        {
-            ...page,
-            url: "http://example.com"
-        },
-        true
-    ],
-    [
-        "host matches rejects subdomains",
-        cond("host", "example.com", "matches"),
-        {
-            ...page,
-            url: "https://www.example.com/a"
-        },
-        false
-    ],
-    [
-        "host matches rejects other hosts",
-        cond("host", "example.com", "matches"),
-        {
-            ...page,
-            url: "https://badexample.com/a"
-        },
-        false
-    ],
-    [
-        "host matches rejects invalid URLs",
-        cond("host", "example.com", "matches"),
-        {
-            ...page,
-            url: "not a url"
-        },
-        false
-    ],
-    [
-        "host matches normalizes Unicode domains",
-        cond("host", "例え.jp", "matches"),
-        {
-            ...page,
-            url: "https://xn--r8jz45g.jp/"
-        },
-        true
-    ],
-    [
-        "host matches rejects Unicode subdomains",
-        cond("host", "例え.jp", "matches"),
-        {
-            ...page,
-            url: "https://www.例え.jp/"
-        },
-        false
-    ]
-];
-
 describe("evaluateTagRules", () => {
-    it("matches each field with its operator", () => {
-        for (const [label, condition, input, expected] of fieldCases) {
-            expect(matches(condition, input), label).toBe(expected);
-        }
+    it("matches text fields case-insensitively and treats missing content as empty", () => {
+        const empty = {
+            ...page,
+            content: null
+        } as const;
+
+        expect(matches(cond("title", "京都"))).toBe(true);
+        expect(matches(cond("title", "大阪", "notContains"))).toBe(true);
+        expect(matches(cond("content", "歴史"))).toBe(true);
+        expect(matches(cond("content", "歴史"), empty)).toBe(false);
+        expect(matches(cond("content", "広告", "notContains"), empty)).toBe(true);
+        expect(matches(cond("url", "EXAMPLE.COM/kyoto"))).toBe(true);
+        expect(matches(cond("url", "kyoto", "notContains"))).toBe(false);
+    });
+
+    it.each([
+        ["example.com", page.url, true],
+        ["https://example.com", "http://example.com", true],
+        ["example.com", "https://www.example.com/a", false],
+        ["example.com", "https://badexample.com/a", false],
+        ["example.com", "not a url", false],
+        ["例え.jp", "https://xn--r8jz45g.jp/", true],
+        ["例え.jp", "https://www.例え.jp/", false]
+    ] as const)("matches host %s against %s", (host, url, expected) => {
+        expect(matches(cond("host", host, "matches"), { ...page, url })).toBe(expected);
     });
 
     it("evaluates AND before OR without nesting", () => {

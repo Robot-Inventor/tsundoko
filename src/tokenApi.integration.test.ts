@@ -1,10 +1,9 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./db/testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AuthEnv } from "./authMiddleware";
 import { Hono } from "hono";
+import { setupTestDatabase } from "./db/testDatabase";
 import { tokenPermissions } from "./lib/tokenPermissions";
 import { type } from "arktype";
-import { user } from "./db/auth-schema";
 
 vi.mock("./spaStatic", () => ({
     serveAppAssets: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),
@@ -40,50 +39,7 @@ const tokenListResponse = type({
     start: "string | null"
 }).array();
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
-
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-
-    await setup.database.insert(user).values([
-        {
-            createdAt: new Date(),
-            email: "a@example.com",
-            id: userId,
-            name: "A",
-            updatedAt: new Date()
-        },
-        {
-            createdAt: new Date(),
-            email: "b@example.com",
-            id: otherUserId,
-            name: "B",
-            updatedAt: new Date()
-        }
-    ]);
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
-    process.env.ENABLE_SIGNUP = "false";
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
-});
+setupTestDatabase([userId, otherUserId]);
 
 const buildApp = async (owner = userId): Promise<Hono<AuthEnv>> => {
     const { tokenApi } = await import("./tokenApi");

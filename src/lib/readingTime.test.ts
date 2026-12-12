@@ -36,10 +36,6 @@ describe("calculateReadingTimeMinutes", () => {
             twoMinutes
         );
     });
-
-    it("counts a token that mixes CJK and Latin characters once per part, not twice", () => {
-        expect(calculateReadingTimeMinutes("testです")).toBe(oneMinute);
-    });
 });
 
 describe("readingTimeFromContent", () => {

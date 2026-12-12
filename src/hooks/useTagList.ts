@@ -15,7 +15,7 @@ const fetchTags = async (): Promise<TagSummary[]> => {
         throw new Error("Could not load tags.");
     }
 
-    return [...(await response.json())].sort((left, right) => left.name.localeCompare(right.name));
+    return (await response.json()).toSorted((left, right) => left.name.localeCompare(right.name));
 };
 
 const useTagList = (): TagListState => {

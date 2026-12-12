@@ -1,17 +1,12 @@
-import { expect, inject } from "vitest";
+import { type PostgresJsDatabase, drizzle } from "drizzle-orm/postgres-js";
+import { afterAll, beforeAll, expect, inject, vi } from "vitest";
 import { createHash } from "node:crypto";
-import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { user } from "./auth-schema";
 
 const containerTimeoutMs = 120_000;
 
-interface TestDatabase {
-    client: ReturnType<typeof postgres>;
-    connectionUri: string;
-    database: ReturnType<typeof drizzle>;
-}
-
-const createTestDatabase = async (template = "template1"): Promise<string> => {
+const createTestDatabase = async (template: string): Promise<string> => {
     const { testPath } = expect.getState();
 
     if (!testPath) {
@@ -34,15 +29,46 @@ const createTestDatabase = async (template = "template1"): Promise<string> => {
     return uri.href;
 };
 
-const startTestDatabase = async (): Promise<TestDatabase> => {
-    const connectionUri = await createTestDatabase(inject("testDatabase").template);
-    const client = postgres(connectionUri);
+type TestDatabase = PostgresJsDatabase & { $client: postgres.Sql };
 
-    return {
-        client,
-        connectionUri,
-        database: drizzle(client)
+const setupTestDatabase = (users: string[] | "empty"): (() => TestDatabase) => {
+    let database: TestDatabase | null = null;
+
+    beforeAll(async () => {
+        const template = users === "empty" ? "template1" : inject("testDatabase").template;
+        const connectionUri = await createTestDatabase(template);
+        database = drizzle(postgres(connectionUri));
+
+        if (users !== "empty" && users.length) {
+            await database.insert(user).values(
+                users.map((id) => ({
+                    createdAt: new Date(),
+                    email: `${id}@example.com`,
+                    id,
+                    name: id,
+                    updatedAt: new Date()
+                }))
+            );
+        }
+
+        process.env["BETTER_AUTH_SECRET"] = "test-secret-at-least-thirty-two-characters";
+        process.env["BETTER_AUTH_URL"] = "http://localhost:3300";
+        process.env["DATABASE_URL"] = connectionUri;
+        delete process.env["EMBEDDING_API_KEY"];
+        process.env["ENABLE_SIGNUP"] = "false";
+
+        vi.resetModules();
+    }, containerTimeoutMs);
+
+    afterAll(async () => {
+        await database?.$client.end();
+    });
+
+    return () => {
+        if (!database) throw new Error("Test database is not ready.");
+
+        return database;
     };
 };
 
-export { containerTimeoutMs, createTestDatabase, startTestDatabase, type TestDatabase };
+export { setupTestDatabase };

@@ -1,78 +1,25 @@
-import type { Bookmark, BookmarkPage } from "./bookmark";
+import { bookmark, page } from "./bookmarkFixture";
 import { describe, expect, it } from "vitest";
 import { insertBookmarkIntoPages, removeBookmarkFromPages } from "./bookmarkListCache";
 
-const makeBookmark = (id: string, title: string, addedAt: string): Bookmark => ({
-    addedAt: new Date(addedAt),
-    description: null,
-    faviconUrl: null,
-    id,
-    publishedAt: null,
-    readingTime: null,
-    siteName: "Example",
-    tags: [],
-    thumbnailFit: "center",
-    thumbnailUrl: null,
-    title,
-    url: `https://example.com/${id}`
-});
-
-const pageOf = (bookmarks: Bookmark[]): BookmarkPage => ({
-    bookmarks,
-    nextCursor: null,
-    related: []
-});
-
-const ids = (pages: BookmarkPage[]): string[] => pages.flatMap((page) => page.bookmarks.map((bookmark) => bookmark.id));
-
 describe("bookmark list cache", () => {
+    const alpha = bookmark("alpha", "2024-01-03");
+    const bravo = bookmark("bravo", "2024-01-02T12:00:00Z");
+    const charlie = bookmark("charlie", "2024-01-02");
+    const delta = bookmark("delta");
+    const pages = [page([alpha, charlie]), page([delta])] as const;
+
     it("removes a bookmark from every loaded page", () => {
-        const pages = [
-            pageOf([
-                makeBookmark("a", "a", "2024-01-02T00:00:00.000Z"),
-                makeBookmark("b", "b", "2024-01-01T00:00:00.000Z")
-            ]),
-            pageOf([makeBookmark("c", "c", "2023-12-31T00:00:00.000Z")])
-        ] as const;
-
-        expect(ids(removeBookmarkFromPages(pages, "b"))).toEqual(["a", "c"]);
+        expect(removeBookmarkFromPages(pages, "charlie")).toEqual([page([alpha]), page([delta])]);
     });
 
-    it("inserts a bookmark into the page that holds its sorted position", () => {
-        const pages = [
-            pageOf([
-                makeBookmark("newest", "newest", "2024-01-03T00:00:00.000Z"),
-                makeBookmark("older", "older", "2024-01-02T00:00:00.000Z")
-            ]),
-            pageOf([makeBookmark("oldest", "oldest", "2024-01-01T00:00:00.000Z")])
-        ] as const;
-
-        const inserted = makeBookmark("middle", "middle", "2024-01-02T12:00:00.000Z");
-
-        expect(ids(insertBookmarkIntoPages(pages, inserted, "newest"))).toEqual([
-            "newest",
-            "middle",
-            "older",
-            "oldest"
-        ]);
+    it("inserts on the correct page by date added", () => {
+        expect(insertBookmarkIntoPages(pages, bravo, "newest")).toEqual([page([alpha, bravo, charlie]), page([delta])]);
     });
 
-    it("places a title on the page whose last title sorts after it", () => {
-        const pages = [
-            pageOf([
-                makeBookmark("alpha", "alpha", "2024-01-03T00:00:00.000Z"),
-                makeBookmark("charlie", "charlie", "2024-01-02T00:00:00.000Z")
-            ]),
-            pageOf([makeBookmark("delta", "delta", "2024-01-01T00:00:00.000Z")])
-        ] as const;
+    it("uses the title rather than the date to select the page", () => {
+        const echo = bookmark("echo", "2024-01-04");
 
-        const inserted = makeBookmark("bravo", "bravo", "2024-01-02T12:00:00.000Z");
-
-        expect(ids(insertBookmarkIntoPages(pages, inserted, "titleAsc"))).toEqual([
-            "alpha",
-            "bravo",
-            "charlie",
-            "delta"
-        ]);
+        expect(insertBookmarkIntoPages(pages, echo, "titleAsc")).toEqual([page([alpha, charlie]), page([delta, echo])]);
     });
 });

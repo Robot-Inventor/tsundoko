@@ -1,15 +1,10 @@
 import type { AsyncMutation } from "../lib/mutationTypes";
+import { apiErrorCode } from "../lib/errorMessage";
 import { authClient } from "../lib/authClient";
+import { idParam } from "../lib/authFetch";
 import { meClient } from "../lib/meClient";
 import { queryKeys } from "../lib/queryKeys";
-import { type } from "arktype";
 import { useInvalidatingMutation } from "./useInvalidatingMutation";
-
-const deleteErrorBody = type({
-    error: {
-        code: "string"
-    }
-});
 
 type DeleteResult = { code: string; ok: false } | { ok: true };
 
@@ -30,11 +25,7 @@ const useRenamePasskey = (): AsyncMutation<PasskeyCeremonyResult, RenamePasskeyI
 
 const deletePasskey = async (id: string): Promise<DeleteResult> => {
     try {
-        const response = await meClient.api.passkeys[":id"].$delete({
-            param: {
-                id
-            }
-        });
+        const response = await meClient.api.passkeys[":id"].$delete(idParam(id));
 
         if (response.ok) {
             return {
@@ -42,10 +33,8 @@ const deletePasskey = async (id: string): Promise<DeleteResult> => {
             };
         }
 
-        const failure = deleteErrorBody(await response.json().catch(() => null));
-
         return {
-            code: failure instanceof type.errors ? "" : failure.error.code,
+            code: apiErrorCode(await response.json()),
             ok: false
         };
     } catch {

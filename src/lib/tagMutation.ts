@@ -1,5 +1,6 @@
 import type { TagRuleCondition } from "./tagRuleMatcher";
 import { httpStatus } from "./httpStatus";
+import { idParam } from "./authFetch";
 import { tagClient } from "./tagClient";
 
 type TagMutationFailure = "invalid" | "mergeBlocked" | "notFound" | "rateLimit" | "save";
@@ -26,58 +27,33 @@ interface TagRulesUpdateInput {
     rules: TagRuleCondition[];
 }
 
-const send = async (request: () => Promise<Response>): Promise<Response | TagMutationFailure> => {
+const tag = tagClient.api.tags[":id"];
+
+const send = async (request: () => Promise<Response>): Promise<TagMutationResult> => {
     try {
         const response = await request();
 
-        return response.ok ? response : (failureByStatus[response.status] ?? "save");
+        return response.ok
+            ? {
+                  ok: true
+              }
+            : {
+                  failure: failureByStatus[response.status] ?? "save"
+              };
     } catch {
-        return "save";
-    }
-};
-
-const sent = async (request: () => Promise<Response>): Promise<TagMutationResult> => {
-    const result = await send(request);
-
-    if (typeof result === "string") {
         return {
-            failure: result
+            failure: "save"
         };
     }
-
-    return {
-        ok: true
-    };
 };
 
-const requestTagUpdate = ({ color, id, name }: TagUpdateInput): Promise<TagMutationResult> =>
-    sent(() =>
-        tagClient.api.tags[":id"].$patch({
-            json: {
-                color,
-                name
-            },
-            param: {
-                id
-            }
-        })
-    );
+const requestTagUpdate = ({ id, ...json }: TagUpdateInput): Promise<TagMutationResult> =>
+    send(() => tag.$patch({ ...idParam(id), json }));
 
-const requestTagDelete = (id: string): Promise<TagMutationResult> =>
-    sent(() =>
-        tagClient.api.tags[":id"].$delete({
-            param: {
-                id
-            }
-        })
-    );
+const requestTagDelete = (id: string): Promise<TagMutationResult> => send(() => tag.$delete(idParam(id)));
 
 const fetchTagRules = async (id: string): Promise<TagRuleCondition[]> => {
-    const response = await tagClient.api.tags[":id"].rules.$get({
-        param: {
-            id
-        }
-    });
+    const response = await tag.rules.$get(idParam(id));
 
     if (!response.ok) {
         throw new Error("Failed to load tag rules");
@@ -86,25 +62,12 @@ const fetchTagRules = async (id: string): Promise<TagRuleCondition[]> => {
     return response.json();
 };
 
-const requestTagRulesUpdate = ({ id, rules }: TagRulesUpdateInput): Promise<TagMutationResult> =>
-    sent(() =>
-        tagClient.api.tags[":id"].rules.$put({
-            json: {
-                rules
-            },
-            param: {
-                id
-            }
-        })
-    );
+const requestTagRulesUpdate = ({ id, ...json }: TagRulesUpdateInput): Promise<TagMutationResult> =>
+    send(() => tag.rules.$put({ ...idParam(id), json }));
 
 const requestTagRulesApply = async (id: string): Promise<TagRulesApplyResult> => {
     try {
-        const response = await tagClient.api.tags[":id"].rules.apply.$post({
-            param: {
-                id
-            }
-        });
+        const response = await tag.rules.apply.$post(idParam(id));
 
         if (!response.ok) {
             return {

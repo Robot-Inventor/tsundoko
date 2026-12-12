@@ -20,27 +20,17 @@ interface TagRules {
 const useTagRules = (id: string): TagRules => {
     const queryClient = useQueryClient();
 
-    const invalidate = async (): Promise<void> => {
-        await queryClient.invalidateQueries({ queryKey: queryKeys.tags });
-        await queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
-    };
-
-    const onSettled = async (result: TagRulesApplyResult | TagMutationResult): Promise<void> => {
+    const onSuccess = async (result: TagMutationResult): Promise<void> => {
         if ("ok" in result) {
-            await invalidate();
+            await queryClient.invalidateQueries({ queryKey: queryKeys.tags });
+            await queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
         }
     };
 
     return {
-        apply: useMutation({
-            mutationFn: (targetId: string) => requestTagRulesApply(targetId),
-            onSuccess: onSettled
-        }),
+        apply: useMutation({ mutationFn: requestTagRulesApply, onSuccess }),
         rules: useQuery({ queryFn: () => fetchTagRules(id), queryKey: queryKeys.tagRules(id) }),
-        save: useMutation({
-            mutationFn: (input: TagRulesUpdateInput) => requestTagRulesUpdate(input),
-            onSuccess: onSettled
-        })
+        save: useMutation({ mutationFn: requestTagRulesUpdate, onSuccess })
     };
 };
 

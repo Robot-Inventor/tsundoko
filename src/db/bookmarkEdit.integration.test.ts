@@ -1,73 +1,21 @@
-import { type TestDatabase, containerTimeoutMs, startTestDatabase } from "./testDatabase";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { user } from "./auth-schema";
+import { describe, expect, it } from "vitest";
+import { saveTestBookmark } from "./bookmarkFixture";
+import { setupTestDatabase } from "./testDatabase";
 
 const userId = "editor";
 const otherUserId = "other-editor";
 
-const state: { current?: TestDatabase } = {};
-
-const getSetup = (): TestDatabase => {
-    if (!state.current) {
-        throw new Error("テスト用データベースが起動していません。");
-    }
-
-    return state.current;
-};
-
-beforeAll(async () => {
-    const setup = await startTestDatabase();
-    const { database } = setup;
-
-    await database.insert(user).values([
-        {
-            createdAt: new Date(),
-            email: "editor@example.com",
-            id: userId,
-            name: "Editor",
-            updatedAt: new Date()
-        },
-        {
-            createdAt: new Date(),
-            email: "other-editor@example.com",
-            id: otherUserId,
-            name: "Other Editor",
-            updatedAt: new Date()
-        }
-    ]);
-
-    process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
-    process.env.BETTER_AUTH_URL = "http://localhost:3300";
-    process.env.DATABASE_URL = setup.connectionUri;
-    delete process.env.EMBEDDING_API_KEY;
-    process.env.ENABLE_SIGNUP = "false";
-
-    state.current = setup;
-
-    vi.resetModules();
-}, containerTimeoutMs);
-
-afterAll(async () => {
-    await getSetup().client.end();
-});
+setupTestDatabase([userId, otherUserId]);
 
 describe("bookmark editing", () => {
     it("updates the title and replaces its tags", async () => {
-        const { listBookmarks, saveBookmark } = await import("./bookmarks");
+        const { listBookmarks } = await import("./bookmarks");
         const { updateBookmark } = await import("./bookmarkUpdate");
         const { listTags } = await import("./tags");
-        const saved = await saveBookmark({
-            preview: null,
-            tagNames: ["Work", "Review"],
-            url: new URL("https://example.com/edit-one"),
-            userId,
-            xPost: null
-        });
-
-        expect(saved).not.toBeNull();
+        const saved = await saveTestBookmark(userId, "edit-one", ["Work", "Review"]);
 
         const updated = await updateBookmark({
-            id: saved?.id ?? "",
+            id: saved.id,
             tags: ["Review", "News"],
             title: "Edited title",
             userId
@@ -77,7 +25,7 @@ describe("bookmark editing", () => {
         expect(updated?.tags).toEqual(["Review", "News"]);
 
         const listed = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks.find(
-            (bookmark) => bookmark.id === saved?.id
+            (bookmark) => bookmark.id === saved.id
         );
 
         expect(listed?.title).toBe("Edited title");
@@ -99,20 +47,13 @@ describe("bookmark editing", () => {
     });
 
     it("refuses to update another user's bookmark", async () => {
-        const { listBookmarks, saveBookmark } = await import("./bookmarks");
+        const { listBookmarks } = await import("./bookmarks");
         const { updateBookmark } = await import("./bookmarkUpdate");
-        const saved = await saveBookmark({
-            preview: null,
-            url: new URL("https://example.com/edit-private"),
-            userId,
-            xPost: null
-        });
-
-        expect(saved).not.toBeNull();
+        const saved = await saveTestBookmark(userId, "edit-private");
 
         expect(
             await updateBookmark({
-                id: saved?.id ?? "",
+                id: saved.id,
                 tags: [],
                 title: "Hijacked",
                 userId: otherUserId
@@ -120,27 +61,20 @@ describe("bookmark editing", () => {
         ).toBeNull();
 
         const listed = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks.find(
-            (bookmark) => bookmark.id === saved?.id
+            (bookmark) => bookmark.id === saved.id
         );
 
-        expect(listed?.title).toBe(saved?.title);
+        expect(listed?.title).toBe(saved.title);
     });
 
     it("clears every tag when the new list is empty", async () => {
-        const { saveBookmark } = await import("./bookmarks");
         const { updateBookmark } = await import("./bookmarkUpdate");
-        const saved = await saveBookmark({
-            preview: null,
-            tagNames: ["Solo"],
-            url: new URL("https://example.com/edit-clear"),
-            userId,
-            xPost: null
-        });
+        const saved = await saveTestBookmark(userId, "edit-clear", ["Solo"]);
 
         const updated = await updateBookmark({
-            id: saved?.id ?? "",
+            id: saved.id,
             tags: [],
-            title: saved?.title ?? "",
+            title: saved.title,
             userId
         });
 

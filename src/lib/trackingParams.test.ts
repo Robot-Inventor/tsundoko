@@ -97,7 +97,7 @@ describe("removeTrackingParams", () => {
         );
     });
 
-    it("leaves a URL without a query string untouched", () => {
+    it("preserves the fragment when no parameter matches", () => {
         expect(clean("https://example.com/page?id=42#section")).toBe("https://example.com/page?id=42#section");
     });
 });

@@ -10,12 +10,16 @@ const apiErrorBody = type({
 
 const errorMessage = (code: ErrorCode): string => translate(`errors.${code}`);
 
-const apiErrorMessage = (body: unknown, fallback: ErrorCode): string => {
+const apiErrorCode = (body: unknown): string => {
     const parsed = apiErrorBody(body);
 
-    return !(parsed instanceof type.errors) && isErrorCode(parsed.error.code)
-        ? errorMessage(parsed.error.code)
-        : errorMessage(fallback);
+    return parsed instanceof type.errors ? "" : parsed.error.code;
+};
+
+const apiErrorMessage = (body: unknown, fallback: ErrorCode): string => {
+    const code = apiErrorCode(body);
+
+    return errorMessage(isErrorCode(code) ? code : fallback);
 };
 
 const authErrorMessage = (
@@ -29,4 +33,4 @@ const authErrorMessage = (
     return error.message?.length ? error.message : errorMessage(fallback);
 };
 
-export { apiErrorMessage, authErrorMessage, errorMessage };
+export { apiErrorCode, apiErrorMessage, authErrorMessage, errorMessage };
