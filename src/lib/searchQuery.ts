@@ -4,20 +4,18 @@ import type { ReadingTimeFilter } from "./bookmark";
 
 const readingTimeValues = ["long", "medium", "short"] as const;
 
-const toReadingTimeFilter = (value: string): ReadingTimeFilter | null =>
+const toReadingTimeFilter = (value: unknown): ReadingTimeFilter | null =>
     readingTimeValues.find((candidate) => candidate === value) ?? null;
 
 const parseSearchQuery = (search: Record<string, unknown>): { q?: string } => {
     const raw = search["q"];
     const trimmed = typeof raw === "string" ? raw.trim() : "";
 
-    if (!trimmed) {
-        return {};
-    }
-
-    return {
-        q: trimmed
-    };
+    return trimmed
+        ? {
+              q: trimmed
+          }
+        : {};
 };
 
 interface ListSearch {
@@ -26,14 +24,15 @@ interface ListSearch {
 }
 
 const parseListSearch = (search: Record<string, unknown>): ListSearch => {
-    const parsed: ListSearch = parseSearchQuery(search);
-    const readingTime = toReadingTimeFilter(typeof search["readingTime"] === "string" ? search["readingTime"] : "");
+    const parsed = parseSearchQuery(search);
+    const readingTime = toReadingTimeFilter(search["readingTime"]);
 
-    if (readingTime) {
-        parsed.readingTime = readingTime;
-    }
-
-    return parsed;
+    return readingTime
+        ? {
+              ...parsed,
+              readingTime
+          }
+        : parsed;
 };
 
 export { type ListSearch, parseListSearch, parseSearchQuery, toReadingTimeFilter };

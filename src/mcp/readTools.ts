@@ -1,5 +1,5 @@
-import { type SortBy, defaultSortBy, sortByValues } from "../lib/bookmarkSort";
 import { bookmarkListLimiter, tagListLimiter } from "../lib/rateLimits";
+import { defaultSortBy, listSortBy, sortByValues } from "../lib/bookmarkSort";
 import { errorResult, textResult, withRateLimit } from "./toolResults";
 import { decodeBookmarkCursor } from "../lib/bookmarkCursor";
 import { getBookmarkWithContent } from "../db/bookmarkContent";
@@ -26,8 +26,8 @@ const searchInput = type({
 
 const searchBookmarks = withRateLimit(bookmarkListLimiter, async (userId, input: typeof searchInput.infer) => {
     const query = input.query?.trim() ?? "";
-    const sortBy: SortBy = input.sortBy ?? defaultSortBy;
-    const cursor = input.cursor ? decodeBookmarkCursor(query ? defaultSortBy : sortBy, input.cursor) : null;
+    const sortBy = input.sortBy ?? defaultSortBy;
+    const cursor = input.cursor ? decodeBookmarkCursor(listSortBy(query, sortBy), input.cursor) : null;
 
     if (input.cursor && !cursor) return errorResult("Invalid cursor.");
 

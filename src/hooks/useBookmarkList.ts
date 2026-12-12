@@ -38,6 +38,14 @@ const useBookmarkList = ({
     tag = ""
 }: UseBookmarkListInput): BookmarkListResult => {
     const previousSortBy = useRef(sortBy);
+    const filter = {
+        query,
+        readingTime: readingTime ?? null,
+        scope,
+        sortBy: sortBy ?? defaultSortBy,
+        tag
+    } as const;
+
     const {
         data,
         fetchNextPage,
@@ -54,21 +62,8 @@ const useBookmarkList = ({
         getNextPageParam: (lastPage) => lastPage.nextCursor,
         initialPageParam: firstPageCursor,
         queryFn: ({ pageParam }: { pageParam: string | null }): Promise<BookmarkPage> =>
-            fetchBookmarks({
-                cursor: pageParam,
-                query,
-                readingTime: readingTime ?? null,
-                scope,
-                sortBy: sortBy ?? defaultSortBy,
-                tag
-            }),
-        queryKey: queryKeys.bookmarkList({
-            query,
-            readingTime: readingTime ?? null,
-            scope,
-            sortBy: sortBy ?? defaultSortBy,
-            tag
-        })
+            fetchBookmarks({ ...filter, cursor: pageParam }),
+        queryKey: queryKeys.bookmarkList(filter)
     });
 
     useEffect(() => {

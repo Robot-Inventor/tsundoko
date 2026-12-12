@@ -27,7 +27,6 @@ interface TagRuleSettingsDialogProps {
 
 const TagRuleSettingsDialog = ({ onClose, tag }: TagRuleSettingsDialogProps): ReactNode => {
     const { apply, rules: rulesQuery, save } = useTagRules(tag.id);
-    // 未編集の間は取得済みのルールをそのまま表示し、編集したらこの状態で上書きする。
     const [rules, setRules] = useState<TagRuleCondition[] | null>(null);
     const [error, setError] = useState("");
     const [appliedCount, setAppliedCount] = useState<number | null>(null);
@@ -58,7 +57,6 @@ const TagRuleSettingsDialog = ({ onClose, tag }: TagRuleSettingsDialogProps): Re
         setPending(withApply ? "apply" : "save");
         setError("");
 
-        // 空行は意味を持たないため保存対象から外す。
         const nextRules = current.map((rule) => ({ ...rule, value: rule.value.trim() })).filter((rule) => rule.value);
         const saved = await save.mutateAsync({ id: tag.id, rules: nextRules });
 

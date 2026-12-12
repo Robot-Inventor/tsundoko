@@ -22,23 +22,18 @@ interface TagRuleInput {
     url: string;
 }
 
+const textOperators = ["contains", "notContains"] as const;
 const operatorsByField = {
-    content: ["contains", "notContains"],
+    content: textOperators,
     host: ["matches"],
-    title: ["contains", "notContains"],
-    url: ["contains", "notContains"]
+    title: textOperators,
+    url: textOperators
 } as const satisfies Record<TagRuleField, readonly TagRuleOperator[]>;
 
 const isOperatorAllowed = (field: TagRuleField, operator: TagRuleOperator): boolean =>
     operatorsByField[field].some((candidate) => candidate === operator);
 
-const hostnameOf = (url: string): string | null => {
-    try {
-        return new URL(url).hostname.toLowerCase();
-    } catch {
-        return null;
-    }
-};
+const hostnameOf = (url: string): string | null => URL.parse(url)?.hostname.toLowerCase() ?? null;
 
 const domainFromRuleValue = (value: string): string | null =>
     hostnameOf(`https://${value.trim().replace(/^https?:\/\//iu, "")}`);
@@ -55,35 +50,25 @@ const matchesCondition = (condition: TagRuleCondition, input: TagRuleInput): boo
         );
     }
 
-    const textByField = {
-        content: input.content,
-        title: input.title,
-        url: input.url
-    } as const satisfies Record<Exclude<TagRuleField, "host">, string | null>;
-
-    const contains = containsText(textByField[condition.field], condition.value);
+    const contains = containsText(input[condition.field], condition.value);
 
     return condition.operator === "notContains" ? !contains : contains;
 };
 
 const evaluateTagRules = (conditions: readonly TagRuleCondition[], input: TagRuleInput): boolean => {
-    if (!conditions.length) {
-        return false;
-    }
+    let groupMatches = false;
 
-    let group: TagRuleCondition[] = [];
-    const groups = [group];
+    for (const [index, condition] of conditions.entries()) {
+        if (!index || condition.logic === "or") {
+            if (groupMatches) return true;
 
-    for (const condition of conditions) {
-        if (condition.logic === "or" && group.length) {
-            group = [];
-            groups.push(group);
+            groupMatches = true;
         }
 
-        group.push(condition);
+        groupMatches &&= matchesCondition(condition, input);
     }
 
-    return groups.some((candidates) => candidates.every((condition) => matchesCondition(condition, input)));
+    return groupMatches;
 };
 
 export {

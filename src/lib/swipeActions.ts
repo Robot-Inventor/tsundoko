@@ -23,14 +23,9 @@ const parseSwipeAction = (value: unknown, fallback: SwipeAction): SwipeAction =>
 const resolveSwipeAction = (offsetPx: number, archived: boolean, { left, right }: SwipeActions): SwipeTarget | null => {
     if (offsetPx === restingOffsetPx) return null;
 
-    // The archived list has no "archive" state left, so the gesture keeps working by unarchiving there.
     const action = offsetPx < restingOffsetPx ? left : right;
 
-    if (action !== "archive") {
-        return action;
-    }
-
-    return archived ? "unarchive" : "archive";
+    return archived && action === "archive" ? "unarchive" : action;
 };
 
 export {

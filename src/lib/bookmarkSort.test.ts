@@ -1,200 +1,93 @@
-import { defaultSortBy, insertBySortBy, parseSortBy } from "./bookmarkSort";
 import { describe, expect, it } from "vitest";
-import type { Bookmark } from "./bookmark";
+import { insertBySortBy, parseSortBy } from "./bookmarkSort";
+import { bookmark } from "./bookmarkFixture";
 
 describe("parseSortBy", () => {
-    it("keeps every supported sort option", () => {
-        expect(parseSortBy("newest")).toBe("newest");
-        expect(parseSortBy("oldest")).toBe("oldest");
-        expect(parseSortBy("publishedNewest")).toBe("publishedNewest");
-        expect(parseSortBy("publishedOldest")).toBe("publishedOldest");
-        expect(parseSortBy("titleAsc")).toBe("titleAsc");
-        expect(parseSortBy("titleDesc")).toBe("titleDesc");
+    it.each([
+        "oldest",
+        "publishedNewest",
+        "publishedOldest",
+        "titleAsc",
+        "titleDesc",
+        "readingTimeLongest",
+        "readingTimeShortest"
+    ])("keeps %s", (value) => {
+        expect(parseSortBy(value)).toBe(value);
     });
 
-    it("falls back to the default for missing or unknown values", () => {
-        expect(parseSortBy()).toBe(defaultSortBy);
-        expect(parseSortBy(["newest"])).toBe(defaultSortBy);
-        expect(parseSortBy("random")).toBe(defaultSortBy);
+    it("defaults to newest for missing or unknown values", () => {
+        expect(parseSortBy()).toBe("newest");
+        expect(parseSortBy(["oldest"])).toBe("newest");
+        expect(parseSortBy("random")).toBe("newest");
     });
 });
-
-interface BookmarkFixture {
-    addedAt: string;
-    id: string;
-    publishedAt?: string;
-    readingTime?: number | null;
-}
-
-const makeBookmark = ({ addedAt, id, publishedAt, readingTime = null }: BookmarkFixture): Bookmark => ({
-    addedAt: new Date(addedAt),
-    description: null,
-    faviconUrl: null,
-    id,
-    publishedAt: publishedAt ? new Date(publishedAt) : null,
-    readingTime,
-    siteName: "example.com",
-    tags: [],
-    thumbnailFit: "center",
-    thumbnailUrl: null,
-    title: id,
-    url: `https://example.com/${id}`
-});
-
-const zebra = makeBookmark({ addedAt: "2024-01-01T00:00:00.000Z", id: "zebra" });
-const alpha = makeBookmark({ addedAt: "2024-02-01T00:00:00.000Z", id: "alpha" });
-const middle = makeBookmark({ addedAt: "2024-03-01T00:00:00.000Z", id: "middle" });
-const beta = makeBookmark({ addedAt: "2024-04-01T00:00:00.000Z", id: "beta" });
 
 describe("insertBySortBy", () => {
-    it("puts a new bookmark at the top of the newest-first list", () => {
-        expect(insertBySortBy([middle, alpha, zebra], beta, "newest").map((bookmark) => bookmark.id)).toEqual([
-            "beta",
-            "middle",
-            "alpha",
-            "zebra"
-        ]);
+    const zebra = bookmark("zebra");
+    const alpha = bookmark("alpha", "2024-02-01");
+    const middle = bookmark("middle", "2024-03-01");
+    const beta = bookmark("beta", "2024-04-01");
+
+    it("orders by date added or title", () => {
+        expect(insertBySortBy([middle, alpha, zebra], beta, "newest")).toEqual([beta, middle, alpha, zebra]);
+        expect(insertBySortBy([zebra, alpha, middle], beta, "oldest")).toEqual([zebra, alpha, middle, beta]);
+        expect(insertBySortBy([alpha, middle, zebra], beta, "titleAsc")).toEqual([alpha, beta, middle, zebra]);
+        expect(insertBySortBy([zebra, middle, alpha], beta, "titleDesc")).toEqual([zebra, middle, beta, alpha]);
     });
 
-    it("puts a new bookmark at the bottom of the oldest-first list", () => {
-        expect(insertBySortBy([zebra, alpha, middle], beta, "oldest").map((bookmark) => bookmark.id)).toEqual([
-            "zebra",
-            "alpha",
-            "middle",
-            "beta"
-        ]);
+    it("treats missing publication dates as oldest and breaks ties by newest addition", () => {
+        const older = {
+            ...zebra,
+            publishedAt: new Date("2020-01-01")
+        } as const;
+
+        const newer = {
+            ...alpha,
+            publishedAt: new Date("2023-01-01")
+        } as const;
+
+        const latest = {
+            ...beta,
+            publishedAt: new Date("2024-01-01")
+        } as const;
+
+        const sameDate = {
+            ...middle,
+            publishedAt: newer.publishedAt
+        } as const;
+
+        const result = insertBySortBy([newer, older, middle], latest, "publishedNewest");
+
+        expect(result).toEqual([latest, newer, older, middle]);
+        expect(insertBySortBy([older, newer], middle, "publishedOldest")).toEqual([middle, older, newer]);
+        expect(insertBySortBy([newer], sameDate, "publishedNewest")).toEqual([sameDate, newer]);
     });
 
-    it("inserts a new bookmark by title in ascending order", () => {
-        expect(insertBySortBy([alpha, middle, zebra], beta, "titleAsc").map((bookmark) => bookmark.id)).toEqual([
-            "alpha",
-            "beta",
-            "middle",
-            "zebra"
-        ]);
-    });
+    it("keeps missing reading times last in either direction", () => {
+        const quick = {
+            ...zebra,
+            readingTime: 2
+        } as const;
 
-    it("inserts a new bookmark by title in descending order", () => {
-        expect(insertBySortBy([zebra, middle, alpha], beta, "titleDesc").map((bookmark) => bookmark.id)).toEqual([
-            "zebra",
-            "middle",
-            "beta",
-            "alpha"
-        ]);
-    });
-});
+        const long = {
+            ...alpha,
+            readingTime: 20
+        } as const;
 
-describe("published-date ordering", () => {
-    const older = makeBookmark({
-        addedAt: "2024-01-01",
-        id: "older",
-        publishedAt: "2020-01-01"
-    });
+        const medium = {
+            ...beta,
+            readingTime: 5
+        } as const;
 
-    const newer = makeBookmark({
-        addedAt: "2024-01-02",
-        id: "newer",
-        publishedAt: "2023-01-01"
-    });
+        const untimed = middle;
 
-    const undated = makeBookmark({
-        addedAt: "2024-01-03",
-        id: "undated"
-    });
+        const shortest = insertBySortBy([quick, long, untimed], medium, "readingTimeShortest");
+        const longest = insertBySortBy([long, quick, untimed], medium, "readingTimeLongest");
 
-    it("puts an undated bookmark last when sorting by newest publication date", () => {
-        const latest = makeBookmark({
-            addedAt: "2024-01-04",
-            id: "latest",
-            publishedAt: "2024-01-01"
-        });
-
-        expect(insertBySortBy([newer, older, undated], latest, "publishedNewest").map((item) => item.id)).toEqual([
-            "latest",
-            "newer",
-            "older",
-            "undated"
-        ]);
-    });
-
-    it("puts an undated bookmark first when sorting by oldest publication date", () => {
-        expect(insertBySortBy([older, newer], undated, "publishedOldest").map((item) => item.id)).toEqual([
-            "undated",
-            "older",
-            "newer"
-        ]);
-    });
-
-    it("breaks equal publication dates by added date descending", () => {
-        const addedEarlier = makeBookmark({
-            addedAt: "2024-01-01",
-            id: "addedEarlier",
-            publishedAt: "2022-01-01"
-        });
-
-        const addedLater = makeBookmark({
-            addedAt: "2024-02-01",
-            id: "addedLater",
-            publishedAt: "2022-01-01"
-        });
-
-        expect(insertBySortBy([addedEarlier], addedLater, "publishedNewest").map((item) => item.id)).toEqual([
-            "addedLater",
-            "addedEarlier"
-        ]);
-    });
-});
-
-describe("reading-time ordering", () => {
-    const quickRead = makeBookmark({
-        addedAt: "2024-01-01",
-        id: "quickRead",
-        readingTime: 2
-    });
-
-    const longRead = makeBookmark({
-        addedAt: "2024-01-02",
-        id: "longRead",
-        readingTime: 20
-    });
-
-    const untimed = makeBookmark({
-        addedAt: "2024-01-03",
-        id: "untimed"
-    });
-
-    const mediumRead = makeBookmark({
-        addedAt: "2024-01-04",
-        id: "mediumRead",
-        readingTime: 5
-    });
-
-    it("inserts a new bookmark by reading time in both directions", () => {
-        expect(
-            insertBySortBy([quickRead, longRead, untimed], mediumRead, "readingTimeShortest").map((item) => item.id)
-        ).toEqual(["quickRead", "mediumRead", "longRead", "untimed"]);
-
-        expect(
-            insertBySortBy([longRead, quickRead, untimed], mediumRead, "readingTimeLongest").map((item) => item.id)
-        ).toEqual(["longRead", "mediumRead", "quickRead", "untimed"]);
-    });
-
-    it("keeps a bookmark without a reading time last in both directions", () => {
-        expect(insertBySortBy([quickRead, longRead], untimed, "readingTimeShortest").map((item) => item.id)).toEqual([
-            "quickRead",
-            "longRead",
-            "untimed"
-        ]);
-
-        expect(insertBySortBy([longRead, quickRead], untimed, "readingTimeLongest").map((item) => item.id)).toEqual([
-            "longRead",
-            "quickRead",
-            "untimed"
-        ]);
-
-        expect(insertBySortBy([untimed], quickRead, "readingTimeShortest").map((item) => item.id)).toEqual([
-            "quickRead",
-            "untimed"
-        ]);
+        expect(shortest).toEqual([quick, medium, long, untimed]);
+        expect(longest).toEqual([long, medium, quick, untimed]);
+        expect(insertBySortBy([quick, long], untimed, "readingTimeShortest")).toEqual([quick, long, untimed]);
+        expect(insertBySortBy([long, quick], untimed, "readingTimeLongest")).toEqual([long, quick, untimed]);
+        expect(insertBySortBy([untimed], quick, "readingTimeShortest")).toEqual([quick, untimed]);
     });
 });

@@ -18,46 +18,30 @@ const cursorSchema = type({
     "title?": "string"
 });
 
-const sortsByPublishedAt = (sortBy: SortBy): boolean => sortBy === "publishedNewest" || sortBy === "publishedOldest";
+const extraField = {
+    newest: null,
+    oldest: null,
+    publishedNewest: "publishedAt",
+    publishedOldest: "publishedAt",
+    readingTimeLongest: "readingTime",
+    readingTimeShortest: "readingTime",
+    titleAsc: "title",
+    titleDesc: "title"
+} as const satisfies Record<SortBy, keyof BookmarkCursorValues | null>;
 
-const sortsByReadingTime = (sortBy: SortBy): boolean =>
-    sortBy === "readingTimeLongest" || sortBy === "readingTimeShortest";
-
-const sortsByTitle = (sortBy: SortBy): boolean => sortBy === "titleAsc" || sortBy === "titleDesc";
-
-const cursorPayload = (sortBy: SortBy, row: BookmarkCursorValues): Record<string, unknown> => {
-    const base = {
-        addedAt: row.addedAt.toISOString(),
+const encodeBookmarkCursor = (sortBy: SortBy, row: BookmarkCursorValues): string => {
+    const field = extraField[sortBy];
+    const payload = {
+        addedAt: row.addedAt,
         id: row.id,
-        sortBy
+        sortBy,
+        ...(field && {
+            [field]: row[field]
+        })
     } as const;
 
-    if (sortsByPublishedAt(sortBy)) {
-        return {
-            ...base,
-            publishedAt: row.publishedAt?.toISOString() ?? null
-        };
-    }
-
-    if (sortsByReadingTime(sortBy)) {
-        return {
-            ...base,
-            readingTime: row.readingTime
-        };
-    }
-
-    if (sortsByTitle(sortBy)) {
-        return {
-            ...base,
-            title: row.title
-        };
-    }
-
-    return base;
+    return Buffer.from(JSON.stringify(payload)).toString("base64url");
 };
-
-const encodeBookmarkCursor = (sortBy: SortBy, row: BookmarkCursorValues): string =>
-    Buffer.from(JSON.stringify(cursorPayload(sortBy, row)), "utf8").toString("base64url");
 
 const parseCursorPayload = (raw: string): unknown => {
     try {
@@ -70,23 +54,13 @@ const parseCursorPayload = (raw: string): unknown => {
 const decodeBookmarkCursor = (sortBy: SortBy, raw: string): BookmarkCursorValues | null => {
     const parsed = cursorSchema(parseCursorPayload(raw));
 
-    if (parsed instanceof type.errors) {
+    if (parsed instanceof type.errors || parsed.sortBy !== sortBy) {
         return null;
     }
 
-    if (parsed.sortBy !== sortBy) {
-        return null;
-    }
+    const field = extraField[sortBy];
 
-    if (sortsByPublishedAt(sortBy) && !("publishedAt" in parsed)) {
-        return null;
-    }
-
-    if (sortsByReadingTime(sortBy) && !("readingTime" in parsed)) {
-        return null;
-    }
-
-    if (sortsByTitle(sortBy) && !("title" in parsed)) {
+    if (field && !(field in parsed)) {
         return null;
     }
 

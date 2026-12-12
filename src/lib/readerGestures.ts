@@ -77,10 +77,6 @@ const resolveAxis = (deltaX: number, deltaY: number, atScrollTop: boolean): Gest
 const shouldClaimNativePull = (deltaX: number, deltaY: number, atScrollTop: boolean): boolean =>
     atScrollTop && deltaY > nativeClaimSlopPx && Math.abs(deltaY) > Math.abs(deltaX);
 
-// How far to shift the neighbor pane's content so it shows the target article from `targetOffset`
-// while the window itself stays at `scrollTop`.
-const paneContentOffset = (scrollTop: number, targetOffset: number): number => scrollTop - targetOffset;
-
 const resolveRelease = ({ axis, height, offsetX, offsetY, width }: ReleaseInput): ReleaseAction => {
     if (axis === "vertical") return offsetY >= height * closeCommitRatio ? "close" : "rest";
 
@@ -101,7 +97,6 @@ export {
     type ReleaseAction,
     edgeResistance,
     insideHorizontalScroller,
-    paneContentOffset,
     resolveAxis,
     resolveRelease,
     shouldClaimNativePull,

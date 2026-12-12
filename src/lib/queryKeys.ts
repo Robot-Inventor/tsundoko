@@ -19,17 +19,7 @@ const queryKeys = {
     auth: ["auth"] as const,
     bookmarkContent: (id: string) => [...queryKeys.bookmarkContents, id] as const,
     bookmarkContents: ["bookmarks", "content"] as const,
-    bookmarkList: (filter: BookmarkListKeyFilter) =>
-        [
-            ...queryKeys.bookmarkLists,
-            {
-                query: filter.query,
-                readingTime: filter.readingTime,
-                scope: filter.scope,
-                sortBy: filter.sortBy,
-                tag: filter.tag
-            }
-        ] as const,
+    bookmarkList: (filter: BookmarkListKeyFilter) => [...queryKeys.bookmarkLists, filter] as const,
     bookmarkLists: ["bookmarks", "list"] as const,
     passkeys: ["passkeys"] as const,
     relatedBookmarkList: (id: string) => ["bookmarks", "related", id] as const,
@@ -41,19 +31,7 @@ const queryKeys = {
 const parseBookmarkListFilter = (key: QueryKey): BookmarkListKeyFilter | null => {
     const parsed = listFilterSchema(key.at(lastKeyPart));
 
-    if (parsed instanceof type.errors) {
-        return null;
-    }
-
-    const { query, readingTime, scope, sortBy, tag } = parsed;
-
-    return {
-        query,
-        readingTime,
-        scope,
-        sortBy,
-        tag
-    };
+    return parsed instanceof type.errors ? null : parsed;
 };
 
 export { type BookmarkListKeyFilter, parseBookmarkListFilter, queryKeys };

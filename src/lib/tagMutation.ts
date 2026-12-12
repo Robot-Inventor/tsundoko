@@ -26,33 +26,29 @@ interface TagRulesUpdateInput {
     rules: TagRuleCondition[];
 }
 
-const send = async (request: () => Promise<Response>): Promise<Response | TagMutationFailure> => {
+const tag = tagClient.api.tags[":id"];
+
+const send = async (request: () => Promise<Response>): Promise<TagMutationResult> => {
     try {
         const response = await request();
 
-        return response.ok ? response : (failureByStatus[response.status] ?? "save");
+        return response.ok
+            ? {
+                  ok: true
+              }
+            : {
+                  failure: failureByStatus[response.status] ?? "save"
+              };
     } catch {
-        return "save";
-    }
-};
-
-const sent = async (request: () => Promise<Response>): Promise<TagMutationResult> => {
-    const result = await send(request);
-
-    if (typeof result === "string") {
         return {
-            failure: result
+            failure: "save"
         };
     }
-
-    return {
-        ok: true
-    };
 };
 
 const requestTagUpdate = ({ color, id, name }: TagUpdateInput): Promise<TagMutationResult> =>
-    sent(() =>
-        tagClient.api.tags[":id"].$patch({
+    send(() =>
+        tag.$patch({
             json: {
                 color,
                 name
@@ -64,8 +60,8 @@ const requestTagUpdate = ({ color, id, name }: TagUpdateInput): Promise<TagMutat
     );
 
 const requestTagDelete = (id: string): Promise<TagMutationResult> =>
-    sent(() =>
-        tagClient.api.tags[":id"].$delete({
+    send(() =>
+        tag.$delete({
             param: {
                 id
             }
@@ -73,7 +69,7 @@ const requestTagDelete = (id: string): Promise<TagMutationResult> =>
     );
 
 const fetchTagRules = async (id: string): Promise<TagRuleCondition[]> => {
-    const response = await tagClient.api.tags[":id"].rules.$get({
+    const response = await tag.rules.$get({
         param: {
             id
         }
@@ -87,8 +83,8 @@ const fetchTagRules = async (id: string): Promise<TagRuleCondition[]> => {
 };
 
 const requestTagRulesUpdate = ({ id, rules }: TagRulesUpdateInput): Promise<TagMutationResult> =>
-    sent(() =>
-        tagClient.api.tags[":id"].rules.$put({
+    send(() =>
+        tag.rules.$put({
             json: {
                 rules
             },
@@ -100,7 +96,7 @@ const requestTagRulesUpdate = ({ id, rules }: TagRulesUpdateInput): Promise<TagM
 
 const requestTagRulesApply = async (id: string): Promise<TagRulesApplyResult> => {
     try {
-        const response = await tagClient.api.tags[":id"].rules.apply.$post({
+        const response = await tag.rules.apply.$post({
             param: {
                 id
             }
