@@ -104,6 +104,7 @@ const listBookmarks = async (
                     scopeCondition,
                     tagCondition,
                     isNotNull(bookmarks.embedding),
+                    ...(readingTimeFilter ? [readingTimeFilter] : []),
                     ...(searchCondition ? [not(sql`coalesce(${searchCondition}, false)`)] : [])
                 )
             )
