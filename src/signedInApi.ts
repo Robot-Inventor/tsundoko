@@ -18,6 +18,8 @@ app.use("/api/me", requireAuth);
 app.use("/api/me/*", requireAuth);
 app.use("/api/passkeys", requireAuth);
 app.use("/api/passkeys/*", requireAuth);
+app.use("/api/sessions", requireAuth);
+app.use("/api/sessions/*", requireAuth);
 app.use("/api/tokens", requireAuth);
 app.use("/api/tokens/*", requireAuth);
 app.use("/api/thumbnail", requireAuth);

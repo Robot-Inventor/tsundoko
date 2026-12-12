@@ -3,6 +3,7 @@ import { ApiTokenSettings } from "./ApiTokenSettings";
 import { Button } from "./ui/button";
 import { PasskeySettings } from "./PasskeySettings";
 import type { ReactNode } from "react";
+import { SessionSettings } from "./SessionSettings";
 import { useAccountContext } from "../hooks/useAccount";
 import { useTranslation } from "react-i18next";
 
@@ -27,6 +28,7 @@ const SettingsPage = (): ReactNode => {
             <>
                 <AccountSettings />
                 <PasskeySettings />
+                <SessionSettings />
                 <ApiTokenSettings />
             </>
         );
