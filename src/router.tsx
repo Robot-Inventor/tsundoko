@@ -1,6 +1,7 @@
 import { appLayoutRoute, authLayoutRoute } from "./layoutRoutes";
 import { archiveRoute, homeRoute, settingsRoute, tagRoute } from "./bookmarkRoutes";
 import { loginRoute, signupRoute } from "./authRoutes";
+import { parseSearch, stringifySearch } from "./lib/searchParams";
 import {
     prepareReaderSurfaceCapture,
     revertReaderSurfaceCapture,
@@ -33,8 +34,10 @@ const router = createRouter({
     getScrollRestorationKey: (location) =>
         // oxlint-disable-next-line no-underscore-dangle -- Match TanStack Router's default history key.
         location.state.restoredListScrollKey ?? location.state.__TSR_key ?? location.href,
+    parseSearch,
     routeTree,
-    scrollRestoration: true
+    scrollRestoration: true,
+    stringifySearch
 });
 
 // onLoad is the first point after the old view has been captured.
