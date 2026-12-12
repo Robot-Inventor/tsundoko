@@ -113,6 +113,43 @@ describe("semantic search", () => {
     });
 });
 
+describe("semantic reading time filter", () => {
+    it("applies the reading time filter to related matches", async () => {
+        const { listBookmarks } = await import("./bookmarks");
+
+        // Enough words for a reading time over 15 minutes (long)
+        const longContentWords = 4000;
+
+        await saveSemanticBookmark({
+            content: `${"word ".repeat(longContentWords)}feline`,
+            owner: semanticUserId,
+            path: "long-feline",
+            title: "Long article"
+        });
+
+        await saveSemanticBookmark({
+            content: "feline",
+            owner: semanticUserId,
+            path: "short-feline",
+            title: "Short article"
+        });
+
+        const page = await listBookmarks(
+            {
+                query: "cat",
+                readingTime: "short",
+                scope: "active"
+            },
+            semanticUserId
+        );
+
+        const relatedTitles = page.related.map((bookmark) => bookmark.title);
+
+        expect(relatedTitles).toContain("Short article");
+        expect(relatedTitles).not.toContain("Long article");
+    });
+});
+
 const singlePageSize = 1;
 
 describe("semantic pagination", () => {
