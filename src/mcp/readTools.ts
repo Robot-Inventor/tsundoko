@@ -1,12 +1,12 @@
 import { bookmarkListLimiter, tagListLimiter } from "../lib/rateLimits";
 import { defaultSortBy, listSortBy, sortByValues } from "../lib/bookmarkSort";
 import { errorResult, textResult, withRateLimit } from "./toolResults";
+import { maxSearchQueryLength, readingTimeValues } from "../lib/bookmark";
 import { decodeBookmarkCursor } from "../lib/bookmarkCursor";
 import { getBookmarkWithContent } from "../db/bookmarkContent";
 import { getRelatedBookmarks } from "../db/bookmarkRelated";
 import { listBookmarks } from "../db/bookmarks";
 import { listTags } from "../db/tags";
-import { maxSearchQueryLength } from "../lib/bookmark";
 import { type } from "arktype";
 
 const defaultSearchLimit = 20;
@@ -19,7 +19,7 @@ const searchInput = type({
     "cursor?": "string",
     "limit?": type("number.integer").atLeast(minimumSearchLimit).atMost(maxSearchLimit),
     "query?": type("string").atMostLength(maxSearchQueryLength),
-    "readingTime?": '"long" | "medium" | "short"',
+    "readingTime?": type.enumerated(...readingTimeValues),
     "scope?": '"active" | "archived"',
     "sortBy?": type.enumerated(...sortByValues),
     "tag?": "string"

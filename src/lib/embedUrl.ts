@@ -3,7 +3,7 @@ import { regex } from "arkregex";
 const xPostHostnames = new Set(["mobile.twitter.com", "mobile.x.com", "twitter.com", "x.com"]);
 
 const xPostPathPattern = regex("/status/(?<tweetId>\\d+)(?:/|$)", "u");
-const xArticlePathPattern = /^\/[\w]+\/article\/\d+\/?$/u;
+const xArticlePathPattern = regex("^/[\\w]+/article/\\d+/?$", "u");
 
 const videoIdPattern = regex("^[\\w-]{11}$", "u");
 const youtubeVideoPathPattern = regex("^/(?:(?:shorts|live|embed)/)?(?<videoId>[\\w-]{11})(?:/|$)", "u");

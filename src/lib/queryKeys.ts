@@ -1,10 +1,11 @@
 import type { QueryKey } from "@tanstack/react-query";
+import { readingTimeValues } from "./bookmark";
 import { sortByValues } from "./bookmarkSort";
 import { type } from "arktype";
 
 const listFilterSchema = type({
     query: "string",
-    readingTime: "'long' | 'medium' | 'short' | null",
+    readingTime: type.enumerated(...readingTimeValues).or("null"),
     scope: "'active' | 'archived'",
     sortBy: type.enumerated(...sortByValues),
     tag: "string"

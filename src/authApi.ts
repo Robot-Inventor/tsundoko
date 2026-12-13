@@ -1,4 +1,4 @@
-import { createSignupToken, setSignupCookie } from "./lib/signupToken";
+import { createSignupToken, localeSchema, setSignupCookie } from "./lib/signupToken";
 import { needsSetup, signupAllowed } from "./lib/signupPolicy";
 import { Hono } from "hono";
 import { apiError } from "./lib/apiError";
@@ -15,7 +15,7 @@ const unknownClientIp = "unknown";
 
 const signupRequest = type({
     email: type("string.trim").to("string.email"),
-    locale: '"ja" | "en"',
+    locale: localeSchema,
     name: type("string.trim").to("string >= 1")
 });
 
