@@ -1,5 +1,5 @@
 import type { Context, MiddlewareHandler } from "hono";
-import { isSharePath, needsShareConfirmation } from "./lib/shareTarget";
+import { isSharePath, isTrustedShareLaunch, shareLaunchMetaName, trustedShareLaunchContent } from "./lib/shareTarget";
 import type { SecurityEnv } from "./responseHeaders";
 import { httpStatus } from "./lib/httpStatus";
 import { readFile } from "node:fs/promises";
@@ -10,9 +10,13 @@ const serveAppAssets = serveStatic({ root: "./dist" });
 const serveAppHtml = async (context: Context<SecurityEnv>): Promise<Response> => {
     const nonce = context.get("cspNonce");
     const html = await readFile("dist/index.html", "utf8");
+    const trustedShareLaunch = context.get("trustedShareLaunch")
+        ? `<meta name="${shareLaunchMetaName}" content="${trustedShareLaunchContent}" />`
+        : "";
+
     const document = html.replace(
         /<head(?:\s[^>]*)?>/u,
-        (head) => `${head}<meta name="csp-nonce" content="${nonce}" />`
+        (head) => `${head}<meta name="csp-nonce" content="${nonce}" />${trustedShareLaunch}`
     );
 
     return context.newResponse(document, {
@@ -32,9 +36,15 @@ const serveShareGate: MiddlewareHandler<SecurityEnv> = async (context, next) => 
 
     const target = new URL(context.req.url);
     const marked = target.searchParams.get("confirm") === "1";
+    const trusted = !marked && isTrustedShareLaunch(context.req.path, context.req.header("sec-fetch-site"));
 
-    if (!needsShareConfirmation(context.req.header("sec-fetch-site"), marked)) {
-        return serveAppHtml(context);
+    context.set("trustedShareLaunch", trusted);
+    context.header("vary", "Sec-Fetch-Site");
+
+    if (trusted || marked) {
+        await next();
+
+        return;
     }
 
     target.searchParams.set("confirm", "1");

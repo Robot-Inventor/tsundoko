@@ -11,10 +11,50 @@ const shareContentFields = ["text", "title", "url"] as const satisfies ReadonlyA
 
 const sharePath = "/share";
 
-const isSharePath = (path: string): boolean => path.replace(/\/+$/u, "").toLowerCase() === sharePath;
+const shareLaunchMetaName = "tsundoko-share-launch";
+const trustedShareLaunchContent = "trusted";
+const shareLaunchOrigin = "https://tsundoko.invalid";
 
-const needsShareConfirmation = (site: string | undefined, marked: boolean): boolean =>
-    !marked && site !== "none" && site !== "same-origin" && site !== "same-site";
+const isSharePath = (path: string): boolean => {
+    try {
+        return decodeURIComponent(path).replace(/\/+$/u, "").toLowerCase() === sharePath;
+    } catch {
+        return false;
+    }
+};
+
+const isTrustedShareLaunch = (path: string, site: string | undefined): boolean => site === "none" && isSharePath(path);
+
+const requiresShareConfirmation = (search: { confirm?: string }, trustedLaunch: boolean): boolean =>
+    search.confirm === "1" || !trustedLaunch;
+
+const takeTrustedShareLaunch = (): boolean => {
+    const meta = document.querySelector(`meta[name="${shareLaunchMetaName}"][content="${trustedShareLaunchContent}"]`);
+
+    if (!meta) {
+        return false;
+    }
+
+    meta.remove();
+
+    return true;
+};
+
+const ensureShareConfirmation = (href: string): string => {
+    const url = new URL(href, shareLaunchOrigin);
+    const carriesShareContent = shareContentFields.some((field) => url.searchParams.has(field));
+    const notConfirmableShare = url.origin !== shareLaunchOrigin || !isSharePath(url.pathname);
+    const alreadyMarked = url.searchParams.get("confirm") === "1";
+    const leaveUnchanged = notConfirmableShare || alreadyMarked || !carriesShareContent;
+
+    if (leaveUnchanged) {
+        return href;
+    }
+
+    url.searchParams.set("confirm", "1");
+
+    return `${url.pathname}${url.search}${url.hash}`;
+};
 
 const pickSharedContent = (source: Record<string, unknown>): SharedContent => {
     const content: SharedContent = {};
@@ -36,9 +76,6 @@ interface ShareRequest {
     requiresConfirmation: boolean;
     urls: string[];
 }
-
-const isExternalReferrer = (referrer: string, origin: string): boolean =>
-    Boolean(referrer) && new URL(referrer).origin !== origin;
 
 const isInternalShare = (state: unknown): boolean =>
     typeof state === "object" && state !== null && "internalShare" in state && state["internalShare"] === true;
@@ -88,13 +125,18 @@ const extractSharedUrls = ({ text, title, url }: SharedContent): URL[] => {
 };
 
 export {
+    ensureShareConfirmation,
     extractSharedUrls,
-    isExternalReferrer,
     isInternalShare,
     isSharePath,
-    needsShareConfirmation,
+    isTrustedShareLaunch,
     pickSharedContent,
+    requiresShareConfirmation,
+    shareLaunchMetaName,
+    shareLaunchOrigin,
     sharedContent,
+    takeTrustedShareLaunch,
+    trustedShareLaunchContent,
     type SharedContent,
     type ShareRequest
 };
