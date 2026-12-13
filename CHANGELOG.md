@@ -1,5 +1,25 @@
 # tsundoko
 
+## 0.5.1
+
+### Patch Changes
+
+- [#308](https://github.com/Robot-Inventor/tsundoko/pull/308) [`9e8de70`](https://github.com/Robot-Inventor/tsundoko/commit/9e8de70cbdfa055dfc0bf447c07fb9dd25ad6918) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: enforce unique constraint on passkey credential ID
+
+- [#304](https://github.com/Robot-Inventor/tsundoko/pull/304) [`ed8b437`](https://github.com/Robot-Inventor/tsundoko/commit/ed8b437c7cb8e23331bbf2a4f0a7ba8c0c398937) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: require confirmation for shares that bypass the server share gate
+
+- [#312](https://github.com/Robot-Inventor/tsundoko/pull/312) [`0450b40`](https://github.com/Robot-Inventor/tsundoko/commit/0450b407221cdcaded15376c0272f5adb8a8a2d0) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: attribute account preference errors to the invalid field and simplify validation with ArkType 3
+
+- [#310](https://github.com/Robot-Inventor/tsundoko/pull/310) [`3e6d16d`](https://github.com/Robot-Inventor/tsundoko/commit/3e6d16df92a6ae62acf1b194cc624ed999ff8d2f) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: show swipe action icons with less swipe distance
+
+- [#307](https://github.com/Robot-Inventor/tsundoko/pull/307) [`84c55b1`](https://github.com/Robot-Inventor/tsundoko/commit/84c55b1818bc435883c833d71abfd851ac26f3ed) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: scope pending shares to the originating sign-in
+
+- [#311](https://github.com/Robot-Inventor/tsundoko/pull/311) [`217eb97`](https://github.com/Robot-Inventor/tsundoko/commit/217eb97bf55256333a90743b6bf951409e5940b1) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: limit search queries and bookmark titles sent to the embedding API
+
+- [#309](https://github.com/Robot-Inventor/tsundoko/pull/309) [`80e7346`](https://github.com/Robot-Inventor/tsundoko/commit/80e73464aa174be376ae09918dc901a8daae4b3c) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: enforce request size limits on tag APIs
+
+- [#305](https://github.com/Robot-Inventor/tsundoko/pull/305) [`836c7c1`](https://github.com/Robot-Inventor/tsundoko/commit/836c7c1be7503c2ab068c5d1a81bd1185a0c2f56) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: require reauthentication to issue API tokens
+
 ## 0.5.0
 
 ### Minor Changes
