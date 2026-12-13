@@ -6,8 +6,8 @@ import {
     isInternalShare,
     pickSharedContent
 } from "./lib/shareTarget";
+import { clearPendingShare, getShareVersion, savePendingShare, takePendingShare } from "./lib/pendingShare";
 import { createRoute, redirect } from "@tanstack/react-router";
-import { savePendingShare, takePendingShare } from "./lib/pendingShare";
 import { SharePage } from "./components/SharePage";
 import { appLayoutRoute } from "./layoutRoutes";
 import { getAuthState } from "./lib/authClient";
@@ -35,33 +35,26 @@ const requiresShareConfirmation = (search: ShareSearch): boolean =>
     search.confirm === "1" || isExternalReferrer(document.referrer, window.location.origin);
 
 const shareRoute = createRoute({
-    beforeLoad: async ({ search }): Promise<void> => {
+    beforeLoad: async ({ abortController, search }): Promise<void> => {
+        const hasContent = Boolean(Object.keys(search).length);
+        if (hasContent) {
+            clearPendingShare();
+        }
+
+        const version = getShareVersion();
         const state = await getAuthState();
 
         if (state.signedIn) {
             return;
         }
 
-        if (Object.keys(search).length) {
-            savePendingShare({
-                content: pickSharedContent(search),
-                requiresConfirmation: requiresShareConfirmation(search)
-            });
-        }
-
-        if (state.needsSetup) {
-            redirect({
-                throw: true,
-                to: "/signup"
-            });
-        }
+        abortController.signal.throwIfAborted();
+        const pending = savePendingShare(pickSharedContent(search), version);
 
         redirect({
-            search: {
-                redirect: "/share"
-            },
+            state: pending ?? {},
             throw: true,
-            to: "/login"
+            to: state.needsSetup ? "/signup" : "/login"
         });
     },
     component: SharePage,
@@ -76,12 +69,12 @@ const shareRoute = createRoute({
             };
         }
 
-        const pending = takePendingShare();
-
-        return {
-            requiresConfirmation: pending?.requiresConfirmation ?? false,
-            urls: extractSharedUrls(pending?.content ?? {}).map((url) => url.href)
-        };
+        return (
+            takePendingShare(location.state.pendingShareId) ?? {
+                requiresConfirmation: false,
+                urls: []
+            }
+        );
     },
     loaderDeps: ({ search }) => search,
     path: "/share",

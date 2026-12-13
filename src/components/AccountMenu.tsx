@@ -11,10 +11,10 @@ import {
 } from "./ui/dropdown-menu";
 import { EllipsisVerticalIcon, LogOutIcon, SettingsIcon } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { authClient, clearAuthState } from "../lib/authClient";
 import type { Account } from "../lib/meClient";
 import { Button } from "./ui/button";
 import type { ReactNode } from "react";
+import { signOut } from "../lib/authClient";
 import { useTranslation } from "react-i18next";
 
 const AccountAvatar = ({ account }: { account: Account }): ReactNode => (
@@ -44,8 +44,7 @@ const AccountMenuItems = ({ onNavigate }: { onNavigate?: () => void }): ReactNod
     const { t: translate } = useTranslation();
 
     const logout = async (): Promise<void> => {
-        await authClient.signOut();
-        clearAuthState();
+        await signOut();
         await router.invalidate();
         await router.navigate({ to: "/login" });
     };

@@ -1,4 +1,4 @@
-import { Link, useLoaderData, useRouter } from "@tanstack/react-router";
+import { Link, useLoaderData, useLocation, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
@@ -67,6 +67,7 @@ const SignupForm = ({
 
 const SignupPage = (): ReactNode => {
     const { needsSetup } = useLoaderData({ from: "/auth/signup" });
+    const { pendingShareId } = useLocation().state;
     const router = useRouter();
     const [email, setEmail] = useState("");
     const [name, setName] = useState("");
@@ -80,7 +81,10 @@ const SignupPage = (): ReactNode => {
         try {
             await signupMutation.mutateAsync({ email, name });
             await router.navigate({
-                to: hasPendingShare() ? "/share" : "/"
+                state: {
+                    pendingShareId
+                },
+                to: hasPendingShare(pendingShareId) ? "/share" : "/"
             });
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : translate("auth.signupFailed"));
@@ -111,7 +115,7 @@ const SignupPage = (): ReactNode => {
             />
             {needsSetup ? null : (
                 <p className="text-center text-sm text-muted-foreground">
-                    <Link className="underline" to="/login">
+                    <Link className="underline" state={{ pendingShareId }} to="/login">
                         {translate("auth.backToLogin")}
                     </Link>
                 </p>
