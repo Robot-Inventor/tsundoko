@@ -3,6 +3,8 @@ import type { SwipeTarget } from "../lib/swipeActions";
 import { useRef } from "react";
 
 const swipeThresholdRatio = 0.3;
+
+const iconRevealRatio = 0.15;
 const dragActivationPx = 8;
 const longPressDurationMs = 500;
 
@@ -109,7 +111,7 @@ const useSwipePointer = ({
         // The anchor is the side the gap opens on: a leftward drag exposes the row's right edge.
         setDragSide(rawOffset < restingOffsetPx ? "right" : "left");
         setOffsetPx(clampOffset(rawOffset, width));
-        setIconVisible(Math.abs(rawOffset) >= width * swipeThresholdRatio);
+        setIconVisible(Math.abs(rawOffset) >= width * iconRevealRatio);
     };
 
     return {
