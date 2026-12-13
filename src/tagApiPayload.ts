@@ -1,5 +1,4 @@
 import {
-    type TagRuleCondition,
     isOperatorAllowed,
     maxTagRuleValueLength,
     maxTagRulesPerTag,
@@ -20,12 +19,16 @@ const tagUpdateRequest = type({
     name: "string"
 });
 
+const minimumRuleValueLength = 1;
+
 const tagRuleCondition = type({
     field: type.enumerated(...tagRuleFields),
     logic: type.enumerated(...tagRuleLogics),
     operator: type.enumerated(...tagRuleOperators),
-    value: "string"
-});
+    value: type("string.trim").to(
+        type("string").atLeastLength(minimumRuleValueLength).atMostLength(maxTagRuleValueLength)
+    )
+}).narrow((rule) => isOperatorAllowed(rule.field, rule.operator));
 
 const tagRulesUpdateRequest = type({
     rules: tagRuleCondition.array().atMostLength(maxTagRulesPerTag)
@@ -55,28 +58,16 @@ const tagRulesPayload = validator("json", (value, context) => {
         return context.json(apiError("tagRule.invalid"), httpStatus.badRequest);
     }
 
-    const rules: TagRuleCondition[] = [];
-
-    for (const rule of parsed.rules) {
-        const ruleValue = rule.value.trim();
-        const invalidRule =
-            !ruleValue || ruleValue.length > maxTagRuleValueLength || !isOperatorAllowed(rule.field, rule.operator);
-
-        if (invalidRule) {
-            return context.json(apiError("tagRule.invalid"), httpStatus.badRequest);
-        }
-
-        rules.push({
-            field: rule.field,
-            // 先頭条件の接続詞は意味を持たないため、常に「かつ」として扱う。
-            logic: rules.length ? rule.logic : "and",
-            operator: rule.operator,
-            value: ruleValue
-        });
-    }
-
     return {
-        rules
+        // 先頭条件の接続詞は意味を持たないため、常に「かつ」として扱う。
+        rules: parsed.rules.map((rule, index) =>
+            index
+                ? rule
+                : {
+                      ...rule,
+                      logic: "and" as const
+                  }
+        )
     };
 });
 

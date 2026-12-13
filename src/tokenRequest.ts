@@ -17,13 +17,7 @@ const createTokenRequest = type({
     permissions: tokenPermissions
 });
 
-interface ParsedTokenRequest {
-    expiresInDays: number | null;
-    name: string;
-    permissions: {
-        bookmarks: Array<"delete" | "read" | "write">;
-    };
-}
+type ParsedTokenRequest = typeof createTokenRequest.infer;
 
 const parseTokenRequest = (body: unknown): ParsedTokenRequest | null => {
     const parsed = createTokenRequest(body);

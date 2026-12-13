@@ -1,8 +1,6 @@
 // oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 
-import type { ReadingTimeFilter } from "./bookmark";
-
-const readingTimeValues = ["long", "medium", "short"] as const;
+import { type ReadingTimeFilter, readingTimeValues } from "./bookmark";
 
 const toReadingTimeFilter = (value: unknown): ReadingTimeFilter | null =>
     readingTimeValues.find((candidate) => candidate === value) ?? null;

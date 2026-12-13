@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
 import { env } from "../env";
+import { localeSchema } from "./locale";
 import { parse as parseCookie } from "hono/utils/cookie";
 import { setCookie } from "hono/cookie";
 import { type } from "arktype";
@@ -15,15 +16,16 @@ const tokenTtlMs = signupTokenTtlSeconds * millisecondsPerSecond;
 const tokenPayload = type({
     email: "string >= 1",
     expiresAt: "number",
-    locale: '"ja" | "en"',
+    locale: localeSchema,
     name: "string >= 1"
 });
 
-interface SignupInfo {
-    email: string;
-    locale: "ja" | "en";
-    name: string;
-}
+type SignupInfo = Omit<typeof tokenPayload.infer, "expiresAt">;
+
+const decodeTokenPayload = type("string")
+    .pipe((encoded) => Buffer.from(encoded, "base64url").toString("utf8"))
+    .to("string.json.parse")
+    .to(tokenPayload);
 
 const sign = (payload: string): string =>
     createHmac("sha256", env.BETTER_AUTH_SECRET).update(payload).digest("base64url");
@@ -51,14 +53,6 @@ const setSignupCookie = (context: Context, token: string, secure: boolean): void
     });
 };
 
-const decodePayload = (payload: string): unknown => {
-    try {
-        return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    } catch {
-        return null;
-    }
-};
-
 const readSignupToken = (token: string): SignupInfo | null => {
     const [payload, signature] = token.split(".");
 
@@ -73,7 +67,7 @@ const readSignupToken = (token: string): SignupInfo | null => {
         return null;
     }
 
-    const parsed = tokenPayload(decodePayload(payload));
+    const parsed = decodeTokenPayload(payload);
 
     if (parsed instanceof type.errors || parsed.expiresAt <= Date.now()) {
         return null;
@@ -95,6 +89,7 @@ const readSignupTokenFromRequest = (request: Request | undefined): SignupInfo | 
 
 export {
     createSignupToken,
+    localeSchema,
     readSignupToken,
     readSignupTokenFromRequest,
     setSignupCookie,

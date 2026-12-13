@@ -1,13 +1,18 @@
 import { secondsPerYear } from "./durations";
+import { type } from "arktype";
 
-type Locale = "ja" | "en";
+const localeValues = ["ja", "en"] as const;
+
+const localeSchema = type.enumerated(...localeValues);
+
+type Locale = typeof localeSchema.infer;
 
 const localeCookieName = "locale";
 const localeStorageKey = "locale";
 
 const localeCookieMaxAgeSeconds = secondsPerYear;
 
-const isLocale = (value: unknown): value is Locale => value === "ja" || value === "en";
+const isLocale = (value: unknown): value is Locale => localeSchema.allows(value);
 
 const detectLocale = (): Locale => {
     if (typeof window === "undefined") {
@@ -39,4 +44,4 @@ const saveLocale = (locale: Locale): void => {
     document.cookie = `${localeCookieName}=${locale}; path=/; max-age=${String(localeCookieMaxAgeSeconds)}; samesite=lax`;
 };
 
-export { type Locale, detectLocale, isLocale, localeCookieName, saveLocale };
+export { type Locale, detectLocale, isLocale, localeCookieName, localeSchema, saveLocale };

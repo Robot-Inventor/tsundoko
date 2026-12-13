@@ -43,7 +43,9 @@ const maxSearchQueryLength = 512;
 
 type BookmarkScope = "active" | "archived";
 
-type ReadingTimeFilter = "long" | "medium" | "short";
+const readingTimeValues = ["long", "medium", "short"] as const;
+
+type ReadingTimeFilter = (typeof readingTimeValues)[number];
 
 const readingTimeShortMax = 5;
 const readingTimeMediumMax = 15;
@@ -76,6 +78,7 @@ export {
     maxBookmarkTitleLength,
     maxSearchQueryLength,
     readingTimeMediumMax,
+    readingTimeValues,
     readingTimeRange,
     readingTimeShortMax
 };

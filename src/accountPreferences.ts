@@ -1,10 +1,11 @@
+import { localeSchema } from "./lib/locale";
 import { sortByValues } from "./lib/bookmarkSort";
 import { swipeActionValues } from "./lib/swipeActions";
 import { type } from "arktype";
 
 const accountPatchRequest = type({
     "+": "delete",
-    "locale?": '"ja" | "en"',
+    "locale?": localeSchema,
     "readerMode?": "boolean",
     "sortByActive?": type.enumerated(...sortByValues),
     "sortByArchived?": type.enumerated(...sortByValues),
@@ -12,24 +13,45 @@ const accountPatchRequest = type({
     "swipeActionRight?": type.enumerated(...swipeActionValues)
 });
 
-const invalidPatchError = (
+type AccountPatchError =
+    | "auth.invalidLocale"
+    | "auth.invalidReaderMode"
+    | "auth.invalidSortBy"
+    | "auth.invalidSwipeAction";
+
+const patchFieldErrors = {
+    locale: "auth.invalidLocale",
+    readerMode: "auth.invalidReaderMode",
+    sortByActive: "auth.invalidSortBy",
+    sortByArchived: "auth.invalidSortBy",
+    swipeActionLeft: "auth.invalidSwipeAction",
+    swipeActionRight: "auth.invalidSwipeAction"
+} as const satisfies Record<string, AccountPatchError>;
+
+const parseAccountPreferences = (
     body: unknown
-): "auth.invalidLocale" | "auth.invalidReaderMode" | "auth.invalidSortBy" | "auth.invalidSwipeAction" => {
-    const hasField = (name: string): boolean => typeof body === "object" && body !== null && name in body;
-
-    if (hasField("locale")) return "auth.invalidLocale";
-
-    if (hasField("readerMode")) return "auth.invalidReaderMode";
-
-    if (hasField("swipeActionLeft") || hasField("swipeActionRight")) return "auth.invalidSwipeAction";
-
-    return "auth.invalidSortBy";
-};
-
-const parseAccountPreferences = (body: unknown): typeof accountPatchRequest.infer | null => {
+): { error: AccountPatchError } | { value: typeof accountPatchRequest.infer } => {
     const parsed = accountPatchRequest(body);
 
-    return parsed instanceof type.errors ? null : parsed;
+    if (!(parsed instanceof type.errors)) {
+        return {
+            value: parsed
+        };
+    }
+
+    for (const issue of parsed.issues) {
+        const [field] = issue.path;
+
+        if (typeof field === "string" && Object.hasOwn(patchFieldErrors, field)) {
+            return {
+                error: patchFieldErrors[field as keyof typeof patchFieldErrors]
+            };
+        }
+    }
+
+    return {
+        error: "auth.invalidSortBy"
+    };
 };
 
-export { invalidPatchError, parseAccountPreferences };
+export { parseAccountPreferences };

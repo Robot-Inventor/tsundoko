@@ -10,13 +10,11 @@ const tokenPermissionLabelKeys = {
 
 type TokenAction = (typeof tokenActions)[number];
 
-interface TokenPermissions {
-    bookmarks: TokenAction[];
-}
-
 const tokenPermissions = type({
     bookmarks: type.enumerated(...tokenActions).array()
 });
+
+type TokenPermissions = typeof tokenPermissions.infer;
 
 const normalizeTokenPermissions = (actions: TokenAction[]): TokenPermissions => {
     const selected = new Set(actions);

@@ -1,4 +1,4 @@
-import type { SortBy } from "./bookmarkSort";
+import { type SortBy, sortByValues } from "./bookmarkSort";
 import { type } from "arktype";
 
 interface BookmarkCursorValues {
@@ -14,7 +14,7 @@ const cursorSchema = type({
     id: "string.uuid",
     "publishedAt?": "string.date.parse | null",
     "readingTime?": "number.integer | null",
-    sortBy: "string",
+    sortBy: type.enumerated(...sortByValues),
     "title?": "string"
 });
 
@@ -43,16 +43,13 @@ const encodeBookmarkCursor = (sortBy: SortBy, row: BookmarkCursorValues): string
     return Buffer.from(JSON.stringify(payload)).toString("base64url");
 };
 
-const parseCursorPayload = (raw: string): unknown => {
-    try {
-        return JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
-    } catch {
-        return null;
-    }
-};
+const decodeCursorPayload = type("string")
+    .pipe((encoded) => Buffer.from(encoded, "base64url").toString("utf8"))
+    .to("string.json.parse")
+    .to(cursorSchema);
 
 const decodeBookmarkCursor = (sortBy: SortBy, raw: string): BookmarkCursorValues | null => {
-    const parsed = cursorSchema(parseCursorPayload(raw));
+    const parsed = decodeCursorPayload(raw);
 
     if (parsed instanceof type.errors || parsed.sortBy !== sortBy) {
         return null;

@@ -38,7 +38,6 @@
     "contents:backfill": "bun src/db/backfillContents.ts"
   },
   "dependencies": {
-    "@arkenv/core": "^1.0.0-rc.4",
     "@base-ui/react": "^1.9.0",
     "@better-auth/api-key": "^1.7.30",
     "@better-auth/core": "^1.7.30",
