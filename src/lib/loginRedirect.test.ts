@@ -1,18 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { isLoginRedirect } from "./loginRedirect";
+import { loginRedirectTarget } from "./loginRedirect";
 
-describe("isLoginRedirect", () => {
-    it.each(["/", "/?q=cats", "/archive", "/settings", "/share", "/tags/news?q=cat"])(
-        "accepts an in-app URL %s",
-        (value) => {
-            expect(isLoginRedirect(value)).toBe(true);
-        }
-    );
+describe("loginRedirectTarget", () => {
+    it.each([
+        ["/", "/"],
+        ["/?q=cats", "/?q=cats"],
+        ["/archive", "/archive"],
+        ["/settings", "/settings"],
+        ["/share", "/share"],
+        ["/tags/news?q=cat", "/tags/news?q=cat"]
+    ])("accepts an in-app URL %s", (value, expected) => {
+        expect(loginRedirectTarget(value)).toBe(expected);
+    });
 
-    it.each(["https://evil.example/", "//evil.example/", "/\\evil.example/", "/login", "/unknown"])(
+    it("forces confirmation when a share target carries content across sign-in", () => {
+        expect(loginRedirectTarget("/share?url=https%3A%2F%2Fexample.com%2Fa")).toBe(
+            "/share?url=https%3A%2F%2Fexample.com%2Fa&confirm=1"
+        );
+
+        expect(loginRedirectTarget("/share?confirm=1&url=https%3A%2F%2Fexample.com")).toBe(
+            "/share?confirm=1&url=https%3A%2F%2Fexample.com"
+        );
+    });
+
+    it.each(["https://evil.example/", "//evil.example/", "/\\evil.example/", "/login", "/unknown", "/%73hare?url=x"])(
         "rejects an out-of-app URL %s",
         (value) => {
-            expect(isLoginRedirect(value)).toBe(false);
+            expect(loginRedirectTarget(value)).toBeNull();
         }
     );
+
+    it("rejects a null target", () => {
+        expect(loginRedirectTarget(null)).toBeNull();
+    });
 });

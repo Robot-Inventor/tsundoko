@@ -4,7 +4,7 @@ import { SignupPage } from "./components/SignupPage";
 import { authLayoutRoute } from "./layoutRoutes";
 import { createRoute } from "@tanstack/react-router";
 import { getAuthState } from "./lib/authClient";
-import { isLoginRedirect } from "./lib/loginRedirect";
+import { loginRedirectTarget } from "./lib/loginRedirect";
 
 const loginRoute = createRoute({
     beforeLoad: requireGuest,
@@ -13,9 +13,9 @@ const loginRoute = createRoute({
     loader: getAuthState,
     path: "/login",
     validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
-        const target = search["redirect"];
+        const target = loginRedirectTarget(search["redirect"]);
 
-        return isLoginRedirect(target)
+        return target
             ? {
                   redirect: target
               }

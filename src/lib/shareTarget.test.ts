@@ -1,37 +1,107 @@
 import {
     type SharedContent,
+    ensureShareConfirmation,
     extractSharedUrls,
-    isExternalReferrer,
     isInternalShare,
     isSharePath,
-    needsShareConfirmation
+    isTrustedShareLaunch,
+    requiresShareConfirmation,
+    takeTrustedShareLaunch
 } from "./shareTarget";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const hrefs = (content: SharedContent): string[] => extractSharedUrls(content).map((url) => url.href);
 
 describe("share gate", () => {
     const { site: absentSite }: { site?: string } = {};
 
-    it("recognises the share path regardless of case and trailing slashes", () => {
+    it("recognises the share path regardless of case, trailing slashes, and percent-encoding", () => {
         expect(isSharePath("/share")).toBe(true);
         expect(isSharePath("/Share/")).toBe(true);
         expect(isSharePath("/share///")).toBe(true);
+        expect(isSharePath("/%73hare")).toBe(true);
+        expect(isSharePath("/share%2f")).toBe(true);
         expect(isSharePath("/archive")).toBe(false);
+        expect(isSharePath("/share%")).toBe(false);
     });
 
-    it("asks for confirmation unless the navigation is a trusted share launch", () => {
-        expect(needsShareConfirmation("none", false)).toBe(false);
-        expect(needsShareConfirmation("same-origin", false)).toBe(false);
-        expect(needsShareConfirmation("same-site", false)).toBe(false);
-        expect(needsShareConfirmation("cross-site", false)).toBe(true);
-        expect(needsShareConfirmation(absentSite, false)).toBe(true);
-        expect(needsShareConfirmation("", false)).toBe(true);
+    it("trusts only a browser-initiated launch of the share page", () => {
+        expect(isTrustedShareLaunch("/share", "none")).toBe(true);
+        expect(isTrustedShareLaunch("/%73hare", "none")).toBe(true);
+        expect(isTrustedShareLaunch("/share", "same-origin")).toBe(false);
+        expect(isTrustedShareLaunch("/share", "same-site")).toBe(false);
+        expect(isTrustedShareLaunch("/share", "cross-site")).toBe(false);
+        expect(isTrustedShareLaunch("/share", absentSite)).toBe(false);
+        expect(isTrustedShareLaunch("/share", "")).toBe(false);
+        expect(isTrustedShareLaunch("/archive", "none")).toBe(false);
+    });
+});
+
+describe("ensureShareConfirmation", () => {
+    it("marks shared content so the post-login navigation still asks", () => {
+        expect(ensureShareConfirmation("/share?url=https%3A%2F%2Fexample.com%2Fa")).toBe(
+            "/share?url=https%3A%2F%2Fexample.com%2Fa&confirm=1"
+        );
+
+        expect(ensureShareConfirmation("/share?text=hello")).toBe("/share?text=hello&confirm=1");
     });
 
-    it("stops redirecting once the confirmation marker is in the URL", () => {
-        expect(needsShareConfirmation("cross-site", true)).toBe(false);
-        expect(needsShareConfirmation(absentSite, true)).toBe(false);
+    it("leaves bare share targets and other pages untouched", () => {
+        expect(ensureShareConfirmation("/share")).toBe("/share");
+        expect(ensureShareConfirmation("/share?confirm=1&url=https%3A%2F%2Fexample.com")).toBe(
+            "/share?confirm=1&url=https%3A%2F%2Fexample.com"
+        );
+
+        expect(ensureShareConfirmation("/archive?url=https%3A%2F%2Fexample.com")).toBe(
+            "/archive?url=https%3A%2F%2Fexample.com"
+        );
+
+        expect(ensureShareConfirmation("https://evil.example/share?url=x")).toBe("https://evil.example/share?url=x");
+    });
+});
+
+describe("requiresShareConfirmation", () => {
+    it("auto-adds only an unmarked trusted launch", () => {
+        expect(requiresShareConfirmation({}, true)).toBe(false);
+        expect(requiresShareConfirmation({ confirm: "0" }, true)).toBe(false);
+        expect(requiresShareConfirmation({}, false)).toBe(true);
+        expect(requiresShareConfirmation({ confirm: "1" }, true)).toBe(true);
+        expect(requiresShareConfirmation({ confirm: "1" }, false)).toBe(true);
+    });
+});
+
+describe("takeTrustedShareLaunch", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("trusts the server-issued launch marker only once", () => {
+        let present = true;
+        let selector = "";
+
+        vi.stubGlobal("document", {
+            querySelector: (candidate: string): { remove: () => void } | null => {
+                selector = candidate;
+
+                return present
+                    ? {
+                          remove: (): void => {
+                              present = false;
+                          }
+                      }
+                    : null;
+            }
+        });
+
+        expect(takeTrustedShareLaunch()).toBe(true);
+        expect(selector).toBe('meta[name="tsundoko-share-launch"][content="trusted"]');
+        expect(takeTrustedShareLaunch()).toBe(false);
+    });
+
+    it("does not trust a document without the server-issued marker", () => {
+        vi.stubGlobal("document", { querySelector: (): null => null });
+
+        expect(takeTrustedShareLaunch()).toBe(false);
     });
 });
 
@@ -44,20 +114,6 @@ describe("isInternalShare", () => {
         expect(isInternalShare({ internalShare: "yes" })).toBe(false);
         expect(isInternalShare({ confirm: "1" })).toBe(false);
         expect(isInternalShare(null)).toBe(false);
-    });
-});
-
-describe("isExternalReferrer", () => {
-    it("treats an absent referrer as a share target launch", () => {
-        expect(isExternalReferrer("", "https://tsundoko.example")).toBe(false);
-    });
-
-    it("trusts a same-origin referrer", () => {
-        expect(isExternalReferrer("https://tsundoko.example/archive", "https://tsundoko.example")).toBe(false);
-    });
-
-    it("flags a cross-origin referrer", () => {
-        expect(isExternalReferrer("https://elsewhere.example/page", "https://tsundoko.example")).toBe(true);
     });
 });
 

@@ -2,9 +2,10 @@ import {
     type ShareRequest,
     type SharedContent,
     extractSharedUrls,
-    isExternalReferrer,
     isInternalShare,
-    pickSharedContent
+    pickSharedContent,
+    requiresShareConfirmation,
+    takeTrustedShareLaunch
 } from "./lib/shareTarget";
 import { clearPendingShare, getShareVersion, savePendingShare, takePendingShare } from "./lib/pendingShare";
 import { createRoute, redirect } from "@tanstack/react-router";
@@ -31,9 +32,6 @@ const shareSearch = (search: Record<string, unknown>): ShareSearch => {
     return content;
 };
 
-const requiresShareConfirmation = (search: ShareSearch): boolean =>
-    search.confirm === "1" || isExternalReferrer(document.referrer, window.location.origin);
-
 const shareRoute = createRoute({
     beforeLoad: async ({ abortController, search }): Promise<void> => {
         const hasContent = Boolean(Object.keys(search).length);
@@ -49,6 +47,7 @@ const shareRoute = createRoute({
         }
 
         abortController.signal.throwIfAborted();
+        takeTrustedShareLaunch();
         const pending = savePendingShare(pickSharedContent(search), version);
 
         redirect({
@@ -60,11 +59,13 @@ const shareRoute = createRoute({
     component: SharePage,
     getParentRoute: () => appLayoutRoute,
     loader: ({ deps, location }): ShareRequest => {
+        const trustedLaunch = takeTrustedShareLaunch();
+
         if (Object.keys(deps).length) {
             const internalShare = isInternalShare(location.state);
 
             return {
-                requiresConfirmation: internalShare ? false : requiresShareConfirmation(deps),
+                requiresConfirmation: internalShare ? false : requiresShareConfirmation(deps, trustedLaunch),
                 urls: extractSharedUrls(deps).map((url) => url.href)
             };
         }
