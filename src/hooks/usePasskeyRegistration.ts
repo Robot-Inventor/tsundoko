@@ -2,7 +2,7 @@ import { type PasskeyError, toPasskeyError } from "../lib/passkey";
 import { notifyError, notifySuccess } from "../lib/appToast";
 import { authErrorMessage } from "../lib/errorMessage";
 import { useAddPasskey } from "./usePasskeyMutations";
-import { usePasskeyEditingAllowed } from "./usePasskeyEditing";
+import { useFreshSignIn } from "./useFreshSignIn";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,7 +14,7 @@ interface PasskeyRegistration {
 }
 
 const usePasskeyRegistration = (editableUntil: string): PasskeyRegistration => {
-    const withinWindow = usePasskeyEditingAllowed(editableUntil);
+    const withinWindow = useFreshSignIn(editableUntil);
     const [sessionStale, setSessionStale] = useState(false);
     const addPasskeyMutation = useAddPasskey();
     const { t: translate } = useTranslation();

@@ -199,6 +199,8 @@
     "settings.tokenPermissionWriteDescription": "Add and edit bookmarks, and archive or restore them.",
     "settings.tokenPermissionsLabel": "Permissions",
     "settings.tokenPermissionsRequired": "Select at least one permission.",
+    "settings.tokenReauthenticate": "Sign in again to create tokens.",
+    "settings.tokenRelogin": "Sign in again",
     "settings.tokenTitle": "Personal access tokens",
     "settings.saveSuccess": "Saved",
     "settings.useGravatar": "Use Gravatar",
@@ -325,5 +327,6 @@
     "errors.token.invalid": "Check the token name, permissions, and expiry.",
     "errors.token.loadFailed": "Could not load tokens.",
     "errors.token.notFound": "Token not found.",
+    "errors.token.reauthenticate": "Sign in again for security.",
     "errors.token.saveFailed": "Could not save the token."
 }

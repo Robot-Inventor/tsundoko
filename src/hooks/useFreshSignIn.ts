@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 const noDelayMs = 0;
 
-const usePasskeyEditingAllowed = (deadlineIso: string): boolean => {
+const useFreshSignIn = (deadlineIso: string): boolean => {
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
@@ -22,4 +22,4 @@ const usePasskeyEditingAllowed = (deadlineIso: string): boolean => {
     return now < Date.parse(deadlineIso);
 };
 
-export { usePasskeyEditingAllowed };
+export { useFreshSignIn };

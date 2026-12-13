@@ -1,8 +1,9 @@
-import { useAccountContext, useRelogin } from "../hooks/useAccount";
 import { Button } from "./ui/button";
 import { PasskeyCard } from "./PasskeyCard";
 import type { ReactNode } from "react";
+import { ReloginBanner } from "./ReloginBanner";
 import { minimumPasskeysForDeletion } from "../lib/passkey";
+import { useAccountContext } from "../hooks/useAccount";
 import { usePasskeyRegistration } from "../hooks/usePasskeyRegistration";
 import { usePasskeys } from "../hooks/usePasskeys";
 import { useTranslation } from "react-i18next";
@@ -14,28 +15,16 @@ const PasskeySettings = (): ReactNode => {
         account?.passkeyEditableUntil ?? ""
     );
 
-    const relogin = useRelogin();
     const { t: translate } = useTranslation();
 
     return (
         <section className="space-y-4">
             <h2 className="text-lg font-semibold">{translate("passkey.title")}</h2>
             {account && !addAllowed ? (
-                <div
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 p-3"
-                    role="status"
-                >
-                    <p className="text-sm">{translate("passkey.reauthenticate")}</p>
-                    <Button
-                        onClick={() => {
-                            void relogin();
-                        }}
-                        size="sm"
-                        variant="outline"
-                    >
-                        {translate("passkey.relogin")}
-                    </Button>
-                </div>
+                <ReloginBanner
+                    actionLabel={translate("passkey.relogin")}
+                    message={translate("passkey.reauthenticate")}
+                />
             ) : null}
             {error ? (
                 <p className="text-sm text-destructive" role="alert">

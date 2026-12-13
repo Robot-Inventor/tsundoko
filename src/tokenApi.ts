@@ -1,4 +1,5 @@
 import { deleteTokenRow, listTokenRows } from "./tokenStore";
+import { getPasskeyEditingDeadline, isPasskeyEditingAllowed } from "./lib/passkeyPolicy";
 import { normalizeTokenPermissions, parseStoredTokenPermissions } from "./lib/tokenPermissions";
 import type { AuthEnv } from "./authMiddleware";
 import { Hono } from "hono";
@@ -35,6 +36,12 @@ const tokenApi = new Hono<AuthEnv>()
     })
     .post("/api/tokens", requestBodyLimit("token.invalid"), async (context) => {
         context.header("Cache-Control", "no-store");
+
+        // Issuing tokens shares the passkey-editing policy: long-lived credentials may
+        // only be created while the sign-in is fresh.
+        if (!isPasskeyEditingAllowed(getPasskeyEditingDeadline(context.get("sessionStartedAt")))) {
+            return context.json(apiError("token.reauthenticate"), httpStatus.forbidden);
+        }
 
         const parsed = parseTokenRequest(await context.req.json().catch(() => null));
 

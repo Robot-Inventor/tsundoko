@@ -1,7 +1,17 @@
 import { type TokenPermissions, tokenPermissions } from "./tokenPermissions";
+import { apiErrorCode } from "./errorMessage";
 import { type } from "arktype";
 
 const noContent = 204;
+
+class TokenRequestError extends Error {
+    public readonly code: string;
+
+    public constructor(code: string) {
+        super("Token request failed.");
+        this.code = code;
+    }
+}
 
 const apiToken = type({
     createdAt: "string",
@@ -31,7 +41,7 @@ const request = async (input: string, init?: RequestInit): Promise<unknown> => {
     const response = await fetch(input, init);
 
     if (!response.ok) {
-        throw new Error("Token request failed.");
+        throw new TokenRequestError(apiErrorCode(await response.json().catch(() => null)));
     }
 
     return response.status === noContent ? null : response.json();
@@ -69,4 +79,12 @@ const deleteToken = async (id: string): Promise<void> => {
     await request(`/api/tokens/${encodeURIComponent(id)}`, { method: "DELETE" });
 };
 
-export { type ApiToken, type CreateTokenRequest, type CreatedApiToken, createToken, deleteToken, listTokens };
+export {
+    TokenRequestError,
+    type ApiToken,
+    type CreateTokenRequest,
+    type CreatedApiToken,
+    createToken,
+    deleteToken,
+    listTokens
+};

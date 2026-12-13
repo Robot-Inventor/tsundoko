@@ -1,15 +1,18 @@
 import type { ApiToken, CreatedApiToken } from "../lib/tokenClient";
+import { CreateTokenDialog, CreatedTokenDialog } from "./CreateTokenDialog";
 import { DeleteTokenDialog, TokenListItem } from "./TokenList";
 import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
-import { CreateTokenDialog } from "./CreateTokenDialog";
-import { CreatedTokenDialog } from "./CreatedTokenDialog";
-import { errorMessage } from "../lib/errorMessage";
+import { ReloginBanner } from "./ReloginBanner";
+import { useAccountContext } from "../hooks/useAccount";
 import { useApiTokens } from "./useApiTokens";
+import { useFreshSignIn } from "../hooks/useFreshSignIn";
 import { useTranslation } from "react-i18next";
 
 const ApiTokenSettings = (): ReactNode => {
+    const { account } = useAccountContext();
     const { data: tokens, isError } = useApiTokens();
+    const createAllowed = useFreshSignIn(account?.tokenCreatableUntil ?? "");
     const [createOpen, setCreateOpen] = useState(false);
     const [created, setCreated] = useState<CreatedApiToken | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<ApiToken | null>(null);
@@ -21,9 +24,15 @@ const ApiTokenSettings = (): ReactNode => {
                 <h2 className="text-lg font-semibold">{translate("settings.tokenTitle")}</h2>
                 <p className="text-sm text-muted-foreground">{translate("settings.tokenDescription")}</p>
             </div>
+            {account && !createAllowed ? (
+                <ReloginBanner
+                    actionLabel={translate("settings.tokenRelogin")}
+                    message={translate("settings.tokenReauthenticate")}
+                />
+            ) : null}
             {isError && (
                 <p className="text-sm text-destructive" role="alert">
-                    {errorMessage("token.loadFailed")}
+                    {translate("errors.token.loadFailed")}
                 </p>
             )}
             {tokens && !tokens.length ? (
@@ -35,6 +44,7 @@ const ApiTokenSettings = (): ReactNode => {
                 ))}
             </ul>
             <Button
+                disabled={!createAllowed}
                 onClick={() => {
                     setCreateOpen(true);
                 }}
