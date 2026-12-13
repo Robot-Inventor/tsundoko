@@ -52,6 +52,7 @@ setUnauthorizedHandler(() => {
 
 declare module "@tanstack/react-router" {
     interface HistoryState {
+        pendingShareId?: string | undefined;
         readerSourceScrollKey?: string | undefined;
         readerSourceGridOffset?: number | undefined;
         readerSourceScrollY?: number | undefined;

@@ -1,11 +1,11 @@
 import { type Account, meClient } from "../lib/meClient";
-import { authClient, clearAuthState } from "../lib/authClient";
 import { createContext, useCallback, useContext } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "../lib/errorMessage";
 import { longCacheTimeMs } from "../lib/queryClient";
 import { notifyError } from "../lib/appToast";
 import { queryKeys } from "../lib/queryKeys";
+import { signOut } from "../lib/authClient";
 import { useRouter } from "@tanstack/react-router";
 
 interface AccountContextValue {
@@ -52,8 +52,7 @@ const useRelogin = (): (() => Promise<void>) => {
 
     return useCallback(async (): Promise<void> => {
         try {
-            await authClient.signOut();
-            clearAuthState();
+            await signOut();
             // Same reason as login: invalidating would rerun this page's guard and lose the redirect.
             await router.navigate({
                 search: {

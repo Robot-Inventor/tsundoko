@@ -1,4 +1,5 @@
 import { createAuthClient } from "better-auth/react";
+import { invalidatePendingShares } from "./pendingShare";
 import { passkeyClient } from "@better-auth/passkey/client";
 import { queryClient } from "./queryClient";
 import { queryKeys } from "./queryKeys";
@@ -51,4 +52,10 @@ const clearAuthState = (): void => {
     queryClient.clear();
 };
 
-export { type AuthState, authClient, clearAuthState, getAuthState };
+const signOut = async (): Promise<void> => {
+    await authClient.signOut();
+    clearAuthState();
+    invalidatePendingShares();
+};
+
+export { type AuthState, authClient, clearAuthState, getAuthState, signOut };
