@@ -7,6 +7,7 @@ import { type } from "arktype";
 const textStart = 0;
 const requestTimeoutMs = 3000;
 const maxContentLength = 6000;
+const maxEmbeddingInputLength = 8000;
 
 const embeddingResponse = type({
     data: type({ embedding: "number[]" }).array()
@@ -40,7 +41,10 @@ const embed = async (text: string, key: string): Promise<number[] | null> => {
         const endpoint = `${env.EMBEDDING_BASE_URL.replace(/\/+$/u, "")}/embeddings`;
         const response = await runOutbound(key, () =>
             fetch(endpoint, {
-                body: JSON.stringify({ input: text, model: env.EMBEDDING_MODEL }),
+                body: JSON.stringify({
+                    input: text.slice(textStart, maxEmbeddingInputLength),
+                    model: env.EMBEDDING_MODEL
+                }),
                 headers: {
                     authorization: `Bearer ${apiKey}`,
                     "content-type": "application/json"

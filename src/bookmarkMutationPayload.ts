@@ -1,5 +1,5 @@
+import { httpStatus, maxBookmarkTitleLength } from "./lib/bookmark";
 import { apiError } from "./lib/apiError";
-import { httpStatus } from "./lib/bookmark";
 import { type } from "arktype";
 import { validator } from "hono/validator";
 
@@ -11,7 +11,7 @@ const archiveRequest = type({
 
 const editRequest = type({
     tags: "string[]",
-    title: type("string.trim").to(type("string").atLeastLength(minimumTitleLength))
+    title: type("string.trim").to(type("string").atLeastLength(minimumTitleLength).atMostLength(maxBookmarkTitleLength))
 });
 
 const archivePayload = validator("json", (value, context) => {
