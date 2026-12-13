@@ -135,5 +135,8 @@ export const passkey = pgTable(
         aaguid: text("aaguid"),
         lastUsedAt: timestamp("last_used_at")
     },
-    (table) => [index("passkey_userId_idx").on(table.userId), index("passkey_credentialID_idx").on(table.credentialID)]
+    (table) => [
+        index("passkey_userId_idx").on(table.userId),
+        uniqueIndex("passkey_credentialID_idx").on(table.credentialID)
+    ]
 );
