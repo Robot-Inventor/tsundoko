@@ -1,4 +1,4 @@
-import type { Bookmark } from "../lib/bookmark";
+import { type Bookmark, maxBookmarkTitleLength } from "../lib/bookmark";
 import type { RefObject } from "react";
 import type { UpdateBookmarkFailure } from "../lib/bookmarkClient";
 import { i18n } from "../lib/i18n";
@@ -12,6 +12,14 @@ const failureKeys = {
     rateLimit: "errors.rateLimit",
     save: "errors.bookmark.saveFailed"
 } as const satisfies Record<Exclude<UpdateBookmarkFailure, "auth">, string>;
+
+const titleFailureKey = (title: string): string => {
+    if (!title) {
+        return "errors.bookmark.invalidTitle";
+    }
+
+    return title.length > maxBookmarkTitleLength ? "errors.bookmark.tooLong" : "";
+};
 
 interface EditBookmarkSaveParams {
     bookmark: Bookmark;
@@ -42,10 +50,11 @@ const useEditBookmarkSave = ({
         }
 
         const nextTitle = title.trim();
+        const failureKey = titleFailureKey(nextTitle);
 
-        if (!nextTitle) {
+        if (failureKey) {
             setInvalid(true);
-            setError(i18n.t("errors.bookmark.invalidTitle"));
+            setError(i18n.t(failureKey));
             titleInput.current?.focus();
 
             return;

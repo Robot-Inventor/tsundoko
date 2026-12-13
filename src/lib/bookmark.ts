@@ -38,6 +38,9 @@ interface BookmarkPage {
 const bookmarkPageSize = 30;
 const maxBookmarkPageSize = 100;
 
+const maxBookmarkTitleLength = 512;
+const maxSearchQueryLength = 512;
+
 type BookmarkScope = "active" | "archived";
 
 type ReadingTimeFilter = "long" | "medium" | "short";
@@ -70,6 +73,8 @@ export {
     bookmarkPageSize,
     httpStatus,
     maxBookmarkPageSize,
+    maxBookmarkTitleLength,
+    maxSearchQueryLength,
     readingTimeMediumMax,
     readingTimeRange,
     readingTimeShortMax

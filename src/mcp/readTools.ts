@@ -6,6 +6,7 @@ import { getBookmarkWithContent } from "../db/bookmarkContent";
 import { getRelatedBookmarks } from "../db/bookmarkRelated";
 import { listBookmarks } from "../db/bookmarks";
 import { listTags } from "../db/tags";
+import { maxSearchQueryLength } from "../lib/bookmark";
 import { type } from "arktype";
 
 const defaultSearchLimit = 20;
@@ -17,7 +18,7 @@ const textStart = 0;
 const searchInput = type({
     "cursor?": "string",
     "limit?": type("number.integer").atLeast(minimumSearchLimit).atMost(maxSearchLimit),
-    "query?": "string",
+    "query?": type("string").atMostLength(maxSearchQueryLength),
     "readingTime?": '"long" | "medium" | "short"',
     "scope?": '"active" | "archived"',
     "sortBy?": type.enumerated(...sortByValues),

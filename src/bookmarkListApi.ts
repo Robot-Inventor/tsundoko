@@ -1,11 +1,11 @@
 import {
     type BookmarkScope,
-    type ReadingTimeFilter,
     bookmarkPageSize,
     httpStatus,
-    maxBookmarkPageSize
+    maxBookmarkPageSize,
+    maxSearchQueryLength
 } from "./lib/bookmark";
-import { type SortBy, listSortBy, parseSortBy } from "./lib/bookmarkSort";
+import { listSortBy, parseSortBy } from "./lib/bookmarkSort";
 import { Hono } from "hono";
 import { apiError } from "./lib/apiError";
 import { bookmarkListRateLimit } from "./lib/rateLimits";
@@ -16,51 +16,42 @@ import { validator } from "hono/validator";
 
 const minimumPageSize = 1;
 
-const listQuery = validator(
-    "query",
-    (
-        value
-    ): {
-        cursor: string;
-        limit: number;
-        // oxlint-disable-next-line id-length -- "q" is the public search parameter.
-        q: string;
-        readingTime: ReadingTimeFilter | null;
-        scope: BookmarkScope;
-        sortBy: SortBy;
-        tag: string;
-    } => {
-        const first = (name: string): string => {
-            const raw = value[name];
+const listQuery = validator("query", (value, context) => {
+    const first = (name: string): string => {
+        const raw = value[name];
 
-            return (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
-        };
+        return (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
+    };
 
-        const searchTerm = first("q");
-        const tag = first("tag");
+    const searchTerm = first("q");
 
-        const scope: BookmarkScope = first("scope") === "archived" ? "archived" : "active";
-
-        const readingTime = toReadingTimeFilter(first("readingTime"));
-
-        const requestedLimit = Number(first("limit"));
-        const limit =
-            Number.isInteger(requestedLimit) && requestedLimit >= minimumPageSize
-                ? Math.min(requestedLimit, maxBookmarkPageSize)
-                : bookmarkPageSize;
-
-        return {
-            cursor: first("cursor"),
-            limit,
-            // oxlint-disable-next-line id-length -- "q" is the public search parameter.
-            q: searchTerm,
-            readingTime,
-            scope,
-            sortBy: parseSortBy(first("sortBy")),
-            tag
-        };
+    if (searchTerm.length > maxSearchQueryLength) {
+        return context.json(apiError("bookmark.tooLong"), httpStatus.badRequest);
     }
-);
+
+    const tag = first("tag");
+
+    const scope: BookmarkScope = first("scope") === "archived" ? "archived" : "active";
+
+    const readingTime = toReadingTimeFilter(first("readingTime"));
+
+    const requestedLimit = Number(first("limit"));
+    const limit =
+        Number.isInteger(requestedLimit) && requestedLimit >= minimumPageSize
+            ? Math.min(requestedLimit, maxBookmarkPageSize)
+            : bookmarkPageSize;
+
+    return {
+        cursor: first("cursor"),
+        limit,
+        // oxlint-disable-next-line id-length -- "q" is the public search parameter.
+        q: searchTerm,
+        readingTime,
+        scope,
+        sortBy: parseSortBy(first("sortBy")),
+        tag
+    };
+});
 
 const bookmarkListApi = new Hono<{ Variables: { userId: string } }>().get(
     "/api/bookmarks",
