@@ -14,9 +14,13 @@ vi.mock("./spaStatic", () => ({
 const userId = "user-a";
 const otherUserId = "user-b";
 const createdStatus = 201;
+const forbiddenStatus = 403;
 const noContentStatus = 204;
 const unauthorizedStatus = 401;
 const notFoundStatus = 404;
+const millisecondsPerSecond = 1000;
+const secondsPerMinute = 60;
+const staleSigninMinutes = 16;
 
 const createdTokenResponse = type({
     createdAt: "string",
@@ -41,11 +45,12 @@ const tokenListResponse = type({
 
 setupTestDatabase([userId, otherUserId]);
 
-const buildApp = async (owner = userId): Promise<Hono<AuthEnv>> => {
+const buildApp = async (owner = userId, sessionStartedAt = new Date()): Promise<Hono<AuthEnv>> => {
     const { tokenApi } = await import("./tokenApi");
 
     return new Hono<AuthEnv>()
         .use("*", async (context, next) => {
+            context.set("sessionStartedAt", sessionStartedAt);
             context.set("userId", owner);
 
             return next();
@@ -143,6 +148,50 @@ describe("token API", () => {
         const deleteResponse = await strangerApp.request(`/api/tokens/${created.id}`, { method: "DELETE" });
 
         expect(deleteResponse.status).toBe(notFoundStatus);
+    });
+});
+
+describe("token issuance freshness", () => {
+    it("rejects token creation when the sign-in is stale", async () => {
+        const staleApp = await buildApp(
+            userId,
+            new Date(Date.now() - staleSigninMinutes * secondsPerMinute * millisecondsPerSecond)
+        );
+
+        const parseList = async (): Promise<string[]> => {
+            const response = await staleApp.request("/api/tokens");
+            const listed = tokenListResponse(await response.json());
+
+            if (listed instanceof type.errors) {
+                throw new Error("Token list was invalid.");
+            }
+
+            return listed.map((token) => token.id);
+        };
+
+        const idsBefore = await parseList();
+        const response = await staleApp.request("/api/tokens", {
+            body: JSON.stringify({
+                expiresInDays: 30,
+                name: "Test token",
+                permissions: {
+                    bookmarks: ["read", "write"]
+                }
+            }),
+            headers: {
+                "content-type": "application/json"
+            },
+            method: "POST"
+        });
+
+        expect(response.status).toBe(forbiddenStatus);
+        expect(await response.json()).toMatchObject({
+            error: {
+                code: "token.reauthenticate"
+            }
+        });
+
+        expect(await parseList()).toEqual(idsBefore);
     });
 });
 

@@ -16,6 +16,7 @@ interface AccountSummary {
 interface Account extends AccountSummary {
     passkeyEditableUntil: string;
     sessionRevocableUntil: string;
+    tokenCreatableUntil: string;
     locale: Locale;
     readerMode: boolean;
     sortByActive: SortBy;
@@ -44,18 +45,21 @@ const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Acco
         return null;
     }
 
+    const sensitiveActionsDeadline = getPasskeyEditingDeadline(sessionStartedAt).toISOString();
+
     return {
         avatarUrl: row.image ?? (await getGravatarUrl(row.email)),
         email: row.email,
         locale: isLocale(row.locale) ? row.locale : "en",
         name: row.name,
-        passkeyEditableUntil: getPasskeyEditingDeadline(sessionStartedAt).toISOString(),
+        passkeyEditableUntil: sensitiveActionsDeadline,
         readerMode: row.readerMode,
-        sessionRevocableUntil: getPasskeyEditingDeadline(sessionStartedAt).toISOString(),
+        sessionRevocableUntil: sensitiveActionsDeadline,
         sortByActive: parseSortBy(row.sortByActive),
         sortByArchived: parseSortBy(row.sortByArchived),
         swipeActionLeft: parseSwipeAction(row.swipeActionLeft, defaultSwipeActions.left),
-        swipeActionRight: parseSwipeAction(row.swipeActionRight, defaultSwipeActions.right)
+        swipeActionRight: parseSwipeAction(row.swipeActionRight, defaultSwipeActions.right),
+        tokenCreatableUntil: sensitiveActionsDeadline
     };
 };
 

@@ -5,7 +5,13 @@ import { eq } from "drizzle-orm";
 import { passkey } from "../db/auth-schema";
 import { type } from "arktype";
 
-const guardedPaths = new Set(["/passkey/generate-register-options", "/passkey/verify-registration"]);
+const passkeyGuardedPaths = new Set(["/passkey/generate-register-options", "/passkey/verify-registration"]);
+
+// API keys may only be created or re-dated while the sign-in is fresh. This guard
+// assumes the api-key plugin's enableSessionForAPIKeys stays disabled: it would
+// otherwise fabricate a session with a current createdAt for key-authenticated
+// requests, always passing the check below.
+const apiKeyGuardedPaths = new Set(["/api-key/create", "/api-key/update"]);
 
 const signupVerifyBody = type({ createSession: "boolean = false" });
 
@@ -15,7 +21,7 @@ const authenticationResponse = type({
     }
 });
 
-const failPasskey = (status: "BAD_REQUEST" | "FORBIDDEN" | "UNAUTHORIZED", code: string): never => {
+const failGuard = (status: "BAD_REQUEST" | "FORBIDDEN" | "UNAUTHORIZED", code: string): never => {
     throw APIError.from(status, { code, message: code });
 };
 
@@ -28,13 +34,29 @@ const isSignupVerify = (body: unknown): boolean => {
     return !(parsed instanceof type.errors) && parsed.createSession;
 };
 
-// Passkeys may only change while the sign-in is fresh; signup has no session and is validated elsewhere.
-const guardPasskeyChanges = createAuthMiddleware(async (context) => {
+// Sensitive changes (passkeys, API keys) may only happen while the sign-in is fresh;
+// signup has no session and is validated elsewhere.
+const guardSensitiveChanges = createAuthMiddleware(async (context) => {
     if (context.path === "/passkey/delete-passkey") {
-        failPasskey("BAD_REQUEST", "auth.passkeyDeleteUnavailable");
+        failGuard("BAD_REQUEST", "auth.passkeyDeleteUnavailable");
     }
 
-    if (!guardedPaths.has(context.path)) {
+    if (apiKeyGuardedPaths.has(context.path)) {
+        // Server-side callers enforce the policy in their own routes; without this
+        // exemption the internal auth.api.createApiKey call, which carries no session,
+        // would be rejected.
+        if (context.request) {
+            const session = await getSessionFromCtx(context);
+
+            if (session && !isPasskeyEditingAllowed(getPasskeyEditingDeadline(new Date(session.session.createdAt)))) {
+                failGuard("FORBIDDEN", "token.reauthenticate");
+            }
+        }
+
+        return;
+    }
+
+    if (!passkeyGuardedPaths.has(context.path)) {
         return;
     }
 
@@ -47,14 +69,14 @@ const guardPasskeyChanges = createAuthMiddleware(async (context) => {
                 : isSignupVerify(context.body);
 
         if (!signup) {
-            failPasskey("UNAUTHORIZED", "passkey.reauthenticate");
+            failGuard("UNAUTHORIZED", "passkey.reauthenticate");
         }
 
         return;
     }
 
     if (!isPasskeyEditingAllowed(getPasskeyEditingDeadline(new Date(session.session.createdAt)))) {
-        failPasskey("FORBIDDEN", "passkey.reauthenticate");
+        failGuard("FORBIDDEN", "passkey.reauthenticate");
     }
 });
 
@@ -78,7 +100,7 @@ const recordPasskeyUsage = createAuthMiddleware(async (context) => {
 
 const authHooks = {
     after: recordPasskeyUsage,
-    before: guardPasskeyChanges
+    before: guardSensitiveChanges
 } as const;
 
 export { authHooks };

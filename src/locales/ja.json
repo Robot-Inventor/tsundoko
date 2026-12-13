@@ -199,6 +199,8 @@
     "settings.tokenPermissionWriteDescription": "ブックマークの追加・編集、アーカイブ・復元ができます。",
     "settings.tokenPermissionsLabel": "権限",
     "settings.tokenPermissionsRequired": "権限を1つ以上選択してください。",
+    "settings.tokenReauthenticate": "トークンを作成するには再ログインが必要です。",
+    "settings.tokenRelogin": "再ログイン",
     "settings.tokenTitle": "パーソナルアクセストークン",
     "settings.saveSuccess": "保存しました",
     "settings.useGravatar": "Gravatarに戻す",
@@ -325,5 +327,6 @@
     "errors.token.invalid": "トークンの名前・権限・有効期限を確認してください。",
     "errors.token.loadFailed": "トークンを読み込めませんでした。",
     "errors.token.notFound": "トークンが見つかりませんでした。",
+    "errors.token.reauthenticate": "セキュリティのため再ログインが必要です。",
     "errors.token.saveFailed": "トークンを保存できませんでした。"
 }

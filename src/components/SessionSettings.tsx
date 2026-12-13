@@ -1,21 +1,20 @@
 import { type ReactNode, useState } from "react";
 import { notifyError, notifySuccess } from "../lib/appToast";
-import { useAccountContext, useRelogin } from "../hooks/useAccount";
 import { useRevokeOtherSessions, useSessions } from "../hooks/useSessions";
 import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { ReloginBanner } from "./ReloginBanner";
 import { SessionItem } from "./SessionItem";
-import { errorMessage } from "../lib/errorMessage";
-import { usePasskeyEditingAllowed } from "../hooks/usePasskeyEditing";
+import { useAccountContext } from "../hooks/useAccount";
+import { useFreshSignIn } from "../hooks/useFreshSignIn";
 import { useTranslation } from "react-i18next";
 
 const SessionSettings = (): ReactNode => {
     const { account } = useAccountContext();
     const { error, sessions } = useSessions();
-    const revokeAllowed = usePasskeyEditingAllowed(account?.sessionRevocableUntil ?? "");
+    const revokeAllowed = useFreshSignIn(account?.sessionRevocableUntil ?? "");
     const [othersOpen, setOthersOpen] = useState(false);
     const revokeOtherSessions = useRevokeOtherSessions();
-    const relogin = useRelogin();
     const { t: translate } = useTranslation();
 
     const revokeOthers = async (): Promise<void> => {
@@ -25,7 +24,7 @@ const SessionSettings = (): ReactNode => {
             notifySuccess(translate("settings.sessionRevoked"));
         } catch {
             setOthersOpen(false);
-            notifyError(errorMessage("session.revokeFailed"));
+            notifyError(translate("errors.session.revokeFailed"));
         }
     };
 
@@ -36,21 +35,10 @@ const SessionSettings = (): ReactNode => {
                 <p className="text-sm text-muted-foreground">{translate("settings.sessionDescription")}</p>
             </div>
             {account && !revokeAllowed ? (
-                <div
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 p-3"
-                    role="status"
-                >
-                    <p className="text-sm">{translate("settings.sessionReauthenticate")}</p>
-                    <Button
-                        onClick={() => {
-                            void relogin();
-                        }}
-                        size="sm"
-                        variant="outline"
-                    >
-                        {translate("settings.sessionRelogin")}
-                    </Button>
-                </div>
+                <ReloginBanner
+                    actionLabel={translate("settings.sessionRelogin")}
+                    message={translate("settings.sessionReauthenticate")}
+                />
             ) : null}
             {error ? (
                 <p className="text-sm text-destructive" role="alert">
