@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 interface SecurityEnv {
     Variables: {
         cspNonce: string;
+        trustedShareLaunch?: boolean;
     };
 }
 
