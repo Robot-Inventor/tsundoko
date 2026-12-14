@@ -198,6 +198,13 @@ html:has([data-reader-gesture]) {
     object-position: top center;
 }
 
+/* object-fit: none paints the pane at natural size, overflowing the group on both sides, and the
+   group does not clip by default; clip it so the surface expands from the card within the morphing
+   box instead of painting leftwards over the sidebar for cards left of the pane's center. */
+:root:has([data-reader-pane])::view-transition-group(reader-card) {
+    overflow: clip;
+}
+
 /* Mobile cards have no background, so dim the list to keep the shrinking surface visible. */
 @media (width < 48rem) and (prefers-reduced-motion: no-preference) {
     :root:active-view-transition-type(reader-close-scrolled)::view-transition-old(root) {
