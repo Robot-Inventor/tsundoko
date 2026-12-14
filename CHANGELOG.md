@@ -1,5 +1,19 @@
 # tsundoko
 
+## 0.5.2
+
+### Patch Changes
+
+- [#323](https://github.com/Robot-Inventor/tsundoko/pull/323) [`ebf678e`](https://github.com/Robot-Inventor/tsundoko/commit/ebf678ee9fee9c5f1b94aacd6d3fde19eff44e55) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: resolve relative reader image urls and hide unloadable images
+
+- [#321](https://github.com/Robot-Inventor/tsundoko/pull/321) [`92bc6e4`](https://github.com/Robot-Inventor/tsundoko/commit/92bc6e4732dba80342c873b2955c4b67ac34b9fe) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: prevent the Firefox reader morph jump
+
+- [#320](https://github.com/Robot-Inventor/tsundoko/pull/320) [`d12fadf`](https://github.com/Robot-Inventor/tsundoko/commit/d12fadfab0563e68e9bff9429d75552c3577603b) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: avoid layout shift when reader images load
+
+- [#316](https://github.com/Robot-Inventor/tsundoko/pull/316) [`900100f`](https://github.com/Robot-Inventor/tsundoko/commit/900100ff8a8d1a1ebc3a5062cd84cfc063fbfe21) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: clip the reader view transition surface
+
+- [#322](https://github.com/Robot-Inventor/tsundoko/pull/322) [`2459093`](https://github.com/Robot-Inventor/tsundoko/commit/24590939fb6775031ae0e704b93a0e77972a7c4d) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore: update tracking parameter rules
+
 ## 0.5.1
 
 ### Patch Changes
