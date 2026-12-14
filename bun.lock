@@ -30,7 +30,7 @@
         "hono": "^5.0.2",
         "i18next": "^27.2.12",
         "linkedom": "^0.18.15",
-        "lucide-react": "^1.90.0",
+        "lucide-react": "^1.91.0",
         "open-graph-scraper": "^6.14.0",
         "postgres": "^4.3.0",
         "rate-limiter-flexible": "^11.7.1",
