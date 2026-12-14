@@ -1,5 +1,22 @@
 let sourceBookmarkId: string | null = null;
 
+const leftLocationKeys = new Set<string>();
+
+// A location left before may be re-entered by back/forward navigation, which may
+// restore a deep scroll position; capping the pane height then would clamp it.
+// Marking the location being left (instead of the destination) also covers the
+// initial entry, which may have rendered without a transition evaluation.
+const rememberLeftLocation = (locationKey: string): void => {
+    leftLocationKeys.add(locationKey);
+};
+
+const shouldCapReaderPane = (destinationKey: string): boolean => !leftLocationKeys.has(destinationKey);
+
+// Firefox clips oversized view-transition snapshots to the viewport area and paints
+// them offset, so the scrolled surface capture (which anchors the full-height pane
+// at the viewport) must not run there; the capped unscrolled morph still pairs.
+const isFirefoxFamily = (): boolean => /Firefox\//u.test(navigator.userAgent);
+
 const markReaderTransitionSource = (bookmarkId: string): void => {
     sourceBookmarkId = bookmarkId;
 };
@@ -25,6 +42,8 @@ const revertReaderSurfaceCapture = (): void => {
 const prepareReaderSurfaceCapture = (): boolean => {
     revertReaderSurfaceCapture();
     syncReaderScrolledMark();
+
+    if (isFirefoxFamily()) return false;
 
     const pane = document.querySelector<HTMLElement>("[data-reader-pane]");
     if (!pane?.hasAttribute("data-reader-scrolled")) return false;
@@ -58,6 +77,8 @@ export {
     isReaderTransitionSource,
     markReaderTransitionSource,
     prepareReaderSurfaceCapture,
+    rememberLeftLocation,
     revertReaderSurfaceCapture,
+    shouldCapReaderPane,
     syncReaderScrolledMark
 };
