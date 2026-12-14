@@ -11,21 +11,49 @@ const aboveFoldTextLimit = 2000;
 const imageLoadTimeoutMs = 3000;
 
 const markdownImagePattern = /!\[[^\]]*\]\(\s*(?<url><[^>]+>|(?:[^\s()]|\([^()\s]*\))+)(?:\s+"[^"]*")?\s*\)/gu;
+const escapedCharacterPattern = /\\(?<character>[!"#$%&'()*+,\-./:;<=>?@[\]\\^_`{|}~])/gu;
 const htmlImagePattern = /<img\b[^>]*\bsrc="(?<url>[^"]+)"/giu;
 const imageTagPattern = /<img\b[^>]*>/iu;
 const srcAttributePattern = /\bsrc="(?<url>[^"]+)"/iu;
 const widthAttributePattern = /\swidth\s*=/iu;
 const heightAttributePattern = /\sheight\s*=/iu;
+const urlAttributePattern = /\b(?<attr>src|href)="(?<url>[^"]+)"/giu;
+
+const absolutizeReaderUrl = (url: string, baseUrl?: string): string => {
+    if (!baseUrl) {
+        return url;
+    }
+
+    try {
+        return new URL(url, baseUrl).href;
+    } catch {
+        return url;
+    }
+};
+
+const escapeAttributeValue = (value: string): string => value.replaceAll("&", "&amp;");
+
+const resolveRelativeUrls = (html: string, baseUrl?: string): string =>
+    html.replace(urlAttributePattern, (_match, attr: string, url: string) => {
+        const absolute = absolutizeReaderUrl(url.replaceAll("&amp;", "&"), baseUrl);
+
+        return `${attr}="${escapeAttributeValue(absolute)}"`;
+    });
 
 const knownSizes = new Map<string, ReaderImageSize>();
 const pendingLoads = new Map<string, Promise<void>>();
 
-const aboveFoldReaderImageUrls = (content: string): string[] => {
+const aboveFoldReaderImageUrls = (content: string, baseUrl?: string): string[] => {
     const found: Array<{ index: number; url: string }> = [];
 
     for (const pattern of [markdownImagePattern, htmlImagePattern]) {
         for (const match of content.matchAll(pattern)) {
-            const url = match.groups?.["url"]?.replace(/^<|>$/gu, "");
+            const extracted = match.groups?.["url"]
+                ?.replace(/^<|>$/gu, "")
+                .replace(escapedCharacterPattern, "$<character>")
+                .replaceAll("&amp;", "&");
+
+            const url = extracted ? absolutizeReaderUrl(extracted, baseUrl) : extracted;
 
             if (url) {
                 found.push({ index: match.index, url });
@@ -50,21 +78,23 @@ const aboveFoldReaderImageUrls = (content: string): string[] => {
     return urls;
 };
 
-const withImageDimensions = (html: string, sizes: ReadonlyMap<string, ReaderImageSize>): string => {
-    const src = srcAttributePattern.exec(html)?.groups?.["url"]?.replaceAll("&amp;", "&");
+const withImageDimensions = (html: string, sizes: ReadonlyMap<string, ReaderImageSize>, baseUrl?: string): string => {
+    const resolvedHtml = resolveRelativeUrls(html, baseUrl);
+    const src = srcAttributePattern.exec(resolvedHtml)?.groups?.["url"]?.replaceAll("&amp;", "&");
     const size = src ? sizes.get(src) : null;
 
-    const hasBothDimensions = widthAttributePattern.test(html) && heightAttributePattern.test(html);
-    const shouldKeepOriginal = !imageTagPattern.test(html) || !size || hasBothDimensions;
+    const hasBothDimensions = widthAttributePattern.test(resolvedHtml) && heightAttributePattern.test(resolvedHtml);
+    const shouldKeepOriginal = !imageTagPattern.test(resolvedHtml) || !size || hasBothDimensions;
 
     if (shouldKeepOriginal) {
-        return html;
+        return resolvedHtml;
     }
 
-    return html.replace(/<img\b/iu, `<img width="${String(size.width)}" height="${String(size.height)}"`);
+    return resolvedHtml.replace(/<img\b/iu, `<img width="${String(size.width)}" height="${String(size.height)}"`);
 };
 
-const withKnownImageDimensions = (html: string): string => withImageDimensions(html, knownSizes);
+const withKnownImageDimensions = (html: string, baseUrl?: string): string =>
+    withImageDimensions(html, knownSizes, baseUrl);
 
 const recordImageSize = (url: string, image: HTMLImageElement): void => {
     if (image.naturalWidth && image.naturalHeight) {
@@ -126,8 +156,8 @@ const loadReaderImageSize = (url: string): Promise<void> => {
     return load;
 };
 
-const preloadAboveFoldImages = async (content: string): Promise<void> => {
-    await Promise.all(aboveFoldReaderImageUrls(content).map(loadReaderImageSize));
+const preloadAboveFoldImages = async (content: string, baseUrl?: string): Promise<void> => {
+    await Promise.all(aboveFoldReaderImageUrls(content, baseUrl).map(loadReaderImageSize));
 };
 
 const preloadBookmarkReaderImages = async (bookmarkId: string): Promise<void> => {
@@ -140,7 +170,7 @@ const preloadBookmarkReaderImages = async (bookmarkId: string): Promise<void> =>
         .catch(() => null);
 
     if (content?.content) {
-        await preloadAboveFoldImages(content.content);
+        await preloadAboveFoldImages(content.content, content.url);
     }
 };
 
@@ -148,6 +178,7 @@ export {
     aboveFoldReaderImageUrls,
     preloadAboveFoldImages,
     preloadBookmarkReaderImages,
+    resolveRelativeUrls,
     withImageDimensions,
     withKnownImageDimensions
 };

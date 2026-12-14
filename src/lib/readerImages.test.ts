@@ -1,4 +1,4 @@
-import { aboveFoldReaderImageUrls, withImageDimensions } from "./readerImages";
+import { aboveFoldReaderImageUrls, resolveRelativeUrls, withImageDimensions } from "./readerImages";
 import { describe, expect, it } from "vitest";
 
 const belowFoldRepetitions = 2000;
@@ -25,6 +25,26 @@ describe("aboveFoldReaderImageUrls", () => {
         ].join("");
 
         expect(aboveFoldReaderImageUrls(content)).toEqual([heroImage]);
+    });
+
+    it("unescapes escaped characters in image urls", () => {
+        const content = "![screenshot](https://example.com/diagram.png\\&w=1920\\&q=75)";
+
+        expect(aboveFoldReaderImageUrls(content)).toEqual(["https://example.com/diagram.png&w=1920&q=75"]);
+    });
+
+    it("decodes &amp; in raw html image urls", () => {
+        const content = `<img src="https://example.com/a.png?x=1&amp;y=2" alt="a">`;
+
+        expect(aboveFoldReaderImageUrls(content)).toEqual(["https://example.com/a.png?x=1&y=2"]);
+    });
+
+    it("resolves relative image urls against the article url", () => {
+        const content = "![screenshot](/media/diagram.png)";
+
+        expect(aboveFoldReaderImageUrls(content, "https://example.com/blog/post")).toEqual([
+            "https://example.com/media/diagram.png"
+        ]);
     });
 
     it("keeps parentheses in image urls", () => {
@@ -85,9 +105,37 @@ describe("withImageDimensions", () => {
         expect(withImageDimensions(html, querySizes)).toContain('width="1600"');
     });
 
+    it("rewrites relative srcs to absolute urls and injects dimensions for them", () => {
+        const absoluteSizes = new Map([
+            [
+                "https://example.com/media/diagram.png",
+                {
+                    height: 900,
+                    width: 1600
+                }
+            ]
+        ]);
+
+        const html = `<img src="/media/diagram.png" alt="diagram">`;
+        const result = withImageDimensions(html, absoluteSizes, "https://example.com/blog/post");
+
+        expect(result).toContain('src="https://example.com/media/diagram.png"');
+        expect(result).toContain('width="1600"');
+    });
+
     it("leaves images without known dimensions unchanged", () => {
         const html = `<img src="${belowFoldImage}" alt="far">`;
 
         expect(withImageDimensions(html, sizes)).toBe(html);
+    });
+});
+
+describe("resolveRelativeUrls", () => {
+    it("resolves relative hrefs against the article url and keeps absolute urls", () => {
+        const html = `<a href="/tag/how-to/">tag</a><a href="https://example.org/other">other</a>`;
+
+        expect(resolveRelativeUrls(html, "https://example.com/blog/post")).toBe(
+            `<a href="https://example.com/tag/how-to/">tag</a><a href="https://example.org/other">other</a>`
+        );
     });
 });
