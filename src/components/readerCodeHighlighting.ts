@@ -1,9 +1,9 @@
 import "./readerCodeHighlighting.css";
 import { type RefObject, useEffect, useRef } from "react";
 import { githubDark, githubLight } from "@pierre/highlights/themes";
+import { resolveRelativeUrls, withKnownImageDimensions } from "../lib/readerImages";
 import type { CodeOptions } from "@pierre/words/react";
 import { createHighlightsPlugin } from "@pierre/words/highlights";
-import { withKnownImageDimensions } from "../lib/readerImages";
 
 const grammarHighlighter = createHighlightsPlugin({
     defaultColor: false,
@@ -93,4 +93,4 @@ const useReaderCodeHighlighting = (content: string | null): RefObject<HTMLElemen
     return articleRef;
 };
 
-export { readerCodePlugins, useReaderCodeHighlighting, withKnownImageDimensions };
+export { readerCodePlugins, resolveRelativeUrls, useReaderCodeHighlighting, withKnownImageDimensions };

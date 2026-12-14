@@ -21,7 +21,7 @@ const readerRoute = createRoute({
         });
 
         if (content?.content) {
-            await preloadAboveFoldImages(content.content);
+            await preloadAboveFoldImages(content.content, content.url);
         }
 
         return content;
