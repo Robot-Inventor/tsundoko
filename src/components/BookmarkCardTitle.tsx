@@ -3,6 +3,7 @@ import type { Bookmark } from "../lib/bookmark";
 import type { ReactNode } from "react";
 import { getTagParam } from "../lib/page-title";
 import { markReaderTransitionSource } from "../lib/readerTransition";
+import { preloadBookmarkReaderImages } from "../lib/readerImages";
 import { serializeReaderListContext } from "../lib/readerListContext";
 import { useSearchContext } from "../hooks/useSearch";
 import { useTranslation } from "react-i18next";
@@ -21,11 +22,20 @@ const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitle
     const { query, readingTime } = useSearchContext();
     const { t: translate } = useTranslation();
 
+    const preloadReaderImages = (): void => {
+        if (readerMode) {
+            void preloadBookmarkReaderImages(bookmark.id);
+        }
+    };
+
     return (
         <h2 className="font-heading text-base leading-snug font-semibold">
             <a
                 className="block rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:focus-outline"
                 href={bookmark.url}
+                onFocus={preloadReaderImages}
+                onMouseEnter={preloadReaderImages}
+                onTouchStart={preloadReaderImages}
                 onClick={(event) => {
                     const isPlainClick =
                         event.button === primaryMouseButton &&

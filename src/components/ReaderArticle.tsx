@@ -1,6 +1,6 @@
 import "@pierre/words/styles.css";
 import { XPostEmbed, YouTubeEmbed } from "./ReaderEmbeds";
-import { readerCodePlugins, useReaderCodeHighlighting } from "./readerCodeHighlighting";
+import { readerCodePlugins, useReaderCodeHighlighting, withKnownImageDimensions } from "./readerCodeHighlighting";
 import { Markdown } from "@pierre/words/react";
 import type { ReactNode } from "react";
 import { ReaderArticleHeader } from "./ReaderArticleHeader";
@@ -13,7 +13,8 @@ import { useTranslation } from "react-i18next";
 const openInNewTab = (html: string): string => html.replace("<a ", '<a rel="noopener noreferrer" target="_blank" ');
 const markdownComponents = {
     // oxlint-disable-next-line id-length
-    a: openInNewTab
+    a: openInNewTab,
+    img: withKnownImageDimensions
 } as const;
 
 interface ReaderArticleProps {
