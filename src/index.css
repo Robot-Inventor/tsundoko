@@ -149,6 +149,17 @@ html:has([data-reader-gesture]) {
     view-transition-name: reader-card;
 }
 
+/* Cap the pane at the viewport height while a transition runs: Firefox clips
+   oversized snapshots to the viewport area and paints the clipped image offset
+   inside the full-height group, which made the article jump when the morph ended.
+   Scrolled panes keep their natural height so captures and scroll restoration
+   into a deep reading position stay intact; the router enables the cap only for
+   fresh (push) navigations via data-reader-cap. */
+:root:active-view-transition[data-reader-cap] [data-reader-pane]:not([data-reader-scrolled]) {
+    max-height: 100dvh;
+    overflow: hidden;
+}
+
 [data-app-header] {
     view-transition-name: app-header;
 }
@@ -193,7 +204,8 @@ html:has([data-reader-gesture]) {
     }
 }
 
-:root:has([data-reader-pane])::view-transition-new(reader-card) {
+::view-transition-old(reader-card) {
+    height: 100%;
     object-fit: none;
     object-position: top center;
 }

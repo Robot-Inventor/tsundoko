@@ -4,7 +4,9 @@ import { loginRoute, signupRoute } from "./authRoutes";
 import { parseSearch, stringifySearch } from "./lib/searchParams";
 import {
     prepareReaderSurfaceCapture,
+    rememberLeftLocation,
     revertReaderSurfaceCapture,
+    shouldCapReaderPane,
     syncReaderScrolledMark
 } from "./lib/readerTransition";
 import { createRouter } from "@tanstack/react-router";
@@ -26,6 +28,16 @@ const router = createRouter({
         types: (changeInfo) => {
             const fromReader = changeInfo.fromLocation ? isReaderPath(changeInfo.fromLocation.pathname) : null;
             const toReader = isReaderPath(changeInfo.toLocation.pathname);
+            // oxlint-disable-next-line no-underscore-dangle -- Match TanStack Router's history key.
+            const fromKey = changeInfo.fromLocation?.state.__TSR_key ?? changeInfo.fromLocation?.href;
+
+            if (fromKey) {
+                rememberLeftLocation(fromKey);
+            }
+
+            // oxlint-disable-next-line no-underscore-dangle -- Match TanStack Router's history key.
+            const toKey = changeInfo.toLocation.state.__TSR_key ?? changeInfo.toLocation.href;
+            document.documentElement.toggleAttribute("data-reader-cap", !toReader || shouldCapReaderPane(toKey));
             if (fromReader === null || fromReader === toReader) return false;
 
             return fromReader && prepareReaderSurfaceCapture() ? ["reader-close-scrolled"] : [];
