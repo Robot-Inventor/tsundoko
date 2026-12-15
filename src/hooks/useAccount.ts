@@ -70,7 +70,7 @@ const useAccountContext = (): AccountContextValue => {
     const value = useContext(AccountContext);
 
     if (!value) {
-        throw new Error("AccountProvider is missing");
+        throw new Error("AccountContext is missing");
     }
 
     return value;

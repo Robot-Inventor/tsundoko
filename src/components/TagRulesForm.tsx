@@ -2,6 +2,7 @@ import { PlusIcon, SparklesIcon } from "lucide-react";
 import { type TagRuleCondition, isOperatorAllowed, maxTagRulesPerTag, operatorsByField } from "../lib/tagRuleMatcher";
 import { Button } from "./ui/button";
 import { DialogFooter } from "./ui/dialog";
+import { FormError } from "./FormError";
 import type { ReactNode } from "react";
 import { TagRuleRow } from "./TagRuleRow";
 import { useTranslation } from "react-i18next";
@@ -130,11 +131,7 @@ const TagRulesForm = ({
                 ) : null}
             </div>
 
-            {error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            ) : null}
+            <FormError>{error}</FormError>
             {appliedCount === null ? null : (
                 <p aria-live="polite" className="text-sm text-muted-foreground">
                     {translate("tag.ruleApplied", { count: appliedCount })}

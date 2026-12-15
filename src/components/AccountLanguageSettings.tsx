@@ -1,4 +1,4 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { OptionSelect } from "./OptionSelect";
 import type { ReactNode } from "react";
 import { errorMessage } from "../lib/errorMessage";
 import { isLocale } from "../lib/locale";
@@ -37,18 +37,13 @@ const AccountLanguageSettings = (): ReactNode => {
     return (
         <div className="space-y-2">
             <p className="text-sm font-medium">{translate("settings.languageLabel")}</p>
-            <Select items={languages} onValueChange={changeLocale} value={locale}>
-                <SelectTrigger aria-label={translate("settings.languageLabel")} className="w-40">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {languages.map((language) => (
-                        <SelectItem key={language.value} value={language.value}>
-                            {language.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            <OptionSelect
+                ariaLabel={translate("settings.languageLabel")}
+                className="w-40"
+                items={languages}
+                onValueChange={changeLocale}
+                value={locale}
+            />
         </div>
     );
 };

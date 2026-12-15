@@ -40,24 +40,16 @@ const attachTags = async (client: TagClient, { bookmarkId, names, userId }: Atta
         .where(and(eq(tags.userId, userId), inArray(tags.normalizedName, keys)));
 
     const byKey = new Map(created.map((tag) => [tag.normalizedName, tag]));
-    const values = keys.flatMap((key) => {
-        const tag = byKey.get(key);
+    const linked = keys.flatMap((key) => byKey.get(key) ?? []);
 
-        return tag
-            ? [
-                  {
-                      bookmarkId,
-                      tagId: tag.id
-                  }
-              ]
-            : [];
-    });
-
-    if (values.length) {
-        await client.insert(bookmarkTags).values(values).onConflictDoNothing();
+    if (linked.length) {
+        await client
+            .insert(bookmarkTags)
+            .values(linked.map((tag) => ({ bookmarkId, tagId: tag.id })))
+            .onConflictDoNothing();
     }
 
-    return keys.flatMap((key) => byKey.get(key)?.name ?? []);
+    return linked.map((tag) => tag.name);
 };
 
 const getBookmarkTags = async (ids: string[], userId: string): Promise<Map<string, string[]>> => {
@@ -72,15 +64,12 @@ const getBookmarkTags = async (ids: string[], userId: string): Promise<Map<strin
         .where(and(eq(tags.userId, userId), inArray(bookmarkTags.bookmarkId, ids)))
         .orderBy(tags.name);
 
-    const byBookmark = new Map<string, string[]>();
-
-    for (const row of rows) {
-        const names = byBookmark.get(row.bookmarkId) ?? [];
-        names.push(row.name);
-        byBookmark.set(row.bookmarkId, names);
-    }
-
-    return byBookmark;
+    return new Map(
+        [...Map.groupBy(rows, (row) => row.bookmarkId)].map(([bookmarkId, entries]) => [
+            bookmarkId,
+            entries.map((entry) => entry.name)
+        ])
+    );
 };
 
 const bookmarkHasTag = (userId: string, condition: SQL): SQL =>

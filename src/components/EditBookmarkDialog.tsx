@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { type ReactNode, useRef, useState } from "react";
 import type { Bookmark } from "../lib/bookmark";
 import { Button } from "./ui/button";
+import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
 import { TagInput } from "./TagInput";
 import { useEditBookmarkSave } from "../hooks/useEditBookmarkSave";
@@ -92,11 +93,9 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
                         />
                     </div>
                     <TagInput disabled={saving} onChange={setTagNames} value={tagNames} />
-                    {error ? (
-                        <p className="text-sm wrap-anywhere text-destructive" id={errorId} role="alert">
-                            {error}
-                        </p>
-                    ) : null}
+                    <FormError className="wrap-anywhere" id={errorId}>
+                        {error}
+                    </FormError>
                     <DialogFooter>
                         <Button
                             disabled={saving}

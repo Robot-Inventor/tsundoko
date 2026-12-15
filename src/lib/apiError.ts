@@ -1,4 +1,6 @@
 import type { ErrorCode } from "./errorCodes";
+import { HTTPException } from "hono/http-exception";
+import { httpStatus } from "./httpStatus";
 
 interface ApiErrorBody {
     error: {
@@ -14,4 +16,14 @@ const apiError = (code: ErrorCode, params?: Record<string, string | number>): Ap
     }
 });
 
-export { apiError };
+const orThrow = async <T>(code: ErrorCode, task: () => Promise<T>): Promise<T> => {
+    try {
+        return await task();
+    } catch {
+        throw new HTTPException(httpStatus.internalServerError, {
+            res: Response.json(apiError(code))
+        });
+    }
+};
+
+export { apiError, orThrow };

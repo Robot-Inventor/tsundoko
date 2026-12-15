@@ -19,12 +19,18 @@ const failSignup: (status: APIError["status"], code: string) => never = (status,
 const isUniqueViolation = (error: unknown): boolean =>
     typeof error === "object" && error !== null && "code" in error && error.code === uniqueViolationCode;
 
-const resolveSignupUser = (request: Request | undefined): { displayName: string; id: string; name: string } => {
+const requireSignup = (request: Request | undefined): SignupInfo => {
     const signup = readSignupTokenFromRequest(request);
 
     if (!signup) {
         failSignup("BAD_REQUEST", invalidSignupCode);
     }
+
+    return signup;
+};
+
+const resolveSignupUser = (request: Request | undefined): { displayName: string; id: string; name: string } => {
+    const signup = requireSignup(request);
 
     return {
         displayName: signup.name,
@@ -40,13 +46,23 @@ const verifySignup = (body: unknown, request: Request | undefined): SignupInfo =
         failSignup("BAD_REQUEST", "auth.passkeyRegistrationFailed");
     }
 
-    const signup = readSignupTokenFromRequest(request);
+    return requireSignup(request);
+};
 
-    if (!signup) {
-        failSignup("BAD_REQUEST", invalidSignupCode);
+const createRecord = async (
+    adapter: DBTransactionAdapter,
+    create: Parameters<DBTransactionAdapter["create"]>[number],
+    onConflict: () => never
+): Promise<void> => {
+    try {
+        await adapter.create(create);
+    } catch (error) {
+        if (isUniqueViolation(error)) {
+            onConflict();
+        }
+
+        throw error;
     }
-
-    return signup;
 };
 
 const createSignupUser = async (
@@ -63,8 +79,9 @@ const createSignupUser = async (
     }
 
     if (!env.ENABLE_SIGNUP) {
-        try {
-            await adapter.create({
+        await createRecord(
+            adapter,
+            {
                 data: {
                     createdAt: new Date(),
                     expiresAt: guardExpiresAt,
@@ -73,37 +90,30 @@ const createSignupUser = async (
                     value: userId
                 },
                 model: "verification"
-            });
-        } catch (error) {
-            if (isUniqueViolation(error)) {
-                failSignup("FORBIDDEN", "auth.signupClosed");
-            }
-
-            throw error;
-        }
+            },
+            () => failSignup("FORBIDDEN", "auth.signupClosed")
+        );
     }
 
-    try {
-        await adapter.create({
+    const now = new Date();
+
+    await createRecord(
+        adapter,
+        {
             data: {
-                createdAt: new Date(),
+                createdAt: now,
                 email: signup.email,
                 emailVerified: false,
                 id: userId,
                 locale: signup.locale,
                 name: signup.name,
-                updatedAt: new Date()
+                updatedAt: now
             },
             forceAllowId: true,
             model: "user"
-        });
-    } catch (error) {
-        if (isUniqueViolation(error)) {
-            failSignup("CONFLICT", "auth.emailTaken");
-        }
-
-        throw error;
-    }
+        },
+        () => failSignup("CONFLICT", "auth.emailTaken")
+    );
 
     return {
         userId

@@ -10,8 +10,6 @@ type Locale = typeof localeSchema.infer;
 const localeCookieName = "locale";
 const localeStorageKey = "locale";
 
-const localeCookieMaxAgeSeconds = secondsPerYear;
-
 const isLocale = (value: unknown): value is Locale => localeSchema.allows(value);
 
 const detectLocale = (): Locale => {
@@ -41,7 +39,7 @@ const saveLocale = (locale: Locale): void => {
         // Storage may be unavailable; the cookie still records the choice.
     }
 
-    document.cookie = `${localeCookieName}=${locale}; path=/; max-age=${String(localeCookieMaxAgeSeconds)}; samesite=lax`;
+    document.cookie = `${localeCookieName}=${locale}; path=/; max-age=${String(secondsPerYear)}; samesite=lax`;
 };
 
 export { type Locale, detectLocale, isLocale, localeCookieName, localeSchema, saveLocale };

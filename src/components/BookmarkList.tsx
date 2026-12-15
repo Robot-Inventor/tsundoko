@@ -27,6 +27,21 @@ const BookmarkGridSkeleton = ({ count, gridRef }: BookmarkGridSkeletonProps): Re
     </div>
 );
 
+const LoadError = ({ className, onRetry }: { className?: string; onRetry: () => void }): ReactNode => {
+    const { t: translate } = useTranslation();
+
+    return (
+        <div className={className ? `flex items-center gap-2 ${className}` : "flex items-center gap-2"}>
+            <p className="text-sm text-muted-foreground" role="alert">
+                {translate("errors.bookmark.loadFailed")}
+            </p>
+            <Button onClick={onRetry} size="sm" type="button" variant="outline">
+                {translate("common.retry")}
+            </Button>
+        </div>
+    );
+};
+
 interface BookmarkListProps extends BookmarkListResult {
     autoLoad?: boolean;
     archived: boolean;
@@ -76,16 +91,7 @@ const BookmarkListFooter = ({
                     <BookmarkGridSkeleton count={firstViewCount} />
                 </>
             ) : null}
-            {isFetchNextPageError ? (
-                <div className="flex items-center gap-2">
-                    <p className="text-sm text-muted-foreground" role="alert">
-                        {translate("errors.bookmark.loadFailed")}
-                    </p>
-                    <Button onClick={onLoadMore} size="sm" type="button" variant="outline">
-                        {translate("common.retry")}
-                    </Button>
-                </div>
-            ) : null}
+            {isFetchNextPageError ? <LoadError onRetry={onLoadMore} /> : null}
         </div>
     );
 };
@@ -134,16 +140,7 @@ const BookmarkList = ({
 
     return (
         <>
-            {loadState === "error" && (
-                <div className="mt-3 max-sm:mb-3 flex items-center gap-2">
-                    <p className="text-sm text-muted-foreground" role="alert">
-                        {translate("errors.bookmark.loadFailed")}
-                    </p>
-                    <Button onClick={onRetry} size="sm" type="button" variant="outline">
-                        {translate("common.retry")}
-                    </Button>
-                </div>
-            )}
+            {loadState === "error" && <LoadError className="mt-3 max-sm:mb-3" onRetry={onRetry} />}
             {Boolean(bookmarks.length) && (
                 <ul
                     aria-label={query ? translate("bookmark.searchResults") : listLabel}

@@ -9,14 +9,10 @@ import { bookmarks } from "./schema";
 import { db } from "./index";
 import { listBookmarks } from "./bookmarkList";
 
-const bookmarkExists = async (url: string, userId: string): Promise<boolean> => {
-    const existing = await db
-        .select({ id: bookmarks.id })
-        .from(bookmarks)
-        .where(and(eq(bookmarks.url, url), eq(bookmarks.userId, userId)));
+const noMatches = 0;
 
-    return Boolean(existing.length);
-};
+const bookmarkExists = async (url: string, userId: string): Promise<boolean> =>
+    (await db.$count(bookmarks, and(eq(bookmarks.url, url), eq(bookmarks.userId, userId)))) > noMatches;
 
 const hostnamePattern = (hostname: string): string =>
     `^https?://${hostname.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&")}([/:?#]|$)`;

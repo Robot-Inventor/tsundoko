@@ -1,4 +1,4 @@
-import { BookmarkActionsProvider } from "./BookmarkActionsProvider";
+import { BookmarkActionsContext, useBookmarkActionsState } from "../hooks/useBookmarkActions";
 import type { LayoutNavigationProps } from "./AppHeader";
 import { MainNavigation } from "./MainNavigation";
 import { Outlet } from "@tanstack/react-router";
@@ -17,6 +17,7 @@ const AppWorkspace = ({
     search
 }: LayoutNavigationProps): ReactNode => {
     const { account } = useAccountContext();
+    const bookmarkActions = useBookmarkActionsState();
 
     return (
         <div className="flex min-h-[calc(100dvh_-_3.5rem_-_env(safe-area-inset-top))]">
@@ -40,9 +41,9 @@ const AppWorkspace = ({
                 )}
             >
                 <SearchContext value={search}>
-                    <BookmarkActionsProvider>
+                    <BookmarkActionsContext value={bookmarkActions}>
                         <Outlet />
-                    </BookmarkActionsProvider>
+                    </BookmarkActionsContext>
                 </SearchContext>
             </main>
         </div>

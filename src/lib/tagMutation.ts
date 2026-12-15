@@ -33,13 +33,15 @@ const send = async (request: () => Promise<Response>): Promise<TagMutationResult
     try {
         const response = await request();
 
-        return response.ok
-            ? {
-                  ok: true
-              }
-            : {
-                  failure: failureByStatus[response.status] ?? "save"
-              };
+        if (!response.ok) {
+            return {
+                failure: failureByStatus[response.status] ?? "save"
+            };
+        }
+
+        return {
+            ok: true
+        };
     } catch {
         return {
             failure: "save"

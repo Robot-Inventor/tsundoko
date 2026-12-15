@@ -4,6 +4,12 @@ import { bookmarkWriteLimiter } from "../lib/rateLimits";
 import { normalizeTagNames } from "../lib/tags";
 import { saveBookmarkFromUrl } from "../lib/saveBookmarkFlow";
 
+const failureMessages = {
+    duplicate: "That URL is already saved.",
+    invalidUrl: "Enter an http:// or https:// URL.",
+    saveFailed: "Could not save the bookmark."
+} as const;
+
 const addBookmark = withRateLimit(bookmarkWriteLimiter, async (userId, input: typeof addBookmarkInput.infer) => {
     const tags = normalizeTagNames(input.tags ?? []);
 
@@ -11,21 +17,7 @@ const addBookmark = withRateLimit(bookmarkWriteLimiter, async (userId, input: ty
 
     const outcome = await saveBookmarkFromUrl({ tags, url: input.url, userId });
 
-    switch (outcome.status) {
-        case "created":
-            return textResult(outcome.bookmark);
-        case "duplicate":
-            return errorResult("That URL is already saved.");
-        case "invalidUrl":
-            return errorResult("Enter an http:// or https:// URL.");
-        case "saveFailed":
-            return errorResult("Could not save the bookmark.");
-        default: {
-            const unreachableOutcome: never = outcome;
-
-            throw new Error(`Unknown save outcome: ${String(unreachableOutcome)}`);
-        }
-    }
+    return outcome.status === "created" ? textResult(outcome.bookmark) : errorResult(failureMessages[outcome.status]);
 });
 
 export { addBookmark };

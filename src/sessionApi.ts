@@ -1,68 +1,61 @@
+import { type Context, Hono } from "hono";
+import { apiError, orThrow } from "./lib/apiError";
 import { deleteOtherSessionRows, deleteSessionRow, listSessionRows } from "./sessionStore";
-import { getPasskeyEditingDeadline, isPasskeyEditingAllowed } from "./lib/passkeyPolicy";
 import type { AuthEnv } from "./authMiddleware";
-import { Hono } from "hono";
-import { apiError } from "./lib/apiError";
 import { httpStatus } from "./lib/httpStatus";
+import { isSessionFresh } from "./lib/passkeyPolicy";
+
+const staleSessionResponse = (context: Context<AuthEnv>): Response | null =>
+    isSessionFresh(context.get("sessionStartedAt"))
+        ? null
+        : context.json(apiError("session.reauthenticate"), httpStatus.forbidden);
 
 const sessionApi = new Hono<AuthEnv>()
     .get("/api/sessions", async (context) => {
-        context.header("Cache-Control", "no-store");
+        const rows = await orThrow("session.loadFailed", () => listSessionRows(context.get("userId")));
+        const currentToken = context.get("sessionToken");
 
-        try {
-            const rows = await listSessionRows(context.get("userId"));
-            const currentToken = context.get("sessionToken");
-
-            return context.json(
-                rows.map((row) => ({
-                    createdAt: row.createdAt.toISOString(),
-                    current: row.token === currentToken,
-                    id: row.id,
-                    ipAddress: row.ipAddress,
-                    updatedAt: row.updatedAt.toISOString(),
-                    userAgent: row.userAgent
-                })),
-                httpStatus.ok
-            );
-        } catch {
-            return context.json(apiError("session.loadFailed"), httpStatus.internalServerError);
-        }
+        return context.json(
+            rows.map((row) => ({
+                createdAt: row.createdAt.toISOString(),
+                current: row.token === currentToken,
+                id: row.id,
+                ipAddress: row.ipAddress,
+                updatedAt: row.updatedAt.toISOString(),
+                userAgent: row.userAgent
+            })),
+            httpStatus.ok
+        );
     })
     .delete("/api/sessions/others", async (context) => {
-        context.header("Cache-Control", "no-store");
+        const stale = staleSessionResponse(context);
 
-        // Revoking sessions shares the passkey-editing policy: both may only happen
-        // while the sign-in is fresh.
-        if (!isPasskeyEditingAllowed(getPasskeyEditingDeadline(context.get("sessionStartedAt")))) {
-            return context.json(apiError("session.reauthenticate"), httpStatus.forbidden);
+        if (stale) {
+            return stale;
         }
 
-        try {
-            await deleteOtherSessionRows(context.get("userId"), context.get("sessionToken"));
+        await orThrow("session.revokeFailed", () =>
+            deleteOtherSessionRows(context.get("userId"), context.get("sessionToken"))
+        );
 
-            return context.body(null, httpStatus.noContent);
-        } catch {
-            return context.json(apiError("session.revokeFailed"), httpStatus.internalServerError);
-        }
+        return context.body(null, httpStatus.noContent);
     })
     .delete("/api/sessions/:id", async (context) => {
-        context.header("Cache-Control", "no-store");
+        const stale = staleSessionResponse(context);
 
-        if (!isPasskeyEditingAllowed(getPasskeyEditingDeadline(context.get("sessionStartedAt")))) {
-            return context.json(apiError("session.reauthenticate"), httpStatus.forbidden);
+        if (stale) {
+            return stale;
         }
 
-        try {
-            const deletedId = await deleteSessionRow(context.get("userId"), context.req.param("id"));
+        const deletedId = await orThrow("session.revokeFailed", () =>
+            deleteSessionRow(context.get("userId"), context.req.param("id"))
+        );
 
-            if (deletedId === null) {
-                return context.json(apiError("session.notFound"), httpStatus.notFound);
-            }
-
-            return context.body(null, httpStatus.noContent);
-        } catch {
-            return context.json(apiError("session.revokeFailed"), httpStatus.internalServerError);
+        if (deletedId === null) {
+            return context.json(apiError("session.notFound"), httpStatus.notFound);
         }
+
+        return context.body(null, httpStatus.noContent);
     });
 
 export { sessionApi };

@@ -24,7 +24,7 @@ const listTags = async (userId: string): Promise<TagSummary[]> => {
         )
         .groupBy(tags.id, tags.name, tags.color);
 
-    return rows.map(({ color, count, id, name }) => ({ color, count, id, name }));
+    return rows;
 };
 
 interface TagUpdate {

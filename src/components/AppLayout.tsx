@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from "react";
 import { TagListContext, useTagList } from "../hooks/useTagList";
-import { AccountProvider } from "./AccountMenu";
+import { AccountContext } from "../hooks/useAccount";
 import { AppHeader } from "./AppHeader";
 import { AppWorkspace } from "./AppWorkspace";
 import { LayoutTagDialogs } from "./LayoutTagDialogs";
@@ -36,10 +36,10 @@ const AppLayout = (): ReactNode => {
 
     return (
         <TagListContext.Provider value={tagList}>
-            <AccountProvider value={accountState}>
+            <AccountContext value={accountState}>
                 <AppHeader {...navigation} />
                 <AppWorkspace {...navigation} />
-            </AccountProvider>
+            </AccountContext>
 
             <LayoutTagDialogs
                 actionsTag={actionsTag}

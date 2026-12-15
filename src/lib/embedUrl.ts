@@ -18,14 +18,6 @@ type ReaderEmbed =
           videoId: string;
       };
 
-const parseHttpUrl = (url: string): URL | null => {
-    try {
-        return new URL(url);
-    } catch {
-        return null;
-    }
-};
-
 const xPostId = (url: URL): string | null => {
     if (!xPostHostnames.has(url.hostname)) {
         return null;
@@ -52,7 +44,7 @@ const youtubeVideoId = (url: URL): string | null => {
 };
 
 const embedFromUrl = (url: string): ReaderEmbed | null => {
-    const parsed = parseHttpUrl(url);
+    const parsed = URL.parse(url);
     if (parsed === null) {
         return null;
     }
@@ -79,4 +71,4 @@ const embedFromUrl = (url: string): ReaderEmbed | null => {
 const isXPostUrl = (url: string): boolean => embedFromUrl(url)?.kind === "xPost";
 const isXArticleUrl = (url: URL): boolean => xPostHostnames.has(url.hostname) && xArticlePathPattern.test(url.pathname);
 
-export { embedFromUrl, isXArticleUrl, isXPostUrl };
+export { embedFromUrl, isXArticleUrl, isXPostUrl, xPostHostnames };

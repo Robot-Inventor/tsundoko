@@ -2,7 +2,8 @@ import { BookmarkSite, BookmarkThumbnail } from "./BookmarkImages";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { SavedBookmark } from "../lib/bookmark";
-import { loadRelatedBookmarks } from "../lib/readerRelated";
+import { bookmarkClient } from "../lib/bookmarkClient";
+import { idParam } from "../lib/authFetch";
 import { queryKeys } from "../lib/queryKeys";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -43,7 +44,11 @@ const RelatedArticleRow = ({ bookmark }: RelatedArticleRowProps): ReactNode => {
 
 const ReaderRelatedArticles = ({ bookmarkId }: { bookmarkId: string }): ReactNode => {
     const related = useQuery({
-        queryFn: () => loadRelatedBookmarks(bookmarkId),
+        queryFn: async (): Promise<SavedBookmark[]> => {
+            const response = await bookmarkClient.api.bookmarks[":id"].related.$get(idParam(bookmarkId));
+
+            return response.ok ? response.json() : [];
+        },
         queryKey: queryKeys.relatedBookmarkList(bookmarkId)
     }).data;
 

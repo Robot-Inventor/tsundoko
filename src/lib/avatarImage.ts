@@ -1,4 +1,4 @@
-import { MIMEType } from "node:util";
+import { parseContentType } from "./mediaType";
 import sharp from "sharp";
 
 const avatarSizePx = 256;
@@ -7,13 +7,7 @@ const maxAvatarPixels = 16_777_216;
 
 const avatarTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-const isAvatarType = (contentType: string): boolean => {
-    try {
-        return avatarTypes.has(new MIMEType(contentType).essence);
-    } catch {
-        return false;
-    }
-};
+const isAvatarType = (contentType: string): boolean => avatarTypes.has(parseContentType(contentType)?.essence ?? "");
 
 const renderAvatar = async (bytes: Uint8Array<ArrayBuffer>): Promise<string> => {
     const webp = await sharp(bytes, { limitInputPixels: maxAvatarPixels })

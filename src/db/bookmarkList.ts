@@ -7,9 +7,9 @@ import {
     readingTimeMediumMax,
     readingTimeShortMax
 } from "../lib/bookmark";
-import { type BookmarkListItem, bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
 import { type SQL, and, cosineDistance, eq, gte, isNotNull, isNull, lt, not, or, sql } from "drizzle-orm";
 import { type SortBy, defaultSortBy, listSortBy } from "../lib/bookmarkSort";
+import { bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
 import { cursorConditions, keywordOrderBy } from "./bookmarkOrder";
 import { getBookmarkTags, tagFilterCondition, textSearchCondition } from "./bookmarkTags";
 import { bookmarks } from "./schema";
@@ -68,6 +68,8 @@ const listBookmarks = async (
     const readingTimeFilter = readingTimeCondition(readingTime ?? null);
 
     const scopeCondition = scope === "active" ? isNull(bookmarks.archivedAt) : isNotNull(bookmarks.archivedAt);
+    const commonConditions = [eq(bookmarks.userId, userId), scopeCondition, tagCondition] as const;
+    const timeCondition = readingTimeFilter ? [readingTimeFilter] : [];
 
     const embeddingRequest = query && !cursor ? embed(query, userId) : Promise.resolve(null);
 
@@ -75,14 +77,7 @@ const listBookmarks = async (
         .select(bookmarkListItemColumns)
         .from(bookmarks)
         .where(
-            and(
-                eq(bookmarks.userId, userId),
-                searchCondition,
-                scopeCondition,
-                tagCondition,
-                ...(readingTimeFilter ? [readingTimeFilter] : []),
-                ...cursorConditions(effectiveSortBy, cursor)
-            )
+            and(...commonConditions, searchCondition, ...timeCondition, ...cursorConditions(effectiveSortBy, cursor))
         )
         .orderBy(...keywordOrderBy(effectiveSortBy))
         .limit(limit + lookaheadRows);
@@ -92,27 +87,21 @@ const listBookmarks = async (
     const nextCursor = keywordRows.length > limit && lastRow ? encodeBookmarkCursor(effectiveSortBy, lastRow) : null;
 
     const queryEmbedding = await embeddingRequest;
-    let relatedRows: BookmarkListItem[] = [];
-
-    if (queryEmbedding) {
-        const vectorRows = await db
-            .select(bookmarkListItemColumns)
-            .from(bookmarks)
-            .where(
-                and(
-                    eq(bookmarks.userId, userId),
-                    scopeCondition,
-                    tagCondition,
-                    isNotNull(bookmarks.embedding),
-                    ...(readingTimeFilter ? [readingTimeFilter] : []),
-                    ...(searchCondition ? [not(sql`coalesce(${searchCondition}, false)`)] : [])
-                )
-            )
-            .orderBy(cosineDistance(bookmarks.embedding, queryEmbedding))
-            .limit(vectorResultLimit);
-
-        relatedRows = vectorRows;
-    }
+    const relatedRows = queryEmbedding
+        ? await db
+              .select(bookmarkListItemColumns)
+              .from(bookmarks)
+              .where(
+                  and(
+                      ...commonConditions,
+                      isNotNull(bookmarks.embedding),
+                      ...timeCondition,
+                      ...(searchCondition ? [not(sql`coalesce(${searchCondition}, false)`)] : [])
+                  )
+              )
+              .orderBy(cosineDistance(bookmarks.embedding, queryEmbedding))
+              .limit(vectorResultLimit)
+        : [];
 
     const tagsByBookmark = await getBookmarkTags(
         [...pageRows, ...relatedRows].map((row) => row.id),

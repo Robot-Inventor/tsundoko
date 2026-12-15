@@ -1,5 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, useState } from "react";
+import { FormError } from "./FormError";
 import type { TagRuleCondition } from "../lib/tagRuleMatcher";
 import { TagRulesForm } from "./TagRulesForm";
 import type { TagSummary } from "../lib/tags";
@@ -43,11 +44,7 @@ const TagRuleSettingsDialog = ({ onClose, tag }: TagRuleSettingsDialogProps): Re
 
     const renderLoading = (): ReactNode => {
         if (rulesQuery.isError) {
-            return (
-                <p className="text-sm text-destructive" role="alert">
-                    {translate("errors.tagRule.loadFailed")}
-                </p>
-            );
+            return <FormError>{translate("errors.tagRule.loadFailed")}</FormError>;
         }
 
         return <p className="text-sm text-muted-foreground">{translate("tag.ruleLoading")}</p>;

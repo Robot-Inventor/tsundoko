@@ -16,6 +16,10 @@ const tokenPermissions = type({
 
 type TokenPermissions = typeof tokenPermissions.infer;
 
+const emptyPermissions = (): TokenPermissions => ({
+    bookmarks: []
+});
+
 const normalizeTokenPermissions = (actions: TokenAction[]): TokenPermissions => {
     const selected = new Set(actions);
 
@@ -39,26 +43,18 @@ const scopesToPermissions = (scopes: string[]): TokenPermissions =>
 const parseTokenPermissions = (value: unknown): TokenPermissions => {
     const parsed = tokenPermissions(value);
 
-    return parsed instanceof type.errors
-        ? {
-              bookmarks: []
-          }
-        : normalizeTokenPermissions(parsed.bookmarks);
+    return parsed instanceof type.errors ? emptyPermissions() : normalizeTokenPermissions(parsed.bookmarks);
 };
 
 const parseStoredTokenPermissions = (value: string | null): TokenPermissions => {
     if (value === null) {
-        return {
-            bookmarks: []
-        };
+        return emptyPermissions();
     }
 
     try {
         return parseTokenPermissions(JSON.parse(value));
     } catch {
-        return {
-            bookmarks: []
-        };
+        return emptyPermissions();
     }
 };
 

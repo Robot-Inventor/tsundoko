@@ -1,12 +1,12 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
+import { millisecondsPerSecond, secondsPerMinute } from "./durations";
 import type { AuthEnv } from "../authMiddleware";
 import { apiError } from "./apiError";
 import { defineMiddleware } from "hono/handler";
 import { httpStatus } from "./httpStatus";
 
-const rateLimitWindowSeconds = 60;
-const millisecondsPerSecond = 1000;
+const rateLimitWindowSeconds = secondsPerMinute;
 
 type RateLimitResult = { allowed: true } | { allowed: false; retryAfterSeconds: number };
 

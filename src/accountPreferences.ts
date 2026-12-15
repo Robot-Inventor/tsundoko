@@ -39,18 +39,15 @@ const parseAccountPreferences = (
         };
     }
 
-    for (const issue of parsed.issues) {
-        const [field] = issue.path;
-
-        if (typeof field === "string" && Object.hasOwn(patchFieldErrors, field)) {
-            return {
-                error: patchFieldErrors[field as keyof typeof patchFieldErrors]
-            };
-        }
-    }
+    const field = parsed.issues
+        .map((issue) => issue.path[0])
+        .find(
+            (path): path is keyof typeof patchFieldErrors =>
+                typeof path === "string" && Object.hasOwn(patchFieldErrors, path)
+        );
 
     return {
-        error: "auth.invalidSortBy"
+        error: field ? patchFieldErrors[field] : "auth.invalidSortBy"
     };
 };
 

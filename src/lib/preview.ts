@@ -23,13 +23,15 @@ const imageUrl = (value: string | null | undefined, pageUrl: URL): string | null
         return null;
     }
 
-    try {
-        const url = parseImageUrl(new URL(value, pageUrl).href);
+    const resolved = URL.parse(value, pageUrl);
 
-        return url?.protocol === "https:" ? url.href : null;
-    } catch {
+    if (!resolved) {
         return null;
     }
+
+    const url = parseImageUrl(resolved.href);
+
+    return url?.protocol === "https:" ? url.href : null;
 };
 
 type PreviewData = Omit<BookmarkPreview, "url"> & {

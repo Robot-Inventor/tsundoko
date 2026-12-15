@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import type { ReactNode, RefObject } from "react";
 import { Button } from "./ui/button";
+import { FormError } from "./FormError";
 import { TagColorField } from "./TagColorField";
 import { TagNameField } from "./TagNameField";
 import { Trash2Icon } from "lucide-react";
@@ -68,11 +69,9 @@ const TagEditForm = ({
                         onChange={onChangeName}
                     />
                     <TagColorField color={color} disabled={busy} onChange={onChangeColor} />
-                    {error ? (
-                        <p className="text-sm wrap-anywhere text-destructive" id={errorId} role="alert">
-                            {error}
-                        </p>
-                    ) : null}
+                    <FormError className="wrap-anywhere" id={errorId}>
+                        {error}
+                    </FormError>
                     <DialogFooter>
                         <Button
                             className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20 sm:me-auto"

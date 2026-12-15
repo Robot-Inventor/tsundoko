@@ -1,69 +1,11 @@
 import { Link, useLoaderData, useLocation, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
+import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
 import { hasPendingShare } from "../lib/pendingShare";
 import { useSignup } from "../hooks/useSignup";
 import { useTranslation } from "react-i18next";
-
-interface SignupFormProps {
-    busy: boolean;
-    email: string;
-    name: string;
-    needsSetup: boolean;
-    onEmailChange: (value: string) => void;
-    onSubmit: (event: { preventDefault: () => void }) => void;
-    onNameChange: (value: string) => void;
-}
-
-const SignupForm = ({
-    busy,
-    email,
-    name,
-    needsSetup,
-    onEmailChange,
-    onSubmit,
-    onNameChange
-}: SignupFormProps): ReactNode => {
-    const { t: translate } = useTranslation();
-
-    return (
-        <form className="space-y-6" onSubmit={onSubmit}>
-            <div className="space-y-2">
-                <label className="block text-sm font-medium" htmlFor="email">
-                    {translate("auth.emailLabel")}
-                </label>
-                <Input
-                    autoComplete="email"
-                    id="email"
-                    onChange={(event) => {
-                        onEmailChange(event.target.value);
-                    }}
-                    required
-                    type="email"
-                    value={email}
-                />
-            </div>
-            <div className="space-y-2">
-                <label className="block text-sm font-medium" htmlFor="name">
-                    {translate("auth.usernameLabel")}
-                </label>
-                <Input
-                    autoComplete="nickname"
-                    id="name"
-                    onChange={(event) => {
-                        onNameChange(event.target.value);
-                    }}
-                    required
-                    value={name}
-                />
-            </div>
-            <Button className="w-full" disabled={busy} type="submit">
-                {needsSetup ? translate("auth.createAccount") : translate("auth.registerPasskey")}
-            </Button>
-        </form>
-    );
-};
 
 const SignupPage = (): ReactNode => {
     const { needsSetup } = useLoaderData({ from: "/auth/signup" });
@@ -104,15 +46,40 @@ const SignupPage = (): ReactNode => {
                 </h1>
                 <p className="text-muted-foreground">{translate("auth.signupDescription")}</p>
             </div>
-            <SignupForm
-                busy={signupMutation.isPending}
-                email={email}
-                name={name}
-                needsSetup={needsSetup}
-                onEmailChange={setEmail}
-                onSubmit={handleSubmit}
-                onNameChange={setName}
-            />
+            <form className="space-y-6" onSubmit={handleSubmit}>
+                <div className="space-y-2">
+                    <label className="block text-sm font-medium" htmlFor="email">
+                        {translate("auth.emailLabel")}
+                    </label>
+                    <Input
+                        autoComplete="email"
+                        id="email"
+                        onChange={(event) => {
+                            setEmail(event.target.value);
+                        }}
+                        required
+                        type="email"
+                        value={email}
+                    />
+                </div>
+                <div className="space-y-2">
+                    <label className="block text-sm font-medium" htmlFor="name">
+                        {translate("auth.usernameLabel")}
+                    </label>
+                    <Input
+                        autoComplete="nickname"
+                        id="name"
+                        onChange={(event) => {
+                            setName(event.target.value);
+                        }}
+                        required
+                        value={name}
+                    />
+                </div>
+                <Button className="w-full" disabled={signupMutation.isPending} type="submit">
+                    {needsSetup ? translate("auth.createAccount") : translate("auth.registerPasskey")}
+                </Button>
+            </form>
             {needsSetup ? null : (
                 <p className="text-center text-sm text-muted-foreground">
                     <Link className="underline" state={{ pendingShareId }} to="/login">
@@ -120,11 +87,7 @@ const SignupPage = (): ReactNode => {
                     </Link>
                 </p>
             )}
-            {error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            ) : null}
+            <FormError>{error}</FormError>
         </div>
     );
 };

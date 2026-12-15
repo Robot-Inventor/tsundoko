@@ -1,22 +1,19 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { RateLimitResult } from "../lib/rateLimit";
 
-const textResult = (value: unknown): CallToolResult => ({
+const textContent = (text: string): CallToolResult => ({
     content: [
         {
-            text: JSON.stringify(value),
+            text,
             type: "text"
         }
     ]
 });
 
+const textResult = (value: unknown): CallToolResult => textContent(JSON.stringify(value));
+
 const errorResult = (message: string): CallToolResult => ({
-    content: [
-        {
-            text: message,
-            type: "text"
-        }
-    ],
+    ...textContent(message),
     isError: true
 });
 

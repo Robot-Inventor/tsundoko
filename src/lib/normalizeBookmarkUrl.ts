@@ -1,13 +1,7 @@
 import { removeTrackingParams } from "./trackingParams";
+import { xPostHostnames } from "./embedUrl";
 
-const xHostnames = new Set([
-    "x.com",
-    "www.x.com",
-    "mobile.x.com",
-    "twitter.com",
-    "www.twitter.com",
-    "mobile.twitter.com"
-]);
+const xHostnames = new Set([...xPostHostnames, "www.x.com", "www.twitter.com"]);
 
 const amazonStorefronts = [
     "amazon.com",
