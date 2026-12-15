@@ -1,6 +1,7 @@
 import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import type { ReactNode, RefObject } from "react";
 import { Button } from "./ui/button";
+import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
 import { TagInput } from "./TagInput";
 import { maxBookmarkUrlLength } from "../lib/bookmarkUrl";
@@ -72,11 +73,9 @@ const AddBookmarkForm = ({
                     value={url}
                 />
                 <TagInput disabled={pending} onChange={setTagNames} value={tagNames} />
-                {error ? (
-                    <p className="text-sm wrap-anywhere text-destructive" id={errorId} role="alert">
-                        {error}
-                    </p>
-                ) : null}
+                <FormError className="wrap-anywhere" id={errorId}>
+                    {error}
+                </FormError>
                 <p aria-live="polite" className="sr-only">
                     {pending ? translate("bookmark.fetchingStatus") : ""}
                 </p>

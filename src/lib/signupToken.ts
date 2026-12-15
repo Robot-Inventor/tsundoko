@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { millisecondsPerSecond, secondsPerMinute } from "./durations";
 import type { Context } from "hono";
 import { env } from "../env";
 import { localeSchema } from "./locale";
@@ -8,8 +9,6 @@ import { type } from "arktype";
 
 const signupCookieName = "signup-context";
 const tokenTtlMinutes = 2;
-const secondsPerMinute = 60;
-const millisecondsPerSecond = 1000;
 const signupTokenTtlSeconds = tokenTtlMinutes * secondsPerMinute;
 const tokenTtlMs = signupTokenTtlSeconds * millisecondsPerSecond;
 

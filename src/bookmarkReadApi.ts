@@ -8,7 +8,6 @@ import { httpStatus } from "./lib/bookmark";
 
 const bookmarkReadApi = new Hono<{ Variables: { userId: string } }>()
     .get("/api/bookmarks/:id/content", bookmarkListRateLimit, bookmarkIdParam, async (context) => {
-        context.header("Cache-Control", "no-store");
         const { id } = context.req.valid("param");
 
         try {
@@ -22,7 +21,6 @@ const bookmarkReadApi = new Hono<{ Variables: { userId: string } }>()
         }
     })
     .get("/api/bookmarks/:id/related", bookmarkListRateLimit, bookmarkIdParam, async (context) => {
-        context.header("Cache-Control", "no-store");
         const { id } = context.req.valid("param");
 
         try {

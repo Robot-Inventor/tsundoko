@@ -26,15 +26,6 @@ interface UseSearchResult {
     startListLoading: () => void;
 }
 
-const useListSearch = (search: Record<string, unknown>): { query: string; readingTime: ReadingTimeFilter | null } => {
-    const parsed = parseListSearch(search);
-
-    return {
-        query: parsed.q ?? "",
-        readingTime: parsed.readingTime ?? null
-    };
-};
-
 const useSearchShortcuts = (searchEnabled: boolean, closeSearch: () => void, focusSearch: () => void): void => {
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent): void => {
@@ -115,7 +106,7 @@ const useSearchState = (query: string): SearchState => {
 const useSearch = (searchEnabled: boolean, pathname: string): UseSearchResult => {
     const navigate = useNavigate();
     const { search } = usePresentedLocation();
-    const { query, readingTime } = useListSearch({ ...search });
+    const { q: query = "", readingTime = null } = parseListSearch({ ...search });
 
     const { finishLoading, isListLoading, isSearching, searchText, setSearchText, startListLoading } =
         useSearchState(query);

@@ -1,15 +1,7 @@
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuLabel,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuTrigger
-} from "./ui/dropdown-menu";
 import { type SortBy, defaultSortBy, sortByValues } from "../lib/bookmarkSort";
 import { ArrowDownUp } from "lucide-react";
 import type { BookmarkScope } from "../lib/bookmark";
-import { Button } from "./ui/button";
+import { RadioMenu } from "./RadioMenu";
 import type { ReactNode } from "react";
 import { notifyError } from "../lib/appToast";
 import { useAccountContext } from "../hooks/useAccount";
@@ -39,10 +31,10 @@ const BookmarkSortMenu = ({ scope }: BookmarkSortMenuProps): ReactNode => {
     const sortBy =
         scope === "active" ? (account?.sortByActive ?? defaultSortBy) : (account?.sortByArchived ?? defaultSortBy);
 
-    const change = (value: string | null): void => {
+    const change = (value: string): void => {
         const next = sortByValues.find((candidate) => candidate === value);
 
-        if (!next || next === sortBy) {
+        if (!next) {
             return;
         }
 
@@ -54,23 +46,14 @@ const BookmarkSortMenu = ({ scope }: BookmarkSortMenuProps): ReactNode => {
     };
 
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger render=<Button className="max-md:my-3" size="sm" variant="ghost" />>
-                <ArrowDownUp aria-hidden="true" />
-                <span>{translate("bookmark.sortButton")}</span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto min-w-48 whitespace-nowrap">
-                <DropdownMenuRadioGroup onValueChange={change} value={sortBy}>
-                    {/* GroupLabel needs a RadioGroup parent; outside one Base UI throws. */}
-                    <DropdownMenuLabel>{translate("bookmark.sortLabel")}</DropdownMenuLabel>
-                    {sortByValues.map((value) => (
-                        <DropdownMenuRadioItem closeOnClick key={value} value={value}>
-                            {translate(sortLabels[value])}
-                        </DropdownMenuRadioItem>
-                    ))}
-                </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RadioMenu
+            groupLabel={translate("bookmark.sortLabel")}
+            icon=<ArrowDownUp aria-hidden="true" />
+            onChange={change}
+            options={sortByValues.map((value) => ({ label: translate(sortLabels[value]), value }))}
+            triggerLabel={translate("bookmark.sortButton")}
+            value={sortBy}
+        />
     );
 };
 

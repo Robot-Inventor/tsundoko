@@ -1,6 +1,5 @@
-import { type ReaderContent, loadReaderContent } from "./readerContent";
+import { type ReaderContent, readerContentQuery } from "./readerContent";
 import { queryClient } from "./queryClient";
-import { queryKeys } from "./queryKeys";
 
 interface ReaderImageSize {
     height: number;
@@ -24,11 +23,7 @@ const absolutizeReaderUrl = (url: string, baseUrl?: string): string => {
         return url;
     }
 
-    try {
-        return new URL(url, baseUrl).href;
-    } catch {
-        return url;
-    }
+    return URL.parse(url, baseUrl)?.href ?? url;
 };
 
 const escapeAttributeValue = (value: string): string => value.replaceAll("&", "&amp;");
@@ -161,13 +156,7 @@ const preloadAboveFoldImages = async (content: string, baseUrl?: string): Promis
 };
 
 const preloadBookmarkReaderImages = async (bookmarkId: string): Promise<void> => {
-    const content: ReaderContent | null = await queryClient
-        .query({
-            queryFn: () => loadReaderContent(bookmarkId),
-            queryKey: queryKeys.bookmarkContent(bookmarkId),
-            staleTime: "static"
-        })
-        .catch(() => null);
+    const content: ReaderContent | null = await queryClient.query(readerContentQuery(bookmarkId)).catch(() => null);
 
     if (content?.content) {
         await preloadAboveFoldImages(content.content, content.url);

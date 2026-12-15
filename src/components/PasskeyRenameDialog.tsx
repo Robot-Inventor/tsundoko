@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
+import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
 import { authErrorMessage } from "../lib/errorMessage";
 import { toPasskeyError } from "../lib/passkey";
@@ -74,11 +75,7 @@ const PasskeyRenameDialog = ({ onClose, open, passkeyId, passkeyName }: PasskeyR
                         required
                         value={renameValue}
                     />
-                    {renameError ? (
-                        <p className="text-sm text-destructive" role="alert">
-                            {renameError}
-                        </p>
-                    ) : null}
+                    <FormError>{renameError}</FormError>
                     <DialogFooter>
                         <Button onClick={onClose} type="button" variant="outline">
                             {translate("common.cancel")}

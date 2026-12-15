@@ -1,8 +1,9 @@
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { type ReactNode, useRef, useState } from "react";
 import { useUpdateAccountName, useUpdateAvatar } from "../hooks/useAccountMutations";
 import type { Account } from "../lib/meClient";
+import { AccountAvatar } from "./AccountMenu";
 import { Button } from "./ui/button";
+import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
 import { errorMessage } from "../lib/errorMessage";
 import { notifySuccess } from "../lib/appToast";
@@ -34,10 +35,7 @@ const AccountAvatarForm = ({ account }: AccountAvatarFormProps): ReactNode => {
     return (
         <div className="space-y-2">
             <div className="flex items-center gap-4">
-                <Avatar size="lg">
-                    <AvatarImage alt="" referrerPolicy="no-referrer" src={account.avatarUrl} />
-                    <AvatarFallback aria-hidden="true">{Array.from(account.name)[0] ?? ""}</AvatarFallback>
-                </Avatar>
+                <AccountAvatar account={account} size="lg" />
                 <div className="flex flex-wrap gap-2">
                     <Button
                         disabled={updateAvatar.isPending}
@@ -85,11 +83,7 @@ const AccountAvatarForm = ({ account }: AccountAvatarFormProps): ReactNode => {
                     type="file"
                 />
             </div>
-            {avatarError ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {avatarError}
-                </p>
-            ) : null}
+            <FormError>{avatarError}</FormError>
         </div>
     );
 };
@@ -141,11 +135,7 @@ const AccountNameForm = ({ account }: AccountNameFormProps): ReactNode => {
                     {translate("common.save")}
                 </Button>
             </div>
-            {nameError ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {nameError}
-                </p>
-            ) : null}
+            <FormError>{nameError}</FormError>
         </form>
     );
 };

@@ -1,4 +1,3 @@
-import { AccountContext, type AccountContextValue } from "../hooks/useAccount";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import {
     DropdownMenu,
@@ -17,15 +16,11 @@ import type { ReactNode } from "react";
 import { signOut } from "../lib/authClient";
 import { useTranslation } from "react-i18next";
 
-const AccountAvatar = ({ account }: { account: Account }): ReactNode => (
-    <Avatar>
+const AccountAvatar = ({ account, size = "default" }: { account: Account; size?: "default" | "lg" }): ReactNode => (
+    <Avatar size={size}>
         <AvatarImage alt="" referrerPolicy="no-referrer" src={account.avatarUrl} />
         <AvatarFallback aria-hidden="true">{Array.from(account.name)[0] ?? ""}</AvatarFallback>
     </Avatar>
-);
-
-const AccountProvider = ({ children, value }: { children: ReactNode; value: AccountContextValue }): ReactNode => (
-    <AccountContext value={value}>{children}</AccountContext>
 );
 
 const AccountNames = ({ account }: { account: Account }): ReactNode => (
@@ -116,4 +111,4 @@ const MobileAccountMenu = ({ account, onNavigate }: { account: Account; onNaviga
     );
 };
 
-export { AccountProvider, MobileAccountMenu, SidebarAccountMenu };
+export { AccountAvatar, MobileAccountMenu, SidebarAccountMenu };

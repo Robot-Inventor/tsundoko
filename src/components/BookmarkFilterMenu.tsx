@@ -1,13 +1,5 @@
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuLabel,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuTrigger
-} from "./ui/dropdown-menu";
-import { Button } from "./ui/button";
 import { ListFilter } from "lucide-react";
+import { RadioMenu } from "./RadioMenu";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -20,29 +12,15 @@ interface BookmarkFilterMenuProps {
 const BookmarkFilterMenu = ({ onChange, options, value }: BookmarkFilterMenuProps): ReactNode => {
     const { t: translate } = useTranslation();
 
-    const change = (next: string | null): void => {
-        if (next !== null && next !== value) {
-            onChange(next);
-        }
-    };
-
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger render=<Button className="max-md:my-3" size="sm" variant="ghost" />>
-                <ListFilter aria-hidden="true" />
-                <span>{translate("bookmark.filterButton")}</span>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto min-w-48 whitespace-nowrap">
-                <DropdownMenuRadioGroup onValueChange={change} value={value}>
-                    <DropdownMenuLabel>{translate("bookmark.filterLabel")}</DropdownMenuLabel>
-                    {options.map((option) => (
-                        <DropdownMenuRadioItem closeOnClick key={option.value} value={option.value}>
-                            {option.label}
-                        </DropdownMenuRadioItem>
-                    ))}
-                </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <RadioMenu
+            groupLabel={translate("bookmark.filterLabel")}
+            icon=<ListFilter aria-hidden="true" />
+            onChange={onChange}
+            options={options}
+            triggerLabel={translate("bookmark.filterButton")}
+            value={value}
+        />
     );
 };
 

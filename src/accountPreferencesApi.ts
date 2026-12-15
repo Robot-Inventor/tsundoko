@@ -12,8 +12,6 @@ const accountPreferencesApi = new Hono<AuthEnv>().patch(
     "/api/me",
     requestBodyLimit("auth.tooLong"),
     async (context) => {
-        context.header("Cache-Control", "no-store");
-
         const body: unknown = await context.req.json().catch(() => null);
         const parsed = parseAccountPreferences(body);
 

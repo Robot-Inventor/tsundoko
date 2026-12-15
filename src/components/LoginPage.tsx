@@ -2,6 +2,7 @@ import { Link, useLoaderData, useLocation, useRouter, useSearch } from "@tanstac
 import { type ReactNode, useState } from "react";
 import { authClient, clearAuthState } from "../lib/authClient";
 import { Button } from "./ui/button";
+import { FormError } from "./FormError";
 import { authErrorMessage } from "../lib/errorMessage";
 import { hasPendingShare } from "../lib/pendingShare";
 import { useTranslation } from "react-i18next";
@@ -65,11 +66,7 @@ const LoginPage = (): ReactNode => {
                     </Link>
                 </p>
             ) : null}
-            {error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            ) : null}
+            <FormError>{error}</FormError>
         </div>
     );
 };

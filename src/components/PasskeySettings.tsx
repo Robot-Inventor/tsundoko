@@ -1,4 +1,5 @@
 import { Button } from "./ui/button";
+import { FormError } from "./FormError";
 import { PasskeyCard } from "./PasskeyCard";
 import type { ReactNode } from "react";
 import { ReloginBanner } from "./ReloginBanner";
@@ -26,11 +27,7 @@ const PasskeySettings = (): ReactNode => {
                     message={translate("passkey.reauthenticate")}
                 />
             ) : null}
-            {error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            ) : null}
+            <FormError>{error}</FormError>
             {passkeys && !passkeys.length ? (
                 <p className="text-sm text-muted-foreground">{translate("passkey.empty")}</p>
             ) : null}

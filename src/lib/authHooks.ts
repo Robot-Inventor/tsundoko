@@ -1,7 +1,7 @@
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
-import { getPasskeyEditingDeadline, isPasskeyEditingAllowed } from "./passkeyPolicy";
 import { db } from "../db";
 import { eq } from "drizzle-orm";
+import { isSessionFresh } from "./passkeyPolicy";
 import { passkey } from "../db/auth-schema";
 import { type } from "arktype";
 
@@ -24,6 +24,9 @@ const authenticationResponse = type({
 const failGuard = (status: "BAD_REQUEST" | "FORBIDDEN" | "UNAUTHORIZED", code: string): never => {
     throw APIError.from(status, { code, message: code });
 };
+
+const isFreshSession = (session: { session: { createdAt: Date } }): boolean =>
+    isSessionFresh(new Date(session.session.createdAt));
 
 const hasSignupContext = (request: Request | undefined): boolean =>
     request ? new URL(request.url).searchParams.has("context") : false;
@@ -48,7 +51,7 @@ const guardSensitiveChanges = createAuthMiddleware(async (context) => {
         if (context.request) {
             const session = await getSessionFromCtx(context);
 
-            if (session && !isPasskeyEditingAllowed(getPasskeyEditingDeadline(new Date(session.session.createdAt)))) {
+            if (session && !isFreshSession(session)) {
                 failGuard("FORBIDDEN", "token.reauthenticate");
             }
         }
@@ -75,7 +78,7 @@ const guardSensitiveChanges = createAuthMiddleware(async (context) => {
         return;
     }
 
-    if (!isPasskeyEditingAllowed(getPasskeyEditingDeadline(new Date(session.session.createdAt)))) {
+    if (!isFreshSession(session)) {
         failGuard("FORBIDDEN", "passkey.reauthenticate");
     }
 });

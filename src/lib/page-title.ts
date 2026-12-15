@@ -35,11 +35,7 @@ type Page = typeof home | (typeof pages)[keyof typeof pages];
 
 const pagePrefixes = Object.entries(pages);
 
-const getPage = (pathname: string): Page => {
-    const [, page = home] = pagePrefixes.find(([prefix]) => pathname.startsWith(prefix)) ?? [];
-
-    return page;
-};
+const getPage = (pathname: string): Page => pagePrefixes.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? home;
 
 const tagPathPrefix = "/tags/";
 

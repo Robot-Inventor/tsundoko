@@ -10,8 +10,6 @@ import { sessionApi } from "./sessionApi";
 
 const accountApi = new Hono<AuthEnv>()
     .get("/api/me", async (context) => {
-        context.header("Cache-Control", "no-store");
-
         const account = await readAccount(context.get("userId"), context.get("sessionStartedAt"));
 
         if (!account) {

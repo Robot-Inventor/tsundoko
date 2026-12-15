@@ -12,6 +12,7 @@ import {
 } from "./ui/combobox";
 import { type ReactNode, useState } from "react";
 import { maxTagLength, maxTagsPerBookmark, tagNameKey, trimTagName } from "../lib/tags";
+import { FormError } from "./FormError";
 import { tagChipStyle } from "../lib/tagColor";
 import { useTagListContext } from "../hooks/useTagList";
 import { useTranslation } from "react-i18next";
@@ -98,11 +99,7 @@ const TagInput = ({ disabled = false, onChange, value }: TagInputProps): ReactNo
                     </ComboboxList>
                 </ComboboxContent>
             </Combobox>
-            {error ? (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            ) : null}
+            <FormError>{error}</FormError>
         </div>
     );
 };

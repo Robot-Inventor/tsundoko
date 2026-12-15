@@ -1,6 +1,7 @@
 import { AccountSettings } from "./AccountSettings";
 import { ApiTokenSettings } from "./ApiTokenSettings";
 import { Button } from "./ui/button";
+import { FormError } from "./FormError";
 import { PasskeySettings } from "./PasskeySettings";
 import type { ReactNode } from "react";
 import { SessionSettings } from "./SessionSettings";
@@ -15,9 +16,7 @@ const SettingsPage = (): ReactNode => {
     if (failed) {
         content = (
             <div className="space-y-3">
-                <p className="text-sm text-destructive" role="alert">
-                    {translate("settings.loadFailed")}
-                </p>
+                <FormError>{translate("settings.loadFailed")}</FormError>
                 <Button onClick={refresh} variant="outline">
                     {translate("common.retry")}
                 </Button>

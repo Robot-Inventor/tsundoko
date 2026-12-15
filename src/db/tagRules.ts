@@ -164,29 +164,12 @@ const applyTagRulesToBookmark = async (client: RuleClient, input: ApplyToBookmar
         .orderBy(asc(tags.id), asc(tagRules.position))
         .for("key share", { of: tags });
 
-    const byTag = new Map<string, { conditions: TagRuleCondition[]; name: string }>();
-
-    for (const row of rows) {
-        const group = byTag.get(row.tagId) ?? {
-            conditions: [],
-            name: row.name
-        };
-
-        group.conditions.push({
-            field: row.field,
-            logic: row.logic,
-            operator: row.operator,
-            value: row.value
-        });
-
-        byTag.set(row.tagId, group);
-    }
-
+    const byTag = Map.groupBy(rows, (row) => row.tagId);
     const reservedKeys = new Set(reservedNames.map(tagNameKey));
     const room = Math.max(maxTagsPerBookmark - reservedKeys.size, zero);
     const matched = [...byTag.entries()]
-        .filter(([, { conditions }]) => evaluateTagRules(conditions, input))
-        .map(([tagId, { name }]) => ({ name, tagId }))
+        .filter(([, conditions]) => evaluateTagRules(conditions, input))
+        .map(([tagId, conditions]) => ({ name: conditions[0]?.name ?? "", tagId }))
         .filter(({ name }) => !reservedKeys.has(tagNameKey(name)))
         .slice(zero, room);
 

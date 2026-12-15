@@ -1,18 +1,16 @@
 import { deletePasskey, listPasskeySummaries } from "./lib/passkeyStore";
-import { getPasskeyEditingDeadline, isPasskeyEditingAllowed } from "./lib/passkeyPolicy";
 import type { AuthEnv } from "./authMiddleware";
 import { Hono } from "hono";
 import { apiError } from "./lib/apiError";
 import { httpStatus } from "./lib/httpStatus";
+import { isSessionFresh } from "./lib/passkeyPolicy";
 
 const passkeyApi = new Hono<AuthEnv>()
-    .get("/api/passkeys", async (context) => {
-        context.header("Cache-Control", "no-store");
-
-        return context.json(await listPasskeySummaries(context.get("userId")), httpStatus.ok);
-    })
+    .get("/api/passkeys", async (context) =>
+        context.json(await listPasskeySummaries(context.get("userId")), httpStatus.ok)
+    )
     .delete("/api/passkeys/:id", async (context) => {
-        if (!isPasskeyEditingAllowed(getPasskeyEditingDeadline(context.get("sessionStartedAt")))) {
+        if (!isSessionFresh(context.get("sessionStartedAt"))) {
             return context.json(apiError("passkey.reauthenticate"), httpStatus.forbidden);
         }
 

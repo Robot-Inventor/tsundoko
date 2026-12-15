@@ -5,25 +5,29 @@ import { accountApi } from "./accountApi";
 import { bookmarkApi } from "./bookmarkApi";
 import { imageApi } from "./imageApi";
 import { mcpApi } from "./mcpApi";
+import { noStore } from "./lib/noStore";
 import { tagApi } from "./tagApi";
 import { tokenApi } from "./tokenApi";
 
 const app = new Hono<AuthEnv & SecurityEnv>();
 
-app.use("/api/bookmarks", requireAuth);
-app.use("/api/bookmarks/*", requireAuth);
-app.use("/api/tags", requireAuth);
-app.use("/api/tags/*", requireAuth);
-app.use("/api/me", requireAuth);
-app.use("/api/me/*", requireAuth);
-app.use("/api/passkeys", requireAuth);
-app.use("/api/passkeys/*", requireAuth);
-app.use("/api/sessions", requireAuth);
-app.use("/api/sessions/*", requireAuth);
-app.use("/api/tokens", requireAuth);
-app.use("/api/tokens/*", requireAuth);
-app.use("/api/thumbnail", requireAuth);
-app.use("/api/favicon", requireAuth);
+const protectedTrees = [
+    "/api/bookmarks",
+    "/api/tags",
+    "/api/me",
+    "/api/passkeys",
+    "/api/sessions",
+    "/api/tokens"
+] as const;
+
+for (const path of protectedTrees) {
+    app.use(path, requireAuth, noStore);
+    app.use(`${path}/*`, requireAuth, noStore);
+}
+
+app.use("/api/thumbnail", requireAuth, noStore);
+app.use("/api/favicon", requireAuth, noStore);
+
 app.route("/", bookmarkApi);
 app.route("/", tagApi);
 app.route("/", tokenApi);

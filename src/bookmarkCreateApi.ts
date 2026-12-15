@@ -13,8 +13,6 @@ const bookmarkCreateApi = new Hono<{ Variables: { userId: string } }>().post(
     bookmarkWriteRateLimit,
     requestBodyLimit("bookmark.tooLong"),
     async (context) => {
-        context.header("Cache-Control", "no-store");
-
         if (parseContentType(context.req.header("content-type"))?.essence !== "application/json") {
             return context.json(apiError("bookmark.invalidJson"), httpStatus.unsupportedMediaType);
         }

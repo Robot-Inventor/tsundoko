@@ -5,9 +5,9 @@ import {
     maxBookmarkPageSize,
     maxSearchQueryLength
 } from "./lib/bookmark";
+import { apiError, orThrow } from "./lib/apiError";
 import { listSortBy, parseSortBy } from "./lib/bookmarkSort";
 import { Hono } from "hono";
-import { apiError } from "./lib/apiError";
 import { bookmarkListRateLimit } from "./lib/rateLimits";
 import { decodeBookmarkCursor } from "./lib/bookmarkCursor";
 import { listBookmarks } from "./db/bookmarks";
@@ -58,31 +58,27 @@ const bookmarkListApi = new Hono<{ Variables: { userId: string } }>().get(
     bookmarkListRateLimit,
     listQuery,
     async (context) => {
-        context.header("Cache-Control", "no-store");
         const query = context.req.valid("query");
         const cursor = query.cursor ? decodeBookmarkCursor(listSortBy(query.q, query.sortBy), query.cursor) : null;
 
         if (query.cursor && !cursor) return context.json(apiError("bookmark.invalidCursor"), httpStatus.badRequest);
 
-        try {
-            return context.json(
-                await listBookmarks(
-                    {
-                        cursor,
-                        limit: query.limit,
-                        query: query.q,
-                        readingTime: query.readingTime,
-                        scope: query.scope,
-                        sortBy: query.sortBy,
-                        tag: query.tag
-                    },
-                    context.get("userId")
-                ),
-                httpStatus.ok
-            );
-        } catch {
-            return context.json(apiError("bookmark.loadFailed"), httpStatus.internalServerError);
-        }
+        const page = await orThrow("bookmark.loadFailed", () =>
+            listBookmarks(
+                {
+                    cursor,
+                    limit: query.limit,
+                    query: query.q,
+                    readingTime: query.readingTime,
+                    scope: query.scope,
+                    sortBy: query.sortBy,
+                    tag: query.tag
+                },
+                context.get("userId")
+            )
+        );
+
+        return context.json(page, httpStatus.ok);
     }
 );
 

@@ -44,8 +44,6 @@ const serveCached = (context: Context<AuthEnv>, webp: Uint8Array<ArrayBuffer>): 
 };
 
 const serveImage = async (context: Context<AuthEnv>, imageUrl: string | null): Promise<Response> => {
-    context.header("Cache-Control", "no-store");
-
     if (!imageUrl) {
         return context.body(null, httpStatus.notFound);
     }
@@ -90,20 +88,18 @@ const fillCache = async (
     return serveImage(context, fallbackUrl);
 };
 
+const loadImageBookmark = async (
+    context: Context<AuthEnv>,
+    id: string | null
+): Promise<{ faviconUrl: string | null; thumbnailUrl: string | null; url: string } | null> =>
+    id ? getBookmarkImageUrls(id, context.get("userId")) : null;
+
 const imageApi = new Hono<AuthEnv>()
     .get("/api/thumbnail", imageRateLimit, imageIdQuery, async (context) => {
-        context.header("Cache-Control", "no-store");
-
         const id = context.req.valid("query");
+        const bookmark = await loadImageBookmark(context, id);
 
-        if (!id) {
-            return context.body(null, httpStatus.notFound);
-        }
-
-        const userId = context.get("userId");
-        const bookmark = await getBookmarkImageUrls(id, userId);
-
-        if (!bookmark) {
+        if (!id || !bookmark) {
             return context.body(null, httpStatus.notFound);
         }
 
@@ -122,11 +118,7 @@ const imageApi = new Hono<AuthEnv>()
         );
     })
     .get("/api/favicon", imageRateLimit, imageIdQuery, async (context) => {
-        context.header("Cache-Control", "no-store");
-
-        const id = context.req.valid("query");
-        const userId = context.get("userId");
-        const bookmark = id ? await getBookmarkImageUrls(id, userId) : null;
+        const bookmark = await loadImageBookmark(context, context.req.valid("query"));
 
         if (!bookmark) {
             return context.body(null, httpStatus.notFound);

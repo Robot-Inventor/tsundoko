@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
 
-const hexColorPattern = /^#[0-9a-f]{6}$/iu;
 const hexChannelPattern = /^#(?<red>[0-9a-f]{2})(?<green>[0-9a-f]{2})(?<blue>[0-9a-f]{2})$/iu;
 const contrastThreshold = 4.5;
 const whiteLuminance = 1;
@@ -47,7 +46,7 @@ const tagColorPresets = [
 
 type LinearColor = readonly [number, number, number];
 
-const isTagColor = (value: string): boolean => hexColorPattern.test(value);
+const isTagColor = (value: string): boolean => hexChannelPattern.test(value);
 
 const linearize = (channel: number): number => {
     const value = channel / channelMaximum;
@@ -69,12 +68,10 @@ const parseHexColor = (hex: string): LinearColor | null => {
         return null;
     }
 
-    const { blue = "0", green = "0", red = "0" } = groups;
-
     return [
-        linearize(Number.parseInt(red, hexRadix)),
-        linearize(Number.parseInt(green, hexRadix)),
-        linearize(Number.parseInt(blue, hexRadix))
+        linearize(Number.parseInt(groups["red"] ?? "", hexRadix)),
+        linearize(Number.parseInt(groups["green"] ?? "", hexRadix)),
+        linearize(Number.parseInt(groups["blue"] ?? "", hexRadix))
     ];
 };
 

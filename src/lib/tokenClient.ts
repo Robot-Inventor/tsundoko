@@ -1,8 +1,7 @@
 import { type TokenPermissions, tokenPermissions } from "./tokenPermissions";
 import { apiErrorCode } from "./errorMessage";
+import { httpStatus } from "./httpStatus";
 import { type } from "arktype";
-
-const noContent = 204;
 
 class TokenRequestError extends Error {
     public readonly code: string;
@@ -44,36 +43,33 @@ const request = async (input: string, init?: RequestInit): Promise<unknown> => {
         throw new TokenRequestError(apiErrorCode(await response.json().catch(() => null)));
     }
 
-    return response.status === noContent ? null : response.json();
+    return response.status === httpStatus.noContent ? null : response.json();
 };
 
-const listTokens = async (): Promise<ApiToken[]> => {
-    const parsed = apiTokenList(await request("/api/tokens"));
-
+const parseOrThrow = <TParsed>(parsed: TParsed | type.errors, message: string): TParsed => {
     if (parsed instanceof type.errors) {
-        throw new Error("Invalid token list.");
+        throw new Error(message);
     }
 
     return parsed;
 };
 
-const createToken = async ({ expiresInDays, name, permissions }: CreateTokenRequest): Promise<CreatedApiToken> => {
-    const parsed = createdApiToken(
-        await request("/api/tokens", {
-            body: JSON.stringify({ expiresInDays, name, permissions }),
-            headers: {
-                "content-type": "application/json"
-            },
-            method: "POST"
-        })
+const listTokens = async (): Promise<ApiToken[]> =>
+    parseOrThrow(apiTokenList(await request("/api/tokens")), "Invalid token list.");
+
+const createToken = async ({ expiresInDays, name, permissions }: CreateTokenRequest): Promise<CreatedApiToken> =>
+    parseOrThrow(
+        createdApiToken(
+            await request("/api/tokens", {
+                body: JSON.stringify({ expiresInDays, name, permissions }),
+                headers: {
+                    "content-type": "application/json"
+                },
+                method: "POST"
+            })
+        ),
+        "Invalid token response."
     );
-
-    if (parsed instanceof type.errors) {
-        throw new Error("Invalid token response.");
-    }
-
-    return parsed;
-};
 
 const deleteToken = async (id: string): Promise<void> => {
     await request(`/api/tokens/${encodeURIComponent(id)}`, { method: "DELETE" });

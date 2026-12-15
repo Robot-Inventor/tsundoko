@@ -1,9 +1,9 @@
-import { type BookmarkListKeyFilter, queryKeys } from "../lib/queryKeys";
-import { type ReaderContent, loadReaderContent } from "../lib/readerContent";
 import { type ReaderNeighborIds, loadReaderNeighbors } from "../lib/readerNeighbors";
 import { useEffect, useMemo, useState } from "react";
+import type { BookmarkListKeyFilter } from "../lib/queryKeys";
 import type { ReaderListContext } from "../lib/readerListContext";
 import { listSortBy } from "../lib/bookmarkSort";
+import { readerContentQuery } from "../lib/readerContent";
 import { useBookmarkSort } from "./useBookmarkList";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -60,13 +60,7 @@ const useReaderNeighbors = (bookmarkId: string, context: ReaderListContext): Rea
 
                 for (const id of [ids.next, ids.prev]) {
                     if (id) {
-                        void queryClient
-                            .query({
-                                queryFn: (): Promise<ReaderContent | null> => loadReaderContent(id),
-                                queryKey: queryKeys.bookmarkContent(id),
-                                staleTime: "static"
-                            })
-                            .catch((): null => null);
+                        void queryClient.query(readerContentQuery(id)).catch((): null => null);
                     }
                 }
             })

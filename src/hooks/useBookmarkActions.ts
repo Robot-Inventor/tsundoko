@@ -123,7 +123,7 @@ const useBookmarkActions = (): BookmarkActionsValue => {
     const context = useContext(BookmarkActionsContext);
 
     if (!context) {
-        throw new Error("useBookmarkActions requires BookmarkActionsProvider.");
+        throw new Error("useBookmarkActions requires BookmarkActionsContext.");
     }
 
     return context;
