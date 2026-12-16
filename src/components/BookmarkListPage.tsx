@@ -72,7 +72,7 @@ const BookmarkListPage = ({ archived = false, tag }: BookmarkListPageProps): Rea
             : translate(archived ? "bookmark.listArchive" : "bookmark.listHome");
 
     return (
-        <>
+        <div className={search.query ? "" : "max-md:-mt-4"}>
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-4">
                     <h1 className="hidden text-xl font-semibold md:block">{title}</h1>
@@ -106,7 +106,7 @@ const BookmarkListPage = ({ archived = false, tag }: BookmarkListPageProps): Rea
                 sortBy={sortBy}
                 {...list}
             />
-        </>
+        </div>
     );
 };
 
