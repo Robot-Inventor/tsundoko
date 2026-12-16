@@ -11,8 +11,8 @@ import { useTranslation } from "react-i18next";
 const MobileSearch = ({ search }: { search: UseSearchResult }): ReactNode => (
     <div
         className={cn(
-            "absolute start-4 end-16 top-[env(safe-area-inset-top)] bottom-0 flex items-center transition-[opacity,translate,scale] duration-200 ease-out md:hidden motion-reduce:transition-none",
-            search.searchOpen ? "translate-y-0 scale-100 opacity-100" : "-translate-y-1 scale-95 opacity-0"
+            "absolute start-4 end-16 top-[env(safe-area-inset-top)] bottom-0 flex origin-right items-center transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden motion-reduce:transition-none",
+            search.searchOpen ? "scale-100 opacity-100" : "scale-95 opacity-0"
         )}
         inert={!search.searchOpen}
     >
