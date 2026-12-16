@@ -5,12 +5,10 @@ import { Outlet } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SearchContext } from "../hooks/useSearch";
 import { SidebarAccountMenu } from "./AccountMenu";
-import { cn } from "../lib/utils";
 import { useAccountContext } from "../hooks/useAccount";
 
 const AppWorkspace = ({
     desktopHomeLink,
-    isBookmarkListPage,
     onEditTag,
     onLongPressTag,
     onRulesTag,
@@ -34,12 +32,7 @@ const AppWorkspace = ({
                     </div>
                 )}
             </aside>
-            <main
-                className={cn(
-                    "min-w-0 flex-1 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] md:p-6 md:pb-6",
-                    isBookmarkListPage && search.query === "" && "max-md:pt-0"
-                )}
-            >
+            <main className="min-w-0 flex-1 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] md:p-6 md:pb-6">
                 <SearchContext value={search}>
                     <BookmarkActionsContext value={bookmarkActions}>
                         <Outlet />
