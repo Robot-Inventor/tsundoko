@@ -14,7 +14,8 @@ const shouldCapReaderPane = (destinationKey: string): boolean => !leftLocationKe
 
 // Firefox clips oversized view-transition snapshots to the viewport area and paints
 // them offset, so the scrolled surface capture (which anchors the full-height pane
-// at the viewport) must not run there; the capped unscrolled morph still pairs.
+// at the viewport) must not run there. The close transition itself still runs so
+// the list keeps its dim/blur backdrop.
 const isFirefoxFamily = (): boolean => /Firefox\//u.test(navigator.userAgent);
 
 const markReaderTransitionSource = (bookmarkId: string): void => {
@@ -43,10 +44,10 @@ const prepareReaderSurfaceCapture = (): boolean => {
     revertReaderSurfaceCapture();
     syncReaderScrolledMark();
 
-    if (isFirefoxFamily()) return false;
-
     const pane = document.querySelector<HTMLElement>("[data-reader-pane]");
     if (!pane?.hasAttribute("data-reader-scrolled")) return false;
+
+    if (isFirefoxFamily()) return true;
 
     pane.style.setProperty("view-transition-name", "reader-card");
     const paneTop = pane.getBoundingClientRect().top;
