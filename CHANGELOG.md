@@ -1,5 +1,27 @@
 # tsundoko
 
+## 0.5.3
+
+### Patch Changes
+
+- [#340](https://github.com/Robot-Inventor/tsundoko/pull/340) [`1da2d0f`](https://github.com/Robot-Inventor/tsundoko/commit/1da2d0fe28de7925ca46a1ae0138b061e1934963) Thanks [@renovate](https://github.com/apps/renovate)! - fix(deps): update dependency i18next to ^27.2.13
+
+- [#338](https://github.com/Robot-Inventor/tsundoko/pull/338) [`98e247c`](https://github.com/Robot-Inventor/tsundoko/commit/98e247c71708e8958151f166fe5d1e6082376736) Thanks [@renovate](https://github.com/apps/renovate)! - fix(deps): update dependency arktype to ^3.0.9
+
+- [#335](https://github.com/Robot-Inventor/tsundoko/pull/335) [`ec10b20`](https://github.com/Robot-Inventor/tsundoko/commit/ec10b2063f0c0da0e263c00f517ab9064d1eebb2) Thanks [@renovate](https://github.com/apps/renovate)! - fix(deps): update dependency @hono/bun to ^1.0.2
+
+- [#328](https://github.com/Robot-Inventor/tsundoko/pull/328) [`d9b64f3`](https://github.com/Robot-Inventor/tsundoko/commit/d9b64f385c3b3fc4194cf255fb538630d35b46c8) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: keep the Firefox reader close backdrop
+
+- [#330](https://github.com/Robot-Inventor/tsundoko/pull/330) [`4570794`](https://github.com/Robot-Inventor/tsundoko/commit/4570794634508c4b3d6d8ff869a3589d354e5096) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: soften the mobile search bar reveal animation
+
+- [#339](https://github.com/Robot-Inventor/tsundoko/pull/339) [`40bf479`](https://github.com/Robot-Inventor/tsundoko/commit/40bf47913a6cb194e2aeaedc04bb6aeb4348ccbe) Thanks [@renovate](https://github.com/apps/renovate)! - fix(deps): update dependency hono to ^5.0.3
+
+- [#325](https://github.com/Robot-Inventor/tsundoko/pull/325) [`96377c1`](https://github.com/Robot-Inventor/tsundoko/commit/96377c1291f931c0e8fd00d43b28efaaa3dba842) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - refactor: simplify shared UI, database queries, and server helpers
+
+- [#337](https://github.com/Robot-Inventor/tsundoko/pull/337) [`9dbb412`](https://github.com/Robot-Inventor/tsundoko/commit/9dbb412a6e2ba87d2fdff6203fd6461c117f02ae) Thanks [@renovate](https://github.com/apps/renovate)! - fix(deps): update dependency arkregex to ^0.0.25
+
+- [#329](https://github.com/Robot-Inventor/tsundoko/pull/329) [`3071156`](https://github.com/Robot-Inventor/tsundoko/commit/3071156c52cf8e401f69772418541f991a436893) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: prevent the bookmark list from shifting when returning from the reader
+
 ## 0.5.2
 
 ### Patch Changes
