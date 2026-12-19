@@ -98,7 +98,7 @@
     "drizzle-kit": "^0.31.11",
     "knip": "^6.56.2",
     "oxc-transform-react": "^0.163.0",
-    "oxfmt": "^0.82.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.4",
