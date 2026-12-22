@@ -1,5 +1,11 @@
 # tsundoko
 
+## 0.5.5
+
+### Patch Changes
+
+- [#363](https://github.com/Robot-Inventor/tsundoko/pull/363) [`d5b7255`](https://github.com/Robot-Inventor/tsundoko/commit/d5b72551cf4b36b7a227865db794a6875e7147a3) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore: update tracking parameter rules
+
 ## 0.5.4
 
 ### Patch Changes
