@@ -7,6 +7,7 @@
 - This project uses tsrs as a type checker, which is a drop-in replacement for tsc. You can run **both** type checking and linting using `bun run lint`.
 - Create a Changesets file that concisely describes the changes, following a style similar to Conventional Commits. You can learn how to create this file by running `bunx changeset -h`. Don't create it manually; use the command to generate it.
 - After completing the task, run the following commands:
-    - `bun run build`
+    - `bun run format`
     - `bun run lint`
-    - `bun run format` or `bun run format:check`
+    - `bun run test`
+    - `bun run build`
