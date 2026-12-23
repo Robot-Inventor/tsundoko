@@ -1,5 +1,21 @@
 # tsundoko
 
+## 0.5.5
+
+### Patch Changes
+
+- [#363](https://github.com/Robot-Inventor/tsundoko/pull/363) [`d5b7255`](https://github.com/Robot-Inventor/tsundoko/commit/d5b72551cf4b36b7a227865db794a6875e7147a3) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore: update tracking parameter rules
+
+## 0.5.4
+
+### Patch Changes
+
+- [#345](https://github.com/Robot-Inventor/tsundoko/pull/345) [`f7e3e38`](https://github.com/Robot-Inventor/tsundoko/commit/f7e3e38b301f37ef556cfdaaf70a717b6f48d100) Thanks [@renovate](https://github.com/apps/renovate)! - fix(deps): update dependency open-graph-scraper to ^6.14.1
+
+- [#342](https://github.com/Robot-Inventor/tsundoko/pull/342) [`2fcbe4d`](https://github.com/Robot-Inventor/tsundoko/commit/2fcbe4d7bffc87aad4af47fd3970bd138db5f010) Thanks [@renovate](https://github.com/apps/renovate)! - fix(deps): update dependency arktype to ^3.0.10
+
+- [#341](https://github.com/Robot-Inventor/tsundoko/pull/341) [`3cb3788`](https://github.com/Robot-Inventor/tsundoko/commit/3cb3788603ef8fde80a793d0b1d3ae90057e1124) Thanks [@renovate](https://github.com/apps/renovate)! - fix(deps): update dependency arkregex to ^0.0.26
+
 ## 0.5.3
 
 ### Patch Changes
