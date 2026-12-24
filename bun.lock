@@ -27,7 +27,7 @@
         "drizzle-orm": "^0.45.4",
         "encoding-sniffer": "^1.0.2",
         "gpu-lexer": "^0.0.7",
-        "hono": "^5.0.4",
+        "hono": "^5.0.5",
         "i18next": "^27.2.16",
         "linkedom": "^0.18.15",
         "lucide-react": "^1.95.0",
