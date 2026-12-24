@@ -1,5 +1,11 @@
 # tsundoko
 
+## 0.5.6
+
+### Patch Changes
+
+- [#380](https://github.com/Robot-Inventor/tsundoko/pull/380) [`14777db`](https://github.com/Robot-Inventor/tsundoko/commit/14777db58b2a65096ed13c76e92a06658bb58439) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - refactor: consolidate modules and simplify shared logic
+
 ## 0.5.5
 
 ### Patch Changes
