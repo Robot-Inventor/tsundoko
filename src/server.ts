@@ -1,11 +1,11 @@
 import { type SecurityEnv, responseHeaders } from "./responseHeaders";
+import { apiError, httpStatus } from "./lib/http";
 import { serveAppAssets, serveAppHtml, serveShareGate } from "./spaStatic";
 import { Hono } from "hono";
-import { apiError } from "./lib/apiError";
 import { apiPort } from "./apiPort";
 import { authApi } from "./authApi";
-import { httpStatus } from "./lib/httpStatus";
 import { manifestApi } from "./manifestApi";
+import { mcpApi } from "./mcpApi";
 import { signedInApi } from "./signedInApi";
 
 const isProduction = process.env["NODE_ENV"] === "production";
@@ -15,7 +15,7 @@ if (isProduction) {
 
     await runMigrations();
 
-    const { backfillReadingTimes } = await import("./db/backfillReadingTimes");
+    const { backfillReadingTimes } = await import("./db/backfill");
 
     await backfillReadingTimes();
 }
@@ -29,6 +29,7 @@ app.use("*", serveShareGate);
 app.get("/api/health", (context) => context.json({ ok: true }));
 app.route("/", manifestApi);
 app.route("/", authApi);
+app.route("/", mcpApi);
 
 app.route("/", signedInApi);
 

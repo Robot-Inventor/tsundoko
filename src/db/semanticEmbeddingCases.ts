@@ -102,7 +102,7 @@ const skipsEmbeddingOnEquivalentTags = async (): Promise<void> => {
 
 const clearsStaleEmbeddings = async (): Promise<void> => {
     const [{ backfillEmbeddings }, dogId] = await Promise.all([
-        import("./backfillEmbeddings"),
+        import("./backfill"),
         saveSemanticBookmark({
             content: "canine",
             owner: semanticUserId,

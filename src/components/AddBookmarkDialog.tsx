@@ -4,7 +4,7 @@ import { AddBookmarkTriggers } from "./AddBookmarkTriggers";
 import type { Bookmark } from "../lib/bookmark";
 import { Dialog } from "./ui/dialog";
 import { useAddBookmarkSubmission } from "./useAddBookmarkSubmission";
-import { useBookmarkUrlCapture } from "../hooks/useBookmarkUrlCapture";
+import { useBookmarkUrlCapture } from "../hooks/useBookmarkMutations";
 import { useNavigate } from "@tanstack/react-router";
 import { useSearchContext } from "../hooks/useSearch";
 import { useTranslation } from "react-i18next";

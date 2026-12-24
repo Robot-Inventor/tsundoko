@@ -1,10 +1,20 @@
+import {
+    type BookmarkScope,
+    bookmarkPageSize,
+    httpStatus,
+    listSortBy,
+    maxBookmarkPageSize,
+    maxSearchQueryLength,
+    parseSortBy
+} from "./lib/bookmark";
+import { apiError, bookmarkIdParam, orThrow } from "./lib/http";
+import { getBookmarkWithContent, getRelatedBookmarks } from "./db/bookmarkContent";
 import { Hono } from "hono";
-import { apiError } from "./lib/apiError";
-import { bookmarkIdParam } from "./bookmarkIdParam";
-import { bookmarkListRateLimit } from "./lib/rateLimits";
-import { getBookmarkWithContent } from "./db/bookmarkContent";
-import { getRelatedBookmarks } from "./db/bookmarkRelated";
-import { httpStatus } from "./lib/bookmark";
+import { bookmarkListRateLimit } from "./lib/serverNetwork";
+import { decodeBookmarkCursor } from "./lib/bookmarkCache";
+import { listBookmarks } from "./db/bookmarks";
+import { toReadingTimeFilter } from "./lib/search";
+import { validator } from "hono/validator";
 
 const bookmarkReadApi = new Hono<{ Variables: { userId: string } }>()
     .get("/api/bookmarks/:id/content", bookmarkListRateLimit, bookmarkIdParam, async (context) => {
@@ -34,4 +44,76 @@ const bookmarkReadApi = new Hono<{ Variables: { userId: string } }>()
         }
     });
 
-export { bookmarkReadApi };
+const minimumPageSize = 1;
+
+const listQuery = validator("query", (value, context) => {
+    const first = (name: string): string => {
+        const raw = value[name];
+
+        return (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
+    };
+
+    const searchTerm = first("q");
+
+    if (searchTerm.length > maxSearchQueryLength) {
+        return context.json(apiError("bookmark.tooLong"), httpStatus.badRequest);
+    }
+
+    const tag = first("tag");
+
+    const scope: BookmarkScope = first("scope") === "archived" ? "archived" : "active";
+
+    const readingTime = toReadingTimeFilter(first("readingTime"));
+
+    const requestedLimit = Number(first("limit"));
+    const limit =
+        Number.isInteger(requestedLimit) && requestedLimit >= minimumPageSize
+            ? Math.min(requestedLimit, maxBookmarkPageSize)
+            : bookmarkPageSize;
+
+    return {
+        cursor: first("cursor"),
+        limit,
+        // oxlint-disable-next-line id-length -- "q" is the public search parameter.
+        q: searchTerm,
+        readingTime,
+        scope,
+        sortBy: parseSortBy(first("sortBy")),
+        tag
+    };
+});
+
+const bookmarkListApi = new Hono<{ Variables: { userId: string } }>().get(
+    "/api/bookmarks",
+    bookmarkListRateLimit,
+    listQuery,
+    async (context) => {
+        const query = context.req.valid("query");
+        const cursor = query.cursor ? decodeBookmarkCursor(listSortBy(query.q, query.sortBy), query.cursor) : null;
+
+        if (query.cursor && !cursor) return context.json(apiError("bookmark.invalidCursor"), httpStatus.badRequest);
+
+        const page = await orThrow("bookmark.loadFailed", () =>
+            listBookmarks(
+                {
+                    cursor,
+                    limit: query.limit,
+                    query: query.q,
+                    readingTime: query.readingTime,
+                    scope: query.scope,
+                    sortBy: query.sortBy,
+                    tag: query.tag
+                },
+                context.get("userId")
+            )
+        );
+
+        return context.json(page, httpStatus.ok);
+    }
+);
+
+const bookmarkRoutes = new Hono<{ Variables: { userId: string } }>()
+    .route("/", bookmarkReadApi)
+    .route("/", bookmarkListApi);
+
+export { bookmarkRoutes };

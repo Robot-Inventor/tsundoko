@@ -1,7 +1,7 @@
 import { GlobeIcon, ImageOffIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { SavedBookmark } from "../lib/bookmark";
-import { formatSiteName } from "../lib/localizedNames";
+import { formatSiteName } from "../lib/i18n";
 import { useLocale } from "../hooks/useLocale";
 
 interface ThumbnailProps {

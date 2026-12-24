@@ -4,8 +4,8 @@ import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { PasskeyInfo } from "./PasskeyInfo";
 import { PasskeyRenameDialog } from "./PasskeyRenameDialog";
-import { formatPasskeyName } from "../lib/localizedNames";
-import { useDeletePasskey } from "../hooks/usePasskeyMutations";
+import { formatPasskeyName } from "../lib/i18n";
+import { useDeletePasskey } from "../hooks/usePasskeys";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
 

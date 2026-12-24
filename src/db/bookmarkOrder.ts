@@ -1,6 +1,6 @@
 import { type SQL, asc, desc, sql } from "drizzle-orm";
-import type { BookmarkCursorValues } from "../lib/bookmarkCursor";
-import type { SortBy } from "../lib/bookmarkSort";
+import type { BookmarkCursorValues } from "../lib/bookmarkCache";
+import type { SortBy } from "../lib/bookmark";
 import { bookmarks } from "./schema";
 
 const keywordOrderBy = (sortBy: SortBy): SQL[] => {

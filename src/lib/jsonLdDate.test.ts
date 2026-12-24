@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jsonLdDatePublished } from "./jsonLdDate";
+import { jsonLdDatePublished } from "./preview";
 
 describe("jsonLdDatePublished", () => {
     it("reads datePublished from a top-level object", () => {

@@ -1,5 +1,5 @@
-import { localeSchema } from "./lib/locale";
-import { sortByValues } from "./lib/bookmarkSort";
+import { localeSchema } from "./lib/i18n";
+import { sortByValues } from "./lib/bookmark";
 import { swipeActionValues } from "./lib/swipeActions";
 import { type } from "arktype";
 

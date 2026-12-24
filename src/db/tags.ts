@@ -106,4 +106,4 @@ const deleteTag = async (id: string, userId: string): Promise<boolean> => {
     return Boolean(deleted);
 };
 
-export { TagRuleMergeError, deleteTag, listTags, updateTag };
+export { deleteTag, listTags, TagRuleMergeError, updateTag };

@@ -1,13 +1,32 @@
-import { avatarBusy, avatarRateLimit, decodeAvatar } from "./decodeAvatar";
-import type { AuthEnv } from "./authMiddleware";
+import { RateLimiterRes, createGate, createRateLimit } from "./lib/serverNetwork";
+import { apiError, httpStatus } from "./lib/http";
+import { isAvatarType, renderAvatar } from "./lib/imageCache";
+import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
-import { apiError } from "./lib/apiError";
 import { bodyLimit } from "hono/body-limit";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
-import { httpStatus } from "./lib/httpStatus";
-import { isAvatarType } from "./lib/avatarImage";
 import { user } from "./db/auth-schema";
+
+const maxConcurrentAvatarDecodes = 2;
+const maxConcurrentAvatarDecodesPerUser = 1;
+
+const runAvatarDecode = createGate(maxConcurrentAvatarDecodes, maxConcurrentAvatarDecodesPerUser);
+const avatarRequestLimit = 10;
+const avatarRateLimit = createRateLimit({ limit: avatarRequestLimit });
+const avatarBusy = Symbol("avatarBusy");
+
+const decodeAvatar = async (
+    userId: string,
+    bytes: Uint8Array<ArrayBuffer>
+): Promise<string | null | typeof avatarBusy> =>
+    await runAvatarDecode(userId, () => renderAvatar(bytes).catch(() => null)).catch(
+        (error: unknown): string | null | typeof avatarBusy => {
+            if (error instanceof RateLimiterRes) return avatarBusy;
+
+            throw error;
+        }
+    );
 
 const maxAvatarBytes = 5_242_880;
 const avatarApi = new Hono<AuthEnv>()

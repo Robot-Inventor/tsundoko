@@ -1,8 +1,7 @@
+import { type Bookmark, parseBookmarkUrl } from "../lib/bookmark";
 import type { AddBookmarkFailure } from "../lib/bookmarkClient";
-import type { Bookmark } from "../lib/bookmark";
 import type { RefObject } from "react";
 import { i18n } from "../lib/i18n";
-import { parseBookmarkUrl } from "../lib/bookmarkUrl";
 import { useAddBookmark } from "../hooks/useBookmarkMutations";
 import { useLoginRedirect } from "../hooks/useLoginRedirect";
 

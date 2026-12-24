@@ -1,12 +1,10 @@
 import { type Account, readAccount } from "./lib/account";
-import type { AuthEnv } from "./authMiddleware";
+import { apiError, httpStatus } from "./lib/http";
+import { passkeyApi, sessionApi } from "./sessionApi";
+import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
 import { accountPreferencesApi } from "./accountPreferencesApi";
-import { apiError } from "./lib/apiError";
 import { avatarApi } from "./avatarApi";
-import { httpStatus } from "./lib/httpStatus";
-import { passkeyApi } from "./passkeyApi";
-import { sessionApi } from "./sessionApi";
 
 const accountApi = new Hono<AuthEnv>()
     .get("/api/me", async (context) => {
@@ -25,4 +23,4 @@ const accountApi = new Hono<AuthEnv>()
 
 type AccountApi = typeof accountApi;
 
-export { type Account, accountApi, type AccountApi };
+export { type Account, type AccountApi, accountApi };

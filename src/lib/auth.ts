@@ -1,7 +1,6 @@
 import { account, apikey, passkey as passkeys, session, user, verification } from "../db/auth-schema";
+import { authHooks, authPasskeyPlugin } from "./authHooks";
 import { apiKey } from "@better-auth/api-key";
-import { authHooks } from "./authHooks";
-import { authPasskeyPlugin } from "./authPasskeyPlugin";
 import { betterAuth } from "better-auth";
 import { db } from "../db";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";

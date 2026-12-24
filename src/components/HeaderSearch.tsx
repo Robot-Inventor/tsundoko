@@ -5,7 +5,7 @@ import { SearchBar } from "./SearchBar";
 import type { UseSearchResult } from "../hooks/useSearch";
 import { cn } from "../lib/utils";
 import { useMatch } from "@tanstack/react-router";
-import { useReaderContent } from "../hooks/useReaderContent";
+import { useReaderContent } from "../hooks/useReaderNeighbors";
 import { useTranslation } from "react-i18next";
 
 const MobileSearch = ({ search }: { search: UseSearchResult }): ReactNode => (

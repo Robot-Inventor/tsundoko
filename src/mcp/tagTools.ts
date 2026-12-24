@@ -1,6 +1,6 @@
-import { errorResult, textResult, withRateLimit } from "./toolResults";
+import { errorResult, textResult, withRateLimit } from "./toolHelpers";
 import { isValidTagColor, normalizeTagNames } from "../lib/tags";
-import { tagWriteLimiter } from "../lib/rateLimits";
+import { tagWriteLimiter } from "../lib/serverNetwork";
 import { type } from "arktype";
 import { updateTag } from "../db/tags";
 

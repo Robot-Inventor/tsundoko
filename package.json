@@ -34,8 +34,8 @@
     "ci:publish": "changeset publish",
     "migrate:create": "drizzle-kit generate",
     "migrate:apply": "drizzle-kit migrate",
-    "embeddings:backfill": "bun src/db/backfillEmbeddings.ts",
-    "contents:backfill": "bun src/db/backfillContents.ts"
+    "embeddings:backfill": "bun src/db/backfill.ts --embeddings",
+    "contents:backfill": "bun src/db/backfill.ts --contents"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

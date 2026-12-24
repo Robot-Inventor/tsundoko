@@ -1,10 +1,9 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ReactNode, useState } from "react";
+import type { TagRuleCondition, TagSummary } from "../lib/tags";
 import { FormError } from "./FormError";
-import type { TagRuleCondition } from "../lib/tagRuleMatcher";
 import { TagRulesForm } from "./TagRulesForm";
-import type { TagSummary } from "../lib/tags";
-import { useTagRules } from "../hooks/useTagRules";
+import { useTagRules } from "../hooks/useTagEditorActions";
 import { useTranslation } from "react-i18next";
 
 const failureKeys = {

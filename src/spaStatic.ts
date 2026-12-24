@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
-import { isSharePath, isTrustedShareLaunch, shareLaunchMetaName, trustedShareLaunchContent } from "./lib/shareTarget";
+import { isSharePath, isTrustedShareLaunch, shareLaunchMetaName, trustedShareLaunchContent } from "./lib/share";
 import type { SecurityEnv } from "./responseHeaders";
-import { httpStatus } from "./lib/httpStatus";
+import { httpStatus } from "./lib/http";
 import { readFile } from "node:fs/promises";
 import { serveStatic } from "@hono/bun";
 

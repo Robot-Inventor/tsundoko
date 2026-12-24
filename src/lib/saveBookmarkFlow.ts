@@ -1,9 +1,8 @@
 import { type FetchedPreview, fetchPreview, warmImageCache } from "./bookmarkPreview";
-import { type SavedBookmark, httpStatus } from "./bookmark";
+import { type SavedBookmark, httpStatus, parseBookmarkUrl } from "./bookmark";
 import { bookmarkExists, saveBookmark, updateBookmarkEmbedding } from "../db/bookmarks";
 import { embed, embeddingInput } from "./embedding";
-import { normalizeBookmarkUrl } from "./normalizeBookmarkUrl";
-import { parseBookmarkUrl } from "./bookmarkUrl";
+import { normalizeBookmarkUrl } from "./ingestCore";
 
 type SaveBookmarkOutcome =
     | { bookmark: SavedBookmark; status: "created" }

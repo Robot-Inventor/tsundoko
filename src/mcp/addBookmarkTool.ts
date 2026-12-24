@@ -1,6 +1,6 @@
-import { errorResult, textResult, withRateLimit } from "./toolResults";
+import { errorResult, textResult, withRateLimit } from "./toolHelpers";
 import type { addBookmarkInput } from "./bookmarkToolInput";
-import { bookmarkWriteLimiter } from "../lib/rateLimits";
+import { bookmarkWriteLimiter } from "../lib/serverNetwork";
 import { normalizeTagNames } from "../lib/tags";
 import { saveBookmarkFromUrl } from "../lib/saveBookmarkFlow";
 

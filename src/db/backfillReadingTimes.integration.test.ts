@@ -56,7 +56,7 @@ describe("reading time backfill", () => {
     });
 
     it("fills only rows that have content but no reading time, and does nothing on the next run", async () => {
-        const { backfillReadingTimes } = await import("./backfillReadingTimes");
+        const { backfillReadingTimes } = await import("./backfill");
 
         expect(await backfillReadingTimes()).toBe(expectedFilledRows);
 

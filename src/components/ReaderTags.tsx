@@ -1,9 +1,8 @@
+import { readableTagColor, tagNameKey } from "../lib/tags";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { TagIcon } from "lucide-react";
-import { readableTagColor } from "../lib/tagColor";
-import { tagNameKey } from "../lib/tags";
-import { useTagListContext } from "../hooks/useTagList";
+import { useTagListContext } from "../hooks/useTagEditorActions";
 
 interface ReaderTagsProps {
     tags: string[];

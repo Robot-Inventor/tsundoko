@@ -1,12 +1,84 @@
-import { type Account, meClient } from "../lib/meClient";
+import { type Account, meClient } from "../lib/tagClient";
+import {
+    type AsyncMutation,
+    authClient,
+    authFetch,
+    longCacheTimeMs,
+    notifyError,
+    queryKeys,
+    signOut
+} from "../lib/client";
+import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiErrorMessage, errorMessage } from "../lib/i18n";
 import { createContext, useCallback, useContext } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { errorMessage } from "../lib/errorMessage";
-import { longCacheTimeMs } from "../lib/queryClient";
-import { notifyError } from "../lib/appToast";
-import { queryKeys } from "../lib/queryKeys";
-import { signOut } from "../lib/authClient";
+import type { SortBy } from "../lib/bookmark";
+import type { SwipeAction } from "../lib/swipeActions";
 import { useRouter } from "@tanstack/react-router";
+
+const useInvalidatingMutation = <TData, TVariables>(
+    queryKey: QueryKey,
+    mutationFn: (variables: TVariables) => Promise<TData>
+): AsyncMutation<TData, TVariables> => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn,
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey });
+        }
+    });
+};
+
+interface AccountPatch {
+    locale?: "ja" | "en";
+    readerMode?: boolean;
+    sortByActive?: SortBy;
+    sortByArchived?: SortBy;
+    swipeActionLeft?: SwipeAction;
+    swipeActionRight?: SwipeAction;
+}
+
+const usePatchAccount = (): AsyncMutation<Response, AccountPatch> => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (json: AccountPatch) => {
+            const response = await meClient.api.me.$patch({ json });
+
+            if (!response.ok) {
+                throw new Error("Could not update the account.");
+            }
+
+            return response;
+        },
+        onSuccess: (_response, json) => {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.account });
+
+            if ("sortByActive" in json || "sortByArchived" in json) {
+                void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
+            }
+        }
+    });
+};
+
+const useUpdateAccountName = (): AsyncMutation<void, string> =>
+    useInvalidatingMutation(queryKeys.account, async (name: string) => {
+        const result = await authClient.updateUser({ name });
+
+        if (result.error) {
+            throw new Error("Could not update the account name.");
+        }
+    });
+
+const sendAvatar = async (request: RequestInit): Promise<void> => {
+    const response = await authFetch("/api/me/avatar", request);
+
+    if (!response.ok) {
+        throw new Error(apiErrorMessage(await response.json().catch(() => null), "avatar.changeFailed"));
+    }
+};
+
+const useUpdateAvatar = (): AsyncMutation<void, RequestInit> => useInvalidatingMutation(queryKeys.account, sendAvatar);
 
 interface AccountContextValue {
     account: Account | null;
@@ -76,4 +148,14 @@ const useAccountContext = (): AccountContextValue => {
     return value;
 };
 
-export { AccountContext, type AccountContextValue, useAccountContext, useAccountState, useRelogin };
+export {
+    AccountContext,
+    type AccountContextValue,
+    useAccountContext,
+    useAccountState,
+    useInvalidatingMutation,
+    usePatchAccount,
+    useRelogin,
+    useUpdateAccountName,
+    useUpdateAvatar
+};

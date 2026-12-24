@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { type ShareOutcome, useShareBookmarks } from "../hooks/useShareBookmarks";
-import { notifyError, notifyInfo, notifySuccess } from "../lib/appToast";
+import { type ShareOutcome, useShareBookmarks } from "../hooks/useBookmarkMutations";
+import { notifyError, notifyInfo, notifySuccess } from "../lib/client";
 import { useLoaderData, useNavigate, useSearch } from "@tanstack/react-router";
 import { LoaderCircleIcon } from "lucide-react";
 import { ShareConfirmDialog } from "./ShareConfirmDialog";

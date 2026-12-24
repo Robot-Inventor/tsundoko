@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { subscribeOnlineStatus } from "../lib/onlineStatus";
+import { subscribeOnlineStatus } from "../lib/client";
 
 const recoveryDisplayMs = 3000;
 const fadeOutMs = 200;

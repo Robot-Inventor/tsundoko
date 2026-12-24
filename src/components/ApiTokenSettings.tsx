@@ -1,4 +1,4 @@
-import type { ApiToken, CreatedApiToken } from "../lib/tokenClient";
+import type { ApiToken, CreatedApiToken } from "../lib/tagClient";
 import { CreateTokenDialog, CreatedTokenDialog } from "./CreateTokenDialog";
 import { DeleteTokenDialog, TokenListItem } from "./TokenList";
 import { type ReactNode, useState } from "react";
@@ -6,7 +6,7 @@ import { Button } from "./ui/button";
 import { ReloginBanner } from "./ReloginBanner";
 import { useAccountContext } from "../hooks/useAccount";
 import { useApiTokens } from "./useApiTokens";
-import { useFreshSignIn } from "../hooks/useFreshSignIn";
+import { useFreshSignIn } from "../hooks/useSessions";
 import { useTranslation } from "react-i18next";
 
 const ApiTokenSettings = (): ReactNode => {

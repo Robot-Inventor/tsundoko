@@ -13,8 +13,8 @@ import {
     skipsEmbeddingOnUnchangedEdit
 } from "./semanticEmbeddingCases";
 import { describe, expect, it } from "vitest";
-import { decodeBookmarkCursor } from "../lib/bookmarkCursor";
-import { defaultSortBy } from "../lib/bookmarkSort";
+import { decodeBookmarkCursor } from "../lib/bookmarkCache";
+import { defaultSortBy } from "../lib/bookmark";
 import { embeddingDimensions } from "./schema";
 
 describe("semantic search", () => {
@@ -55,7 +55,7 @@ describe("semantic search", () => {
     });
 
     it("saves the bookmark without a vector when the provider fails, then backfills it", async () => {
-        const { backfillEmbeddings } = await import("./backfillEmbeddings");
+        const { backfillEmbeddings } = await import("./backfill");
         let canineId = "";
 
         embeddingState.fail = true;
@@ -89,7 +89,7 @@ describe("semantic search", () => {
     });
 
     it("keeps the bookmark when the provider returns the wrong vector size, then re-embeds it with --force", async () => {
-        const { backfillEmbeddings } = await import("./backfillEmbeddings");
+        const { backfillEmbeddings } = await import("./backfill");
         let wrongSizeId = "";
 
         embeddingState.dimensions = 1024;

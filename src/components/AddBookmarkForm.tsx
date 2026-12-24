@@ -4,7 +4,7 @@ import { Button } from "./ui/button";
 import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
 import { TagInput } from "./TagInput";
-import { maxBookmarkUrlLength } from "../lib/bookmarkUrl";
+import { maxBookmarkUrlLength } from "../lib/bookmark";
 import { useTranslation } from "react-i18next";
 
 const errorId = "add-bookmark-error";

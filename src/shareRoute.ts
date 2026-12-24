@@ -1,17 +1,20 @@
 import {
     type ShareRequest,
     type SharedContent,
+    clearPendingShare,
     extractSharedUrls,
+    getShareVersion,
     isInternalShare,
     pickSharedContent,
     requiresShareConfirmation,
+    savePendingShare,
+    takePendingShare,
     takeTrustedShareLaunch
-} from "./lib/shareTarget";
-import { clearPendingShare, getShareVersion, savePendingShare, takePendingShare } from "./lib/pendingShare";
+} from "./lib/share";
 import { createRoute, redirect } from "@tanstack/react-router";
 import { SharePage } from "./components/SharePage";
-import { appLayoutRoute } from "./layoutRoutes";
-import { getAuthState } from "./lib/authClient";
+import { appLayoutRoute } from "./authRoutes";
+import { getAuthState } from "./lib/client";
 
 interface ShareSearch extends SharedContent {
     confirm?: string;
@@ -82,4 +85,4 @@ const shareRoute = createRoute({
     validateSearch: shareSearch
 });
 
-export { shareRoute, type ShareSearch };
+export { shareRoute };

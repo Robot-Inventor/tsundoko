@@ -48,7 +48,7 @@ const insertVectorBookmark = async (path: string, title: string, embedding: numb
 };
 
 const relatedTitles = async (id: string): Promise<string[]> => {
-    const { getRelatedBookmarks } = await import("./bookmarkRelated");
+    const { getRelatedBookmarks } = await import("./bookmarkContent");
 
     return ((await getRelatedBookmarks(id, ownerId)) ?? []).map((bookmark) => bookmark.title);
 };
@@ -120,7 +120,7 @@ describe("related bookmarks", () => {
 
         expect(await relatedTitles(vectorlessId)).toEqual([]);
 
-        const { getRelatedBookmarks } = await import("./bookmarkRelated");
+        const { getRelatedBookmarks } = await import("./bookmarkContent");
 
         expect(await getRelatedBookmarks(crypto.randomUUID(), ownerId)).toBeNull();
     });

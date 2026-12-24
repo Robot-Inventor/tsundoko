@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { removeTrackingParams } from "./trackingParams";
+import { removeTrackingParams } from "./ingestCore";
 import { trackingParamRules } from "./trackingParamRules";
 
 const clean = (href: string): string => {

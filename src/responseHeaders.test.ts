@@ -1,7 +1,7 @@
 import { type SecurityEnv, responseHeaders } from "./responseHeaders";
 import { describe, expect, it } from "vitest";
 import { Hono } from "hono";
-import { httpStatus } from "./lib/httpStatus";
+import { httpStatus } from "./lib/http";
 
 const buildApp = (): Hono<SecurityEnv> =>
     new Hono<SecurityEnv>().use("*", responseHeaders).get("/", (context) => context.text("ok"));

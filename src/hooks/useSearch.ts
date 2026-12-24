@@ -1,10 +1,68 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-// oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
-
-import { parseListSearch, parseSearchQuery } from "../lib/searchQuery";
+import { countFirstViewItems, parseListSearch, parseSearchQuery } from "../lib/search";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReadingTimeFilter } from "../lib/bookmark";
 import { useNavigate } from "@tanstack/react-router";
 import { usePresentedLocation } from "./usePresentedLocation";
+
+const initialItemCount = 1;
+const noColumns = 0;
+
+const countColumns = (grid: HTMLElement): number => {
+    const tracks = getComputedStyle(grid).gridTemplateColumns;
+
+    return tracks === "none" ? noColumns : tracks.split(" ").length;
+};
+
+interface ViewportItemCount {
+    firstViewCount: number;
+    gridRef: (element: HTMLElement | null) => void;
+}
+
+const useViewportItemCount = (): ViewportItemCount => {
+    const [grid, setGrid] = useState<HTMLElement | null>(null);
+    const [firstViewCount, setFirstViewCount] = useState(initialItemCount);
+
+    useLayoutEffect(() => {
+        if (!grid) {
+            return;
+        }
+
+        const measure = (): void => {
+            const firstItem = grid.firstElementChild;
+
+            if (!firstItem) {
+                return;
+            }
+
+            const next = countFirstViewItems({
+                columns: countColumns(grid),
+                gridTop: grid.getBoundingClientRect().top,
+                rowHeight: firstItem.getBoundingClientRect().height,
+                viewportHeight: window.innerHeight
+            });
+
+            setFirstViewCount((current) => (current === next ? current : next));
+        };
+
+        measure();
+
+        const observer = new ResizeObserver(measure);
+        observer.observe(grid);
+        window.addEventListener("resize", measure);
+
+        return (): void => {
+            observer.disconnect();
+            window.removeEventListener("resize", measure);
+        };
+    }, [grid]);
+
+    return {
+        firstViewCount,
+        gridRef: setGrid
+    };
+};
+
+// oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 
 const desktopLayout = "(min-width: 48rem)";
 
@@ -195,4 +253,4 @@ const useSearchContext = (): UseSearchResult => {
     return context;
 };
 
-export { type UseSearchResult, SearchContext, desktopLayout, useSearch, useSearchContext };
+export { desktopLayout, SearchContext, useSearch, useSearchContext, type UseSearchResult, useViewportItemCount };

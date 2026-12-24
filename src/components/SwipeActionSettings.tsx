@@ -2,7 +2,7 @@ import { OptionSelect } from "./OptionSelect";
 import type { ReactNode } from "react";
 import { defaultSwipeActions } from "../lib/swipeActions";
 import { useAccountContext } from "../hooks/useAccount";
-import { useSwipeActionChange } from "../hooks/useSwipeActionChange";
+import { useSwipeActionChange } from "../hooks/useSwipeToOpenMenu";
 import { useTranslation } from "react-i18next";
 
 const SwipeActionSettings = (): ReactNode => {

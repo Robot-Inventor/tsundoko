@@ -1,10 +1,15 @@
-import type { Bookmark, BookmarkListFilter, BookmarkPage, BookmarkScope } from "../lib/bookmark";
-import { type SortBy, defaultSortBy } from "../lib/bookmarkSort";
+import {
+    type Bookmark,
+    type BookmarkListFilter,
+    type BookmarkPage,
+    type BookmarkScope,
+    type SortBy,
+    defaultSortBy
+} from "../lib/bookmark";
+import { longCacheTimeMs, queryKeys } from "../lib/client";
 import { useCallback, useEffect, useRef } from "react";
 import { fetchBookmarks } from "../lib/bookmarkClient";
-import { longCacheTimeMs } from "../lib/queryClient";
-import { queryKeys } from "../lib/queryKeys";
-import { uniqueBookmarks } from "../lib/bookmarkListCache";
+import { uniqueBookmarks } from "../lib/bookmarkCache";
 import { useAccountContext } from "./useAccount";
 import { useInfiniteQuery } from "@tanstack/react-query";
 

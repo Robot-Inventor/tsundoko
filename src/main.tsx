@@ -1,10 +1,9 @@
 import "./index.css";
-import { detectLocale, saveLocale } from "./lib/locale";
+import { detectLocale, saveLocale, syncThemeCookie } from "./lib/i18n";
 import { App } from "./app";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { createRoot } from "react-dom/client";
 import { setNonce } from "react-colorful";
-import { syncThemeCookie } from "./lib/theme";
 
 const cspNonce = document.querySelector('meta[name="csp-nonce"]')?.getAttribute("content") ?? "";
 

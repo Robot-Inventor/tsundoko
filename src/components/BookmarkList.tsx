@@ -3,11 +3,11 @@ import { BookmarkCardSkeleton } from "./BookmarkCardSkeleton";
 import { BookmarkListItem } from "./BookmarkListItem";
 import type { BookmarkListResult } from "../hooks/useBookmarkList";
 import { Button } from "./ui/button";
-import type { SortBy } from "../lib/bookmarkSort";
+import type { SortBy } from "../lib/bookmark";
 import { useInView } from "react-intersection-observer";
-import { useReaderListScrollRestoration } from "../hooks/useReaderListScrollRestoration";
+import { useReaderListScrollRestoration } from "../hooks/useReaderNavigation";
 import { useTranslation } from "react-i18next";
-import { useViewportItemCount } from "../hooks/useViewportItemCount";
+import { useViewportItemCount } from "../hooks/useSearch";
 
 const bookmarkGrid =
     "mt-6 max-sm:-mt-3 max-sm:-mb-3 grid max-sm:-mx-4 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-6 sm:gap-4";

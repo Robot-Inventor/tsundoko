@@ -1,7 +1,7 @@
 // oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 
 import { describe, expect, it } from "vitest";
-import { parseSearchQuery } from "./searchQuery";
+import { parseSearchQuery } from "./search";
 
 describe("parseSearchQuery", () => {
     it("trims a search term from the URL", () => {

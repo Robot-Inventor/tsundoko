@@ -1,6 +1,6 @@
-import { type TokenPermissions, parseTokenPermissions } from "../lib/tokenPermissions";
+import { type TokenPermissions, parseTokenPermissions } from "../lib/account";
 import { auth } from "../lib/auth";
-import { mcpTokenLimiter } from "../lib/rateLimits";
+import { mcpTokenLimiter } from "../lib/serverNetwork";
 
 interface McpTokenIdentity {
     permissions: TokenPermissions;

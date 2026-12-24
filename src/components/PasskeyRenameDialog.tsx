@@ -3,9 +3,9 @@ import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
 import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
-import { authErrorMessage } from "../lib/errorMessage";
+import { authErrorMessage } from "../lib/i18n";
 import { toPasskeyError } from "../lib/passkey";
-import { useRenamePasskey } from "../hooks/usePasskeyMutations";
+import { useRenamePasskey } from "../hooks/usePasskeys";
 import { useTranslation } from "react-i18next";
 
 interface PasskeyRenameDialogProps {

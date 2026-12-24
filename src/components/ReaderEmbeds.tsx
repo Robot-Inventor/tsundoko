@@ -1,7 +1,6 @@
-import "react-lite-youtube-embed/dist/LiteYouTubeEmbed.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import LiteYouTubeEmbed from "react-lite-youtube-embed";
-import { currentTheme } from "../lib/theme";
+import { currentTheme } from "../lib/i18n";
 import { type } from "arktype";
 import { useTranslation } from "react-i18next";
 

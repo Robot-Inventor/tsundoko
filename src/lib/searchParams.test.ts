@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSearch, stringifySearch } from "./searchParams";
+import { parseSearch, stringifySearch } from "./search";
 
 describe("parseSearch", () => {
     it("keeps query values as strings instead of coercing numbers and booleans", () => {

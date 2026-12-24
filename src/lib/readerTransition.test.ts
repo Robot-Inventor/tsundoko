@@ -4,7 +4,7 @@ import {
     markReaderTransitionSource,
     rememberLeftLocation,
     shouldCapReaderPane
-} from "./readerTransition";
+} from "./readerGestures";
 
 describe("readerTransition", () => {
     it("reports only the article marked last", () => {

@@ -1,6 +1,6 @@
 import { Outlet } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { useDocumentLocale } from "../hooks/useDocumentLocale";
+import { useDocumentLocale } from "../hooks/useLocale";
 
 const RootComponent = (): ReactNode => {
     useDocumentLocale();

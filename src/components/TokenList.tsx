@@ -1,9 +1,9 @@
-import { notifyError, notifySuccess } from "../lib/appToast";
-import type { ApiToken } from "../lib/tokenClient";
+import { notifyError, notifySuccess } from "../lib/client";
+import type { ApiToken } from "../lib/tagClient";
 import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { ReactNode } from "react";
-import { formatDateTime } from "../lib/dateFormat";
+import { formatDateTime } from "../lib/i18n";
 import { tokenPermissionLabelKeys } from "../lib/tokenPermissions";
 import { useDeleteToken } from "../hooks/useTokenMutations";
 import { useLocale } from "../hooks/useLocale";
@@ -22,7 +22,7 @@ const TokenListItem = ({ onDelete, token }: { onDelete: (token: ApiToken) => voi
             ? translate("settings.tokenExpiresAt", { date: format(token.expiresAt, "common.unknownDate") })
             : translate("settings.tokenNeverExpires"),
         translate("common.lastUsedAt", { date: format(token.lastRequest, "common.neverUsed") })
-    ].join(" · ");
+    ].join(" ﾂｷ ");
 
     const permissions = token.permissions.bookmarks
         .map((action) => translate(tokenPermissionLabelKeys[action]))
@@ -33,7 +33,7 @@ const TokenListItem = ({ onDelete, token }: { onDelete: (token: ApiToken) => voi
             <div className="space-y-1">
                 <p className="font-medium">{token.name}</p>
                 <p className="text-xs text-muted-foreground">
-                    {token.start ?? ""}… · {permissions}
+                    {token.start ?? ""}窶ｦ ﾂｷ {permissions}
                 </p>
                 <p className="text-xs text-muted-foreground">{description}</p>
             </div>

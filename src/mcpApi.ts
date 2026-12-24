@@ -2,9 +2,9 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 import { authenticateMcpToken } from "./mcp/tokenAuth";
 import { env } from "./env";
-import { httpStatus } from "./lib/httpStatus";
+import { httpStatus } from "./lib/http";
 import { mcpHandler } from "./mcp/server";
-import { permissionsToScopes } from "./lib/tokenPermissions";
+import { permissionsToScopes } from "./lib/account";
 
 const allowedHost = new URL(env.BETTER_AUTH_URL).host;
 

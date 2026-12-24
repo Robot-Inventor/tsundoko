@@ -1,7 +1,6 @@
-import { getShareVersion, savePendingShare } from "../lib/pendingShare";
-import { isSharePath, pickSharedContent } from "../lib/shareTarget";
+import { getShareVersion, isSharePath, pickSharedContent, savePendingShare } from "../lib/share";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { clearAuthState } from "../lib/authClient";
+import { clearAuthState } from "../lib/client";
 import { useCallback } from "react";
 
 const useLoginRedirect = (): (() => void) => {

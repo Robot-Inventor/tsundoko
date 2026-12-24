@@ -1,3 +1,4 @@
+import { usePasskeyRegistration, usePasskeys } from "../hooks/usePasskeys";
 import { Button } from "./ui/button";
 import { FormError } from "./FormError";
 import { PasskeyCard } from "./PasskeyCard";
@@ -5,8 +6,6 @@ import type { ReactNode } from "react";
 import { ReloginBanner } from "./ReloginBanner";
 import { minimumPasskeysForDeletion } from "../lib/passkey";
 import { useAccountContext } from "../hooks/useAccount";
-import { usePasskeyRegistration } from "../hooks/usePasskeyRegistration";
-import { usePasskeys } from "../hooks/usePasskeys";
 import { useTranslation } from "react-i18next";
 
 const PasskeySettings = (): ReactNode => {

@@ -71,4 +71,4 @@ const ActionDrawer = ({ actions, onOpenChange, open, title }: ActionDrawerProps)
     );
 };
 
-export { type DrawerAction, ActionDrawer };
+export { ActionDrawer };

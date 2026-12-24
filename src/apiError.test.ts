@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { httpStatus, noStore, orThrow } from "./lib/http";
 import { HTTPException } from "hono/http-exception";
 import { Hono } from "hono";
-import { httpStatus } from "./lib/httpStatus";
-import { noStore } from "./lib/noStore";
-import { orThrow } from "./lib/apiError";
 
 const buildApp = (): Hono => {
     const app = new Hono();

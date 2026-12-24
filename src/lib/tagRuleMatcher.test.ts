@@ -1,4 +1,4 @@
-import { type TagRuleCondition, type TagRuleInput, evaluateTagRules, isOperatorAllowed } from "./tagRuleMatcher";
+import { type TagRuleCondition, type TagRuleInput, evaluateTagRules, isOperatorAllowed } from "./tags";
 import { describe, expect, it } from "vitest";
 
 type Field = TagRuleCondition["field"];

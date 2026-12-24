@@ -1,10 +1,21 @@
-import { type Locale, isLocale } from "./locale";
-import { type SortBy, parseSortBy } from "./bookmarkSort";
+import { type Locale, isLocale } from "./i18n";
+import { type SortBy, parseSortBy } from "./bookmark";
 import { type SwipeAction, defaultSwipeActions, parseSwipeAction } from "./swipeActions";
+import {
+    type TokenAction,
+    type TokenPermissions,
+    hasTokenPermission,
+    normalizeTokenPermissions,
+    parseStoredTokenPermissions,
+    parseTokenPermissions,
+    permissionsToScopes,
+    scopesToPermissions,
+    tokenPermissions
+} from "./tokenPermissions";
 import { db } from "../db";
 import { eq } from "drizzle-orm";
-import { getGravatarUrl } from "./gravatar";
-import { getPasskeyEditingDeadline } from "./passkeyPolicy";
+import { getGravatarUrl } from "./imageCache";
+import { getPasskeyEditingDeadline } from "./passkey";
 import { user } from "../db/auth-schema";
 
 interface AccountSummary {
@@ -63,4 +74,16 @@ const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Acco
     };
 };
 
-export { type Account, readAccount };
+export {
+    type Account,
+    hasTokenPermission,
+    normalizeTokenPermissions,
+    parseStoredTokenPermissions,
+    parseTokenPermissions,
+    permissionsToScopes,
+    readAccount,
+    scopesToPermissions,
+    type TokenAction,
+    type TokenPermissions,
+    tokenPermissions
+};

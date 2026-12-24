@@ -1,5 +1,5 @@
-import { type ReaderContent, readerContentQuery } from "./readerContent";
-import { queryClient } from "./queryClient";
+import { type ReaderContent, readerContentQuery } from "./readerData";
+import { queryClient } from "./client";
 
 interface ReaderImageSize {
     height: number;

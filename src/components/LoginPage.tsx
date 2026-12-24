@@ -1,10 +1,10 @@
 import { Link, useLoaderData, useLocation, useRouter, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { authClient, clearAuthState } from "../lib/authClient";
+import { authClient, clearAuthState } from "../lib/client";
 import { Button } from "./ui/button";
 import { FormError } from "./FormError";
-import { authErrorMessage } from "../lib/errorMessage";
-import { hasPendingShare } from "../lib/pendingShare";
+import { authErrorMessage } from "../lib/i18n";
+import { hasPendingShare } from "../lib/share";
 import { useTranslation } from "react-i18next";
 
 const LoginPage = (): ReactNode => {

@@ -1,10 +1,10 @@
-import { type CreatedApiToken, TokenRequestError } from "../lib/tokenClient";
+import { type CreatedApiToken, TokenRequestError } from "../lib/tagClient";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ExpiryOption, defaultExpiry, maximumExpiryDays, minimumExpiryDays } from "./tokenExpiry";
 import { type ReactNode, useState } from "react";
 import { type TokenAction, normalizeTokenPermissions } from "../lib/tokenPermissions";
 import { TokenExpiryFields, TokenNameField, TokenPermissionFields } from "./TokenFields";
-import { notifyError, notifySuccess } from "../lib/appToast";
+import { notifyError, notifySuccess } from "../lib/client";
 import { Button } from "./ui/button";
 import { useCreateToken } from "../hooks/useTokenMutations";
 import { useTranslation } from "react-i18next";

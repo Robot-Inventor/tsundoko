@@ -1,10 +1,9 @@
+import { errorMessage, isLocale } from "../lib/i18n";
 import { OptionSelect } from "./OptionSelect";
 import type { ReactNode } from "react";
-import { errorMessage } from "../lib/errorMessage";
-import { isLocale } from "../lib/locale";
-import { notifyError } from "../lib/appToast";
+import { notifyError } from "../lib/client";
 import { useLocale } from "../hooks/useLocale";
-import { usePatchAccount } from "../hooks/useAccountMutations";
+import { usePatchAccount } from "../hooks/useAccount";
 import { useTranslation } from "react-i18next";
 
 const AccountLanguageSettings = (): ReactNode => {

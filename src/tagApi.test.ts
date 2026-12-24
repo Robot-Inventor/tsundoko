@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AuthEnv } from "./authMiddleware";
+import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
 
 vi.mock("./spaStatic", () => ({

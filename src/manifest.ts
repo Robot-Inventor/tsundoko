@@ -1,7 +1,6 @@
 // oxlint-disable eslint-core-js/camelcase
 
-import type { AppTheme } from "./lib/theme";
-import type { Locale } from "./lib/locale";
+import type { AppTheme, Locale } from "./lib/i18n";
 
 interface AppIcon {
     purpose?: "maskable";

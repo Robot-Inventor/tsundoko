@@ -1,12 +1,12 @@
 import { type ReactNode, useRef, useState } from "react";
-import { useUpdateAccountName, useUpdateAvatar } from "../hooks/useAccountMutations";
-import type { Account } from "../lib/meClient";
+import { useUpdateAccountName, useUpdateAvatar } from "../hooks/useAccount";
+import type { Account } from "../lib/tagClient";
 import { AccountAvatar } from "./AccountMenu";
 import { Button } from "./ui/button";
 import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
-import { errorMessage } from "../lib/errorMessage";
-import { notifySuccess } from "../lib/appToast";
+import { errorMessage } from "../lib/i18n";
+import { notifySuccess } from "../lib/client";
 import { useTranslation } from "react-i18next";
 
 const avatarAccept = "image/png,image/jpeg,image/webp";

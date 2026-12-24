@@ -1,17 +1,16 @@
 import { type Context, Hono } from "hono";
-import { RateLimiterRes, runImageOutbound } from "./lib/outboundLimit";
+import { RateLimiterRes, createRateLimiter, rateLimitMiddleware, runImageOutbound } from "./lib/serverNetwork";
 import {
     cacheRemoteFavicon,
     cacheRemoteThumbnail,
+    fetchValidImage,
     googleFaviconUrl,
     readFavicon,
     readThumbnail
 } from "./lib/imageCache";
-import { createRateLimiter, rateLimitMiddleware } from "./lib/rateLimit";
-import type { AuthEnv } from "./authMiddleware";
-import { fetchValidImage } from "./lib/remoteImage";
+import type { AuthEnv } from "./authApi";
 import { getBookmarkImageUrls } from "./db/bookmarks";
-import { httpStatus } from "./lib/httpStatus";
+import { httpStatus } from "./lib/http";
 import { type } from "arktype";
 import { validator } from "hono/validator";
 

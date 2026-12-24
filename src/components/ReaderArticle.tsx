@@ -1,4 +1,3 @@
-import "@pierre/words/styles.css";
 import { type ReactNode, useLayoutEffect, useMemo } from "react";
 import { XPostEmbed, YouTubeEmbed } from "./ReaderEmbeds";
 import {
@@ -9,10 +8,10 @@ import {
 } from "./readerCodeHighlighting";
 import { Markdown } from "@pierre/words/react";
 import { ReaderArticleHeader } from "./ReaderArticleHeader";
-import type { ReaderContent } from "../lib/readerContent";
+import type { ReaderContent } from "../lib/readerData";
 import { ReaderRelatedArticles } from "./ReaderRelatedArticles";
 import { ReaderTags } from "./ReaderTags";
-import { embedFromUrl } from "../lib/embedUrl";
+import { embedFromUrl } from "../lib/bookmark";
 import { useTranslation } from "react-i18next";
 
 const openInNewTab = (html: string): string => html.replace("<a ", '<a rel="noopener noreferrer" target="_blank" ');

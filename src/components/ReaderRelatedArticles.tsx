@@ -1,10 +1,9 @@
 import { BookmarkSite, BookmarkThumbnail } from "./BookmarkImages";
+import { idParam, queryKeys } from "../lib/client";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { SavedBookmark } from "../lib/bookmark";
 import { bookmarkClient } from "../lib/bookmarkClient";
-import { idParam } from "../lib/authFetch";
-import { queryKeys } from "../lib/queryKeys";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 

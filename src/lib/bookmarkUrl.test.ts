@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maxBookmarkUrlLength, maxImageUrlLength, parseBookmarkUrl, parseImageUrl } from "./bookmarkUrl";
+import { maxBookmarkUrlLength, maxImageUrlLength, parseBookmarkUrl, parseImageUrl } from "./bookmark";
 
 const urlPrefixLength = 20;
 const oneCharacter = 1;

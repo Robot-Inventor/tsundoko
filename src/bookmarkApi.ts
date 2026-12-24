@@ -1,14 +1,10 @@
 import { Hono } from "hono";
-import { bookmarkCreateApi } from "./bookmarkCreateApi";
-import { bookmarkListApi } from "./bookmarkListApi";
-import { bookmarkMutationApi } from "./bookmarkMutationApi";
-import { bookmarkReadApi } from "./bookmarkReadApi";
+import { bookmarkRoutes } from "./bookmarkReadApi";
+import { bookmarkWriteApi } from "./bookmarkWriteApi";
 
 const bookmarkApi = new Hono<{ Variables: { userId: string } }>()
-    .route("/", bookmarkReadApi)
-    .route("/", bookmarkListApi)
-    .route("/", bookmarkCreateApi)
-    .route("/", bookmarkMutationApi);
+    .route("/", bookmarkRoutes)
+    .route("/", bookmarkWriteApi);
 
 type BookmarkApi = typeof bookmarkApi;
 

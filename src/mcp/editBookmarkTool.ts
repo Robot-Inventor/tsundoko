@@ -1,6 +1,6 @@
-import { errorResult, rateLimitFailure, textResult } from "./toolResults";
+import { errorResult, rateLimitFailure, textResult } from "./toolHelpers";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { bookmarkWriteLimiter } from "../lib/rateLimits";
+import { bookmarkWriteLimiter } from "../lib/serverNetwork";
 import { getBookmarkMetadata } from "../db/bookmarkContent";
 import { normalizeTagNames } from "../lib/tags";
 import { updateBookmark } from "../db/bookmarkUpdate";

@@ -1,12 +1,11 @@
+import { useReaderContent, useReaderScroll } from "../hooks/useReaderNeighbors";
 import type { ReactNode } from "react";
 import { ReaderArticle } from "./ReaderArticle";
 import { ReaderListPreview } from "./ReaderListPreview";
 import { ReaderNeighborPane } from "./ReaderNeighborPane";
-import { getReaderScrollOffset } from "../lib/readerScroll";
+import { getReaderScrollOffset } from "../lib/readerGestures";
 import { useParams } from "@tanstack/react-router";
-import { useReaderContent } from "../hooks/useReaderContent";
-import { useReaderPageNavigation } from "../hooks/useReaderPageNavigation";
-import { useReaderScroll } from "../hooks/useReaderScroll";
+import { useReaderPageNavigation } from "../hooks/useReaderNavigation";
 import { useTranslation } from "react-i18next";
 
 const ReaderPage = (): ReactNode => {

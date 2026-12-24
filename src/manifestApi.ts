@@ -1,9 +1,8 @@
 import { appManifest, parseTheme } from "./manifest";
-import { isLocale, localeCookieName } from "./lib/locale";
+import { isLocale, localeCookieName, themeCookieName } from "./lib/i18n";
 import { Hono } from "hono";
 import { getCookie } from "hono/cookie";
-import { httpStatus } from "./lib/httpStatus";
-import { themeCookieName } from "./lib/theme";
+import { httpStatus } from "./lib/http";
 
 const manifestApi = new Hono().get("/manifest.webmanifest", (context) => {
     const theme = parseTheme({

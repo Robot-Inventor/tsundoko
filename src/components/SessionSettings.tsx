@@ -1,12 +1,11 @@
 import { type ReactNode, useState } from "react";
-import { notifyError, notifySuccess } from "../lib/appToast";
-import { useRevokeOtherSessions, useSessions } from "../hooks/useSessions";
+import { notifyError, notifySuccess } from "../lib/client";
+import { useFreshSignIn, useRevokeOtherSessions, useSessions } from "../hooks/useSessions";
 import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ReloginBanner } from "./ReloginBanner";
 import { SessionItem } from "./SessionItem";
 import { useAccountContext } from "../hooks/useAccount";
-import { useFreshSignIn } from "../hooks/useFreshSignIn";
 import { useTranslation } from "react-i18next";
 
 const SessionSettings = (): ReactNode => {

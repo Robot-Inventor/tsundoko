@@ -3,7 +3,7 @@ import { TagNavItem, navLinkClass } from "./TagNavItem";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { TagSummary } from "../lib/tags";
-import { useTagListContext } from "../hooks/useTagList";
+import { useTagListContext } from "../hooks/useTagEditorActions";
 import { useTranslation } from "react-i18next";
 
 const homeActiveOptions = {

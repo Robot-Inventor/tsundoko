@@ -1,7 +1,12 @@
-import { type TagRuleCondition, type TagRuleInput, evaluateTagRules } from "../lib/tagRuleMatcher";
+import {
+    type TagRuleCondition,
+    type TagRuleInput,
+    evaluateTagRules,
+    maxTagsPerBookmark,
+    tagNameKey
+} from "../lib/tags";
 import { and, asc, count, eq, gt, inArray } from "drizzle-orm";
 import { bookmarkTags, bookmarks, tagRules, tags } from "./schema";
-import { maxTagsPerBookmark, tagNameKey } from "../lib/tags";
 import { db } from "./index";
 
 type RuleClient = Pick<typeof db, "insert" | "select">;

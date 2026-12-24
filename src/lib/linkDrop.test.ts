@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUrlDrag, urlsFromDrop, urlsFromPaste } from "./linkDrop";
+import { isUrlDrag, urlsFromDrop, urlsFromPaste } from "./share";
 
 const hrefs = (urls: URL[]): string[] => urls.map((url) => url.href);
 

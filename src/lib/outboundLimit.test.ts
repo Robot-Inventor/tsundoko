@@ -1,4 +1,4 @@
-import { RateLimiterRes, createGate } from "./outboundLimit";
+import { RateLimiterRes, createGate } from "./serverNetwork";
 import { describe, expect, it } from "vitest";
 
 const twoSlots = 2;

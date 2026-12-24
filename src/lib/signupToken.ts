@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { millisecondsPerSecond, secondsPerMinute } from "./durations";
+import { millisecondsPerSecond, secondsPerMinute } from "./http";
 import type { Context } from "hono";
 import { env } from "../env";
-import { localeSchema } from "./locale";
+import { localeSchema } from "./i18n";
 import { parse as parseCookie } from "hono/utils/cookie";
 import { setCookie } from "hono/cookie";
 import { type } from "arktype";
@@ -93,6 +93,6 @@ export {
     readSignupTokenFromRequest,
     setSignupCookie,
     signupCookieName,
-    signupTokenTtlSeconds,
-    type SignupInfo
+    type SignupInfo,
+    signupTokenTtlSeconds
 };

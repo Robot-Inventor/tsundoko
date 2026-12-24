@@ -1,5 +1,8 @@
-import { createContext, useContext } from "react";
-import type { Locale } from "../lib/locale";
+import { createContext, useContext, useEffect } from "react";
+import { getPage, getPageTitle } from "../lib/search";
+import type { Locale } from "../lib/i18n";
+import { useLocation } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 
 interface LocaleContextValue {
     locale: Locale;
@@ -18,4 +21,15 @@ const useLocale = (): LocaleContextValue => {
     return value;
 };
 
-export { LocaleContext, useLocale };
+const useDocumentLocale = (): void => {
+    const { pathname } = useLocation();
+    const { locale } = useLocale();
+    const { t: translate } = useTranslation();
+
+    useEffect(() => {
+        document.documentElement.lang = locale;
+        document.title = getPageTitle(translate(getPage(pathname).label), translate);
+    }, [locale, pathname, translate]);
+};
+
+export { LocaleContext, useDocumentLocale, useLocale };

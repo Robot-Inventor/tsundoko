@@ -1,12 +1,11 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { EllipsisVerticalIcon, PencilIcon, SparklesIcon, TagIcon } from "lucide-react";
+import { type TagSummary, readableTagColor } from "../lib/tags";
 import { Button } from "./ui/button";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { TagSummary } from "../lib/tags";
 import { cn } from "../lib/utils";
-import { readableTagColor } from "../lib/tagColor";
-import { useLongPress } from "../hooks/useLongPress";
+import { useLongPress } from "../hooks/useSwipeToOpenMenu";
 import { useTranslation } from "react-i18next";
 
 const navLinkClass =
