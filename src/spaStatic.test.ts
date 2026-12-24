@@ -2,7 +2,7 @@ import { type SecurityEnv, responseHeaders } from "./responseHeaders";
 import { describe, expect, it, vi } from "vitest";
 import { serveAppHtml, serveShareGate } from "./spaStatic";
 import { Hono } from "hono";
-import { httpStatus } from "./lib/httpStatus";
+import { httpStatus } from "./lib/http";
 
 vi.mock("@hono/bun", () => ({
     serveStatic: () => (): Response => new Response(null)

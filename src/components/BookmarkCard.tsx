@@ -7,7 +7,7 @@ import { BookmarkCardTags } from "./BookmarkCardTags";
 import { BookmarkCardTitle } from "./BookmarkCardTitle";
 import { BookmarkThumbnail } from "./BookmarkImages";
 import type { ReactNode } from "react";
-import { isReaderTransitionSource } from "../lib/readerTransition";
+import { isReaderTransitionSource } from "../lib/readerGestures";
 
 const thumbnailClass = "aspect-video h-full w-full bg-muted object-cover";
 interface BookmarkCardProps {

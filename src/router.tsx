@@ -1,18 +1,16 @@
-import { appLayoutRoute, authLayoutRoute } from "./layoutRoutes";
-import { archiveRoute, homeRoute, settingsRoute, tagRoute } from "./bookmarkRoutes";
-import { loginRoute, signupRoute } from "./authRoutes";
-import { parseSearch, stringifySearch } from "./lib/searchParams";
+import { appLayoutRoute, authLayoutRoute, loginRoute, signupRoute } from "./authRoutes";
+import { archiveRoute, homeRoute, readerRoute, settingsRoute, tagRoute } from "./appRoutes";
+import { parseSearch, stringifySearch } from "./lib/search";
 import {
     prepareReaderSurfaceCapture,
     rememberLeftLocation,
     revertReaderSurfaceCapture,
     shouldCapReaderPane,
     syncReaderScrolledMark
-} from "./lib/readerTransition";
+} from "./lib/readerGestures";
 import { createRouter } from "@tanstack/react-router";
-import { readerRoute } from "./readerRoute";
 import { rootRoute } from "./rootRoute";
-import { setUnauthorizedHandler } from "./lib/authFetch";
+import { setUnauthorizedHandler } from "./lib/client";
 import { shareRoute } from "./shareRoute";
 
 const routeTree = rootRoute.addChildren([

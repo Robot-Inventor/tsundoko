@@ -1,7 +1,7 @@
 import { embeddingDimensions } from "../db/schema";
 import { env } from "../env";
-import { httpStatus } from "./httpStatus";
-import { runOutbound } from "./outboundLimit";
+import { httpStatus } from "./http";
+import { runOutbound } from "./serverNetwork";
 import { type } from "arktype";
 
 const textStart = 0;

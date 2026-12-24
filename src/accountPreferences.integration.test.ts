@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { AuthEnv } from "./authMiddleware";
+import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
 import { setupTestDatabase } from "./db/testDatabase";
 

@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { isTagColor, tagColorPresets } from "../lib/tagColor";
+import { isTagColor, tagColorPresets } from "../lib/tags";
 import { Button } from "./ui/button";
 import { HexColorPicker } from "react-colorful";
 import { Input } from "./ui/Input";

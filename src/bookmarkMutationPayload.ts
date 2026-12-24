@@ -1,5 +1,5 @@
 import { httpStatus, maxBookmarkTitleLength } from "./lib/bookmark";
-import { apiError } from "./lib/apiError";
+import { apiError } from "./lib/http";
 import { type } from "arktype";
 import { validator } from "hono/validator";
 

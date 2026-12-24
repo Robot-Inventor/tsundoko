@@ -1,10 +1,9 @@
 import { type ReactNode, useState } from "react";
 import { type SessionSummary, useRevokeSession } from "../hooks/useSessions";
-import { notifyError, notifySuccess } from "../lib/appToast";
+import { errorMessage, formatDateTime } from "../lib/i18n";
+import { notifyError, notifySuccess } from "../lib/client";
 import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { errorMessage } from "../lib/errorMessage";
-import { formatDateTime } from "../lib/dateFormat";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
 

@@ -1,5 +1,10 @@
-import { type BookmarkRow, bookmarkListItemColumns, toSavedBookmark } from "./bookmarkListRow";
-import { type SaveBookmarkInput, toBookmarkInsert } from "./bookmarkInsert";
+import {
+    type BookmarkRow,
+    type SaveBookmarkInput,
+    bookmarkListItemColumns,
+    toBookmarkInsert,
+    toSavedBookmark
+} from "./bookmarkRows";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { attachTags, getBookmarkTags } from "./bookmarkTags";
 import { deleteFavicon, deleteThumbnail } from "../lib/imageCache";

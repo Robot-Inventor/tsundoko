@@ -7,7 +7,7 @@ import {
     isTrustedShareLaunch,
     requiresShareConfirmation,
     takeTrustedShareLaunch
-} from "./shareTarget";
+} from "./share";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const hrefs = (content: SharedContent): string[] => extractSharedUrls(content).map((url) => url.href);

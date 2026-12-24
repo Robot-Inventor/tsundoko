@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getPreview } from "./preview";
-import { isPublicAddress } from "./publicAddress";
+import { isPublicAddress } from "./serverNetwork";
 import { publicFetch } from "./publicFetch";
 
 const redirectResponse = (location: string): Response =>

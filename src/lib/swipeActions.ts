@@ -1,4 +1,4 @@
-import type { BookmarkActionKind } from "./bookmarkActions";
+import type { BookmarkActionKind } from "./bookmarkClient";
 import { restingOffsetPx } from "./swipe";
 
 const swipeActionValues = ["archive", "delete", "edit"] as const;
@@ -29,11 +29,11 @@ const resolveSwipeAction = (offsetPx: number, archived: boolean, { left, right }
 };
 
 export {
-    type SwipeAction,
-    type SwipeActions,
-    type SwipeTarget,
     defaultSwipeActions,
     parseSwipeAction,
     resolveSwipeAction,
+    type SwipeAction,
+    type SwipeActions,
+    type SwipeTarget,
     swipeActionValues
 };

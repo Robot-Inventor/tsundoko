@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPublishedAt } from "./dateFormat";
+import { formatPublishedAt } from "./i18n";
 
 describe("formatPublishedAt", () => {
     it("keeps a date-only publication on its calendar date without a clock time", () => {

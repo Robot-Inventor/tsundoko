@@ -3,7 +3,7 @@ import { bookmarks, embeddingDimensions } from "./schema";
 import type { SavedBookmark } from "../lib/bookmark";
 import { createServer } from "node:http";
 import { eq } from "drizzle-orm";
-import { httpStatus } from "../lib/httpStatus";
+import { httpStatus } from "../lib/http";
 import { setupTestDatabase } from "./testDatabase";
 
 const ephemeralPort = 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insertBySortBy, parseSortBy } from "./bookmarkSort";
+import { insertBySortBy, parseSortBy } from "./bookmark";
 import { bookmark } from "./bookmarkFixture";
 
 describe("parseSortBy", () => {

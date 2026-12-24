@@ -1,6 +1,6 @@
 import { bookmark, page } from "./bookmarkFixture";
 import { describe, expect, it } from "vitest";
-import { insertBookmarkIntoPages, removeBookmarkFromPages } from "./bookmarkListCache";
+import { insertBookmarkIntoPages, removeBookmarkFromPages } from "./bookmarkCache";
 
 describe("bookmark list cache", () => {
     const alpha = bookmark("alpha", "2024-01-03");

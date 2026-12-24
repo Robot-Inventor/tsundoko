@@ -1,7 +1,7 @@
-import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
+import { formatDateTime, formatPublishedAt } from "../lib/i18n";
 import { ExternalLinkIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { ReaderContent } from "../lib/readerContent";
+import type { ReaderContent } from "../lib/readerData";
 import { buttonVariants } from "./ui/button";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";

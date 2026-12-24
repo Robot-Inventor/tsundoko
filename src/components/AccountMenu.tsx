@@ -10,10 +10,10 @@ import {
 } from "./ui/dropdown-menu";
 import { EllipsisVerticalIcon, LogOutIcon, SettingsIcon } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
-import type { Account } from "../lib/meClient";
+import type { Account } from "../lib/tagClient";
 import { Button } from "./ui/button";
 import type { ReactNode } from "react";
-import { signOut } from "../lib/authClient";
+import { signOut } from "../lib/client";
 import { useTranslation } from "react-i18next";
 
 const AccountAvatar = ({ account, size = "default" }: { account: Account; size?: "default" | "lg" }): ReactNode => (

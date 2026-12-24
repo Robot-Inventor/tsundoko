@@ -18,7 +18,7 @@ afterAll(() => {
 
 describe("bookmark edit payload", () => {
     it("rejects a title longer than 512 characters", async () => {
-        const { bookmarkMutationApi } = await import("./bookmarkMutationApi");
+        const { bookmarkMutationApi } = await import("./bookmarkWriteApi");
 
         const response = await bookmarkMutationApi.request(`/api/bookmarks/${bookmarkId}`, {
             body: JSON.stringify({ tags: [], title: "a".repeat(overlongTitleLength) }),

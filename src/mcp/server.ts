@@ -5,24 +5,13 @@ import {
     type ToolCallback,
     createMcpHandler
 } from "@modelcontextprotocol/server";
-import { type TokenAction, hasTokenPermission, scopesToPermissions } from "../lib/tokenPermissions";
-import {
-    addBookmark,
-    addBookmarkInput,
-    archiveBookmarkInput,
-    bookmarkIdInput,
-    editBookmark,
-    editTag,
-    getBookmark,
-    listRelatedBookmarks,
-    listTagsForTool,
-    removeBookmark,
-    searchBookmarks,
-    searchInput,
-    setArchived,
-    updateBookmarkInput,
-    updateTagInput
-} from "./tools";
+import { type TokenAction, hasTokenPermission, scopesToPermissions } from "../lib/account";
+import { addBookmarkInput, archiveBookmarkInput, bookmarkIdInput, updateBookmarkInput } from "./bookmarkToolInput";
+import { editTag, updateTagInput } from "./tagTools";
+import { getBookmark, listRelatedBookmarks, listTagsForTool, searchBookmarks, searchInput } from "./readTools";
+import { removeBookmark, setArchived } from "./toolHelpers";
+import { addBookmark } from "./addBookmarkTool";
+import { editBookmark } from "./editBookmarkTool";
 import packageInfo from "../../package.json";
 import { type } from "arktype";
 

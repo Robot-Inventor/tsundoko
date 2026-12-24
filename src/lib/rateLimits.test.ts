@@ -1,7 +1,12 @@
 import { Hono, type MiddlewareHandler } from "hono";
-import { bookmarkListLimiter, bookmarkListRateLimit, bookmarkWriteLimiter, bookmarkWriteRateLimit } from "./rateLimits";
+import {
+    bookmarkListLimiter,
+    bookmarkListRateLimit,
+    bookmarkWriteLimiter,
+    bookmarkWriteRateLimit
+} from "./serverNetwork";
 import { describe, expect, it } from "vitest";
-import type { AuthEnv } from "../authMiddleware";
+import type { AuthEnv } from "../authApi";
 
 const tooManyRequests = 429;
 const writeLimit = 30;

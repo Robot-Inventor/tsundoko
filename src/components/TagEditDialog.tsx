@@ -1,9 +1,8 @@
 import { type ReactNode, useRef, useState } from "react";
-import { type TagChange, useTagEditorActions } from "../hooks/useTagEditorActions";
+import { type TagChange, useTagEditorActions, useTagListContext } from "../hooks/useTagEditorActions";
 import { type TagSummary, normalizeTagNames, tagNameKey } from "../lib/tags";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { TagEditForm } from "./TagEditForm";
-import { useTagListContext } from "../hooks/useTagList";
 import { useTranslation } from "react-i18next";
 
 interface TagEditConfirmDialogsProps {

@@ -1,4 +1,4 @@
-import { calculateReadingTimeMinutes, readingTimeFromContent } from "./readingTime";
+import { calculateReadingTimeMinutes, readingTimeFromContent } from "./articleContent";
 import { describe, expect, it } from "vitest";
 
 const cjkCharsPerMinute = 653;

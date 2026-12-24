@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AuthEnv } from "./authMiddleware";
+import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
-import { httpStatus } from "./lib/httpStatus";
+import { httpStatus } from "./lib/http";
 
 const bookmarkId = "00000000-0000-4000-8000-000000000000";
 
@@ -32,7 +32,11 @@ const { proxiedBytes, fetchValidImage, getBookmarkImageUrls } = vi.hoisted(() =>
     };
 });
 
-vi.mock("./lib/remoteImage", () => ({ fetchValidImage }));
+vi.mock("./lib/imageCache", async (importOriginal) => ({
+    ...(await importOriginal()),
+    fetchValidImage
+}));
+
 vi.mock("./db/bookmarks", () => ({ getBookmarkImageUrls }));
 
 const { imageApi } = await import("./imageApi");

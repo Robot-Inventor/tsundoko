@@ -2,7 +2,7 @@ import { Button } from "./ui/button";
 import type { PasskeySummary } from "../lib/passkey";
 import { PencilIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { formatDateTime } from "../lib/dateFormat";
+import { formatDateTime } from "../lib/i18n";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
 

@@ -1,10 +1,10 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Bookmark } from "../lib/bookmark";
 import type { ReactNode } from "react";
-import { getTagParam } from "../lib/page-title";
-import { markReaderTransitionSource } from "../lib/readerTransition";
+import { getTagParam } from "../lib/search";
+import { markReaderTransitionSource } from "../lib/readerGestures";
 import { preloadBookmarkReaderImages } from "../lib/readerImages";
-import { serializeReaderListContext } from "../lib/readerListContext";
+import { serializeReaderListContext } from "../lib/readerData";
 import { useSearchContext } from "../hooks/useSearch";
 import { useTranslation } from "react-i18next";
 

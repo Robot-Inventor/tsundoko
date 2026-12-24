@@ -1,15 +1,18 @@
-import { type TokenPermissions, normalizeTokenPermissions, parseStoredTokenPermissions } from "./lib/tokenPermissions";
-import { apiError, orThrow } from "./lib/apiError";
-import { deleteTokenRow, listTokenRows } from "./tokenStore";
-import type { AuthEnv } from "./authMiddleware";
+import {
+    type TokenPermissions,
+    normalizeTokenPermissions,
+    parseStoredTokenPermissions,
+    tokenPermissions
+} from "./lib/account";
+import { and, desc, eq } from "drizzle-orm";
+import { apiError, httpStatus, orThrow, requestBodyLimit } from "./lib/http";
+import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
+import { apikey } from "./db/auth-schema";
 import { auth } from "./lib/auth";
-import { httpStatus } from "./lib/httpStatus";
-import { isSessionFresh } from "./lib/passkeyPolicy";
-import { parseTokenRequest } from "./tokenRequest";
-import { requestBodyLimit } from "./lib/requestBodyLimit";
-
-const secondsPerDay = 86_400;
+import { db } from "./db";
+import { isSessionFresh } from "./lib/passkey";
+import { type } from "arktype";
 
 interface TokenRow {
     createdAt: Date;
@@ -17,8 +20,59 @@ interface TokenRow {
     id: string;
     lastRequest: Date | null;
     name: string | null;
+    permissions: string | null;
     start: string | null;
 }
+
+const listTokenRows = async (userId: string): Promise<TokenRow[]> =>
+    db
+        .select({
+            createdAt: apikey.createdAt,
+            expiresAt: apikey.expiresAt,
+            id: apikey.id,
+            lastRequest: apikey.lastRequest,
+            name: apikey.name,
+            permissions: apikey.permissions,
+            start: apikey.start
+        })
+        .from(apikey)
+        .where(eq(apikey.referenceId, userId))
+        .orderBy(desc(apikey.createdAt));
+
+const deleteTokenRow = async (id: string, userId: string): Promise<string | null> => {
+    const [deleted] = await db
+        .delete(apikey)
+        .where(and(eq(apikey.id, id), eq(apikey.referenceId, userId)))
+        .returning({ id: apikey.id });
+
+    return deleted?.id ?? null;
+};
+
+const maxTokenNameLength = 32;
+const maxTokenExpiryDays = 365;
+const defaultTokenExpiryDays = 90;
+const minimumTokenNameLength = 1;
+const minimumTokenExpiryDays = 1;
+
+const createTokenRequest = type({
+    expiresInDays: type("number.integer")
+        .atLeast(minimumTokenExpiryDays)
+        .atMost(maxTokenExpiryDays)
+        .or("null")
+        .default(defaultTokenExpiryDays),
+    name: type("string.trim").to(type("string").atLeastLength(minimumTokenNameLength).atMostLength(maxTokenNameLength)),
+    permissions: tokenPermissions
+});
+
+type ParsedTokenRequest = typeof createTokenRequest.infer;
+
+const parseTokenRequest = (body: unknown): ParsedTokenRequest | null => {
+    const parsed = createTokenRequest(body);
+
+    return parsed instanceof type.errors ? null : parsed;
+};
+
+const secondsPerDay = 86_400;
 
 interface TokenResponse {
     createdAt: string;
@@ -30,7 +84,7 @@ interface TokenResponse {
     start: string | null;
 }
 
-const toTokenResponse = (row: TokenRow, permissions: TokenPermissions): TokenResponse => ({
+const toTokenResponse = (row: Omit<TokenRow, "permissions">, permissions: TokenPermissions): TokenResponse => ({
     createdAt: row.createdAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString() ?? null,
     id: row.id,

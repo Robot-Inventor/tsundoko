@@ -1,5 +1,5 @@
 import { PlusIcon, SparklesIcon } from "lucide-react";
-import { type TagRuleCondition, isOperatorAllowed, maxTagRulesPerTag, operatorsByField } from "../lib/tagRuleMatcher";
+import { type TagRuleCondition, isOperatorAllowed, maxTagRulesPerTag, operatorsByField } from "../lib/tags";
 import { Button } from "./ui/button";
 import { DialogFooter } from "./ui/dialog";
 import { FormError } from "./FormError";

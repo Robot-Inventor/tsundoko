@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countFirstViewItems } from "./firstViewItems";
+import { countFirstViewItems } from "./search";
 
 describe("countFirstViewItems", () => {
     it.each([

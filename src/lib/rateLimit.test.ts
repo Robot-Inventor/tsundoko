@@ -1,6 +1,6 @@
-import { createRateLimit, createRateLimiter, rateLimitMiddleware } from "./rateLimit";
+import { createRateLimit, createRateLimiter, rateLimitMiddleware } from "./serverNetwork";
 import { describe, expect, it } from "vitest";
-import type { AuthEnv } from "../authMiddleware";
+import type { AuthEnv } from "../authApi";
 import { Hono } from "hono";
 
 const requestLimit = 2;

@@ -1,13 +1,34 @@
+import { apiError, httpStatus, requestBodyLimit } from "./lib/http";
 import { createSignupToken, localeSchema, setSignupCookie } from "./lib/signupToken";
 import { needsSetup, signupAllowed } from "./lib/signupPolicy";
 import { Hono } from "hono";
-import { apiError } from "./lib/apiError";
 import { auth } from "./lib/auth";
-import { createRateLimit } from "./lib/rateLimit";
+import { createRateLimit } from "./lib/serverNetwork";
+import { defineMiddleware } from "hono/handler";
 import { env } from "./env";
-import { httpStatus } from "./lib/httpStatus";
-import { requestBodyLimit } from "./lib/requestBodyLimit";
 import { type } from "arktype";
+
+interface AuthEnv {
+    Variables: {
+        sessionStartedAt: Date;
+        sessionToken: string;
+        userId: string;
+    };
+}
+
+const requireAuth = defineMiddleware<AuthEnv>(async (context, next) => {
+    const session = await auth.api.getSession({ headers: context.req.raw.headers });
+
+    if (!session) {
+        return context.json(apiError("auth.loginRequired"), httpStatus.unauthorized);
+    }
+
+    context.set("sessionStartedAt", new Date(session.session.createdAt));
+    context.set("sessionToken", session.session.token);
+    context.set("userId", session.user.id);
+
+    return next();
+});
 
 const authRequestLimit = 30;
 const forwardedForHeader = "x-forwarded-for";
@@ -62,4 +83,4 @@ const authApi = new Hono()
     })
     .on(["POST", "GET"], "/api/auth/*", requestBodyLimit("auth.tooLong"), (context) => auth.handler(context.req.raw));
 
-export { authApi };
+export { authApi, type AuthEnv, requireAuth };

@@ -1,7 +1,6 @@
-import { type BookmarkCursorValues, decodeBookmarkCursor } from "../lib/bookmarkCursor";
-import { type SortBy, sortByValues } from "../lib/bookmarkSort";
+import { type BookmarkCursorValues, decodeBookmarkCursor } from "../lib/bookmarkCache";
+import { type BookmarkListFilter, type SortBy, sortByValues } from "../lib/bookmark";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { BookmarkListFilter } from "../lib/bookmark";
 import { bookmarks } from "./schema";
 import { eq } from "drizzle-orm";
 import { setupTestDatabase } from "./testDatabase";

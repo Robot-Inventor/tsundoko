@@ -1,8 +1,83 @@
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import { fetchValidImage } from "./remoteImage";
+import { parseContentType, readCappedBody, userAgent } from "./serverNetwork";
+import { parseImageUrl } from "./bookmark";
+import { publicFetch } from "./publicFetch";
 import sharp from "sharp";
+
+const avatarSize = 64;
+const hexRadix = 16;
+const byteHexDigits = 2;
+
+const hashEmail = async (email: string): Promise<string> => {
+    const bytes = new TextEncoder().encode(email.trim().toLowerCase());
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(hexRadix).padStart(byteHexDigits, "0")).join("");
+};
+
+const getGravatarUrl = async (email: string): Promise<string> =>
+    `https://gravatar.com/avatar/${await hashEmail(email)}?d=404&s=${String(avatarSize)}`;
+
+const fetchTimeout = 8000;
+const maxImageBytes = 10_485_760;
+
+interface RemoteImage {
+    bytes: Uint8Array<ArrayBuffer>;
+    mediaType: string;
+}
+
+const fetchValidImage = async (imageUrl: string): Promise<RemoteImage | null> => {
+    const url = parseImageUrl(imageUrl);
+
+    if (!url) {
+        return null;
+    }
+
+    const { response } = await publicFetch(url, {
+        credentials: "omit",
+        headers: {
+            accept: "image/*",
+            "user-agent": userAgent
+        },
+        signal: AbortSignal.timeout(fetchTimeout)
+    });
+
+    // SVG can execute scripts when served as a document, so only raster images are proxied.
+    const contentType = parseContentType(response.headers.get("content-type"));
+    const usable =
+        response.ok && contentType?.type === "image" && !contentType.subtype.startsWith("svg") && response.body;
+
+    if (!usable) {
+        await response.body?.cancel();
+
+        return null;
+    }
+
+    return {
+        bytes: new Uint8Array(await readCappedBody(response.body, maxImageBytes)),
+        mediaType: contentType.essence
+    };
+};
+
+const avatarSizePx = 256;
+const avatarQuality = 80;
+const maxAvatarPixels = 16_777_216;
+
+const avatarTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+const isAvatarType = (contentType: string): boolean => avatarTypes.has(parseContentType(contentType)?.essence ?? "");
+
+const renderAvatar = async (bytes: Uint8Array<ArrayBuffer>): Promise<string> => {
+    const webp = await sharp(bytes, { limitInputPixels: maxAvatarPixels })
+        .rotate()
+        .resize(avatarSizePx, avatarSizePx, { fit: "cover" })
+        .webp({ quality: avatarQuality })
+        .toBuffer();
+
+    return `data:image/webp;base64,${webp.toString("base64")}`;
+};
 
 const dataRoot = "data";
 const thumbnailsDir = resolve(dataRoot, "images", "thumbnails");
@@ -115,8 +190,12 @@ export {
     deleteFavicon,
     deleteThumbnail,
     faviconCacheKey,
+    fetchValidImage,
+    getGravatarUrl,
     googleFaviconUrl,
+    isAvatarType,
     readFavicon,
     readThumbnail,
+    renderAvatar,
     renderWebp
 };

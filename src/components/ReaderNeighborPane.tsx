@@ -1,7 +1,7 @@
 import type { NeighborDirection } from "../hooks/useReaderGestures";
 import type { ReactNode } from "react";
 import { ReaderArticle } from "./ReaderArticle";
-import type { ReaderContent } from "../lib/readerContent";
+import type { ReaderContent } from "../lib/readerData";
 import { Skeleton } from "./ui/skeleton";
 
 const panePosition: Record<NeighborDirection, string> = {

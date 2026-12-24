@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTagColor, readableTagColor, tagChipStyle, tagColorPresets } from "./tagColor";
+import { isTagColor, readableTagColor, tagChipStyle, tagColorPresets } from "./tags";
 
 const contrastThreshold = 4.5;
 const channelMaximum = 255;

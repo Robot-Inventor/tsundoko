@@ -3,8 +3,8 @@ import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
 import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
-import { hasPendingShare } from "../lib/pendingShare";
-import { useSignup } from "../hooks/useSignup";
+import { hasPendingShare } from "../lib/share";
+import { useSignup } from "../hooks/useSessions";
 import { useTranslation } from "react-i18next";
 
 const SignupPage = (): ReactNode => {

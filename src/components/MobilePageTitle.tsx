@@ -1,4 +1,4 @@
-import { getPage, getTagParam } from "../lib/page-title";
+import { getPage, getTagParam } from "../lib/search";
 import type { ReactNode } from "react";
 import { cn } from "../lib/utils";
 import { usePresentedLocation } from "../hooks/usePresentedLocation";

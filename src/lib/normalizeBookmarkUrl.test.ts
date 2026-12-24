@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeBookmarkUrl } from "./normalizeBookmarkUrl";
+import { normalizeBookmarkUrl } from "./ingestCore";
 
 describe("normalizeBookmarkUrl", () => {
     it("drops X and general tracking parameters but keeps other query parameters", () => {

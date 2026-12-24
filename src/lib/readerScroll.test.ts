@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearReaderScrollOffsets, getReaderScrollOffset, saveReaderScrollOffset } from "./readerScroll";
+import { clearReaderScrollOffsets, getReaderScrollOffset, saveReaderScrollOffset } from "./readerGestures";
 
 const firstArticle = "bookmark-a";
 const secondArticle = "bookmark-b";

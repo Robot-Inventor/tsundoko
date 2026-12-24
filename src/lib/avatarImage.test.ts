@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAvatarType, renderAvatar } from "./avatarImage";
+import { isAvatarType, renderAvatar } from "./imageCache";
 import sharp from "sharp";
 
 const avatarSize = 256;

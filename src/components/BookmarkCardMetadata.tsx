@@ -1,4 +1,4 @@
-import { formatDateTime, formatPublishedAt } from "../lib/dateFormat";
+import { formatDateTime, formatPublishedAt } from "../lib/i18n";
 import type { Bookmark } from "../lib/bookmark";
 import { BookmarkSite } from "./BookmarkImages";
 import { CardFooter } from "./ui/Card";

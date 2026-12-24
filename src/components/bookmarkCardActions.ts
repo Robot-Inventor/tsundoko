@@ -8,9 +8,9 @@ import {
     ShareIcon,
     Trash2Icon
 } from "lucide-react";
-import { notifyError, notifySuccess } from "../lib/appToast";
+import { notifyError, notifySuccess } from "../lib/client";
 import type { Bookmark } from "../lib/bookmark";
-import type { BookmarkActionKind } from "../lib/bookmarkActions";
+import type { BookmarkActionKind } from "../lib/bookmarkClient";
 import { i18n } from "../lib/i18n";
 
 interface BookmarkCardActionsInput {

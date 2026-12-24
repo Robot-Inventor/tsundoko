@@ -1,9 +1,31 @@
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
+import { createSignupUser, resolveSignupUser, verifySignup } from "./signupUser";
 import { db } from "../db";
 import { eq } from "drizzle-orm";
-import { isSessionFresh } from "./passkeyPolicy";
+import { getCurrentAdapter } from "@better-auth/core/context";
+import { isSessionFresh } from "./passkey";
 import { passkey } from "../db/auth-schema";
+import { passkey as passkeyPlugin } from "@better-auth/passkey";
+import { signupContextMarker } from "./signupContext";
 import { type } from "arktype";
+
+const authPasskeyPlugin = passkeyPlugin({
+    registration: {
+        afterVerification: async (contextData) => {
+            if (contextData.context !== signupContextMarker) {
+                return;
+            }
+
+            const signup = verifySignup(contextData.ctx.body, contextData.ctx.request);
+            const adapter = await getCurrentAdapter(contextData.ctx.context.adapter);
+
+            return await createSignupUser(adapter, contextData.user.id, signup);
+        },
+        requireSession: false,
+        resolveUser: ({ ctx }) => resolveSignupUser(ctx.request)
+    },
+    rpName: "Tsundoko"
+});
 
 const passkeyGuardedPaths = new Set(["/passkey/generate-register-options", "/passkey/verify-registration"]);
 
@@ -106,4 +128,4 @@ const authHooks = {
     before: guardSensitiveChanges
 } as const;
 
-export { authHooks };
+export { authHooks, authPasskeyPlugin };

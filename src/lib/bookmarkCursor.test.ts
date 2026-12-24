@@ -1,4 +1,4 @@
-import { decodeBookmarkCursor, encodeBookmarkCursor } from "./bookmarkCursor";
+import { decodeBookmarkCursor, encodeBookmarkCursor } from "./bookmarkCache";
 import { describe, expect, it } from "vitest";
 
 const row = {

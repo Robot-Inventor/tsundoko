@@ -1,7 +1,7 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useBookmarkList, useBookmarkSort } from "../hooks/useBookmarkList";
 import { BookmarkList } from "./BookmarkList";
-import type { ReaderListContext } from "../lib/readerListContext";
+import type { ReaderListContext } from "../lib/readerData";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 

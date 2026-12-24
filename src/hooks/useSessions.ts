@@ -1,10 +1,35 @@
-import type { AsyncMutation } from "../lib/mutationTypes";
-import { idParam } from "../lib/authFetch";
-import { meClient } from "../lib/meClient";
-import { queryKeys } from "../lib/queryKeys";
+import { type AsyncMutation, authClient, clearAuthState, idParam, queryKeys } from "../lib/client";
+import { apiErrorMessage, authErrorMessage } from "../lib/i18n";
+import { useEffect, useState } from "react";
+import { meClient } from "../lib/tagClient";
+import { signupContextMarker } from "../lib/signupContext";
 import { type } from "arktype";
-import { useInvalidatingMutation } from "./useInvalidatingMutation";
+import { useInvalidatingMutation } from "./useAccount";
+import { useLocale } from "./useLocale";
+import { useMutation } from "@tanstack/react-query";
 import { useValidatedApiQuery } from "./useValidatedApiQuery";
+
+const noDelayMs = 0;
+
+const useFreshSignIn = (deadlineIso: string): boolean => {
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        const remaining = Date.parse(deadlineIso) - Date.now();
+        const timer = setTimeout(
+            () => {
+                setNow(Date.now());
+            },
+            Math.max(remaining, noDelayMs)
+        );
+
+        return (): void => {
+            clearTimeout(timer);
+        };
+    }, [deadlineIso]);
+
+    return now < Date.parse(deadlineIso);
+};
 
 const sessionSummary = type({
     createdAt: "string",
@@ -56,4 +81,55 @@ const useRevokeSession = (): AsyncMutation<void, string> =>
         }
     });
 
-export { type SessionSummary, useRevokeOtherSessions, useRevokeSession, useSessions };
+type SignupContextResult = { kind: "error"; message: string } | { kind: "ready" };
+
+const requestSignupContext = async (email: string, locale: "ja" | "en", name: string): Promise<SignupContextResult> => {
+    const response = await fetch("/api/auth/signup-context", {
+        body: JSON.stringify({ email, locale, name }),
+        headers: {
+            "content-type": "application/json"
+        },
+        method: "POST"
+    });
+
+    return response.ok
+        ? {
+              kind: "ready"
+          }
+        : {
+              kind: "error",
+              message: apiErrorMessage(await response.json().catch(() => null), "signup.startFailed")
+          };
+};
+
+interface SignupInput {
+    email: string;
+    name: string;
+}
+
+const useSignup = (): AsyncMutation<void, SignupInput> => {
+    const { locale } = useLocale();
+
+    return useMutation({
+        mutationFn: async ({ email, name }: SignupInput): Promise<void> => {
+            const context = await requestSignupContext(email, locale, name);
+
+            if (context.kind === "error") {
+                throw new Error(context.message);
+            }
+
+            const result = await authClient.passkey.addPasskey({
+                context: signupContextMarker,
+                createSession: true
+            });
+
+            if (result.error) {
+                throw new Error(authErrorMessage(result.error, "auth.signupFailed"));
+            }
+
+            clearAuthState();
+        }
+    });
+};
+
+export { type SessionSummary, useFreshSignIn, useRevokeOtherSessions, useRevokeSession, useSessions, useSignup };

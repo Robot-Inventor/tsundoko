@@ -1,8 +1,8 @@
 import { bookmark, page } from "./bookmarkFixture";
 import { describe, expect, it } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
-import { loadReaderNeighbors } from "./readerNeighbors";
-import { queryKeys } from "./queryKeys";
+import { loadReaderNeighbors } from "./readerData";
+import { queryKeys } from "./client";
 
 const filter = {
     query: "",

@@ -11,10 +11,9 @@ import {
     useComboboxAnchor
 } from "./ui/combobox";
 import { type ReactNode, useState } from "react";
-import { maxTagLength, maxTagsPerBookmark, tagNameKey, trimTagName } from "../lib/tags";
+import { maxTagLength, maxTagsPerBookmark, tagChipStyle, tagNameKey, trimTagName } from "../lib/tags";
 import { FormError } from "./FormError";
-import { tagChipStyle } from "../lib/tagColor";
-import { useTagListContext } from "../hooks/useTagList";
+import { useTagListContext } from "../hooks/useTagEditorActions";
 import { useTranslation } from "react-i18next";
 
 interface TagInputProps {

@@ -4,7 +4,7 @@ import {
     operatorsByField,
     tagRuleFields,
     tagRuleLogics
-} from "../lib/tagRuleMatcher";
+} from "../lib/tags";
 import { Button } from "./ui/button";
 import { Input } from "./ui/Input";
 import { OptionSelect } from "./OptionSelect";

@@ -1,11 +1,9 @@
-import type { AuthEnv } from "./authMiddleware";
+import { apiError, httpStatus, requestBodyLimit } from "./lib/http";
+import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
-import { apiError } from "./lib/apiError";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
-import { httpStatus } from "./lib/httpStatus";
 import { parseAccountPreferences } from "./accountPreferences";
-import { requestBodyLimit } from "./lib/requestBodyLimit";
 import { user } from "./db/auth-schema";
 
 const accountPreferencesApi = new Hono<AuthEnv>().patch(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractPublishedDate } from "./publishedDate";
+import { extractPublishedDate } from "./preview";
 
 describe("extractPublishedDate", () => {
     it("prefers the OGP article time over JSON-LD and the date fallback", () => {

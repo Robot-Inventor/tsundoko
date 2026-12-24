@@ -1,11 +1,9 @@
-import type { Account } from "../lib/meClient";
+import { notifyError, queryKeys } from "../lib/client";
+import { useAccountContext, usePatchAccount } from "../hooks/useAccount";
+import type { Account } from "../lib/tagClient";
 import { Checkbox } from "./ui/checkbox";
 import type { ReactNode } from "react";
-import { errorMessage } from "../lib/errorMessage";
-import { notifyError } from "../lib/appToast";
-import { queryKeys } from "../lib/queryKeys";
-import { useAccountContext } from "../hooks/useAccount";
-import { usePatchAccount } from "../hooks/useAccountMutations";
+import { errorMessage } from "../lib/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 

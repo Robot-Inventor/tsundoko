@@ -62,15 +62,15 @@ const hasTokenPermission = (permissions: TokenPermissions, action: TokenAction):
     permissions.bookmarks.includes(action);
 
 export {
-    type TokenAction,
-    type TokenPermissions,
     hasTokenPermission,
     normalizeTokenPermissions,
     parseStoredTokenPermissions,
     parseTokenPermissions,
     permissionsToScopes,
     scopesToPermissions,
+    type TokenAction,
     tokenActions,
     tokenPermissionLabelKeys,
+    type TokenPermissions,
     tokenPermissions
 };

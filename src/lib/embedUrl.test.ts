@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { embedFromUrl, isXPostUrl } from "./embedUrl";
+import { embedFromUrl, isXPostUrl } from "./bookmark";
 
 describe("embedFromUrl", () => {
     it("detects an X post URL and extracts the tweet ID", () => {

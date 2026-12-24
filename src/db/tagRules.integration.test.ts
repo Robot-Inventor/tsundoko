@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tagRules, tags } from "./schema";
 import type { PreviewData } from "../lib/preview";
-import type { TagRuleCondition } from "../lib/tagRuleMatcher";
+import type { TagRuleCondition } from "../lib/tags";
 import { eq } from "drizzle-orm";
 import { setupTestDatabase } from "./testDatabase";
 

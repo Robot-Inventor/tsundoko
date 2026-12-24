@@ -6,7 +6,7 @@ import {
     invalidatePendingShares,
     savePendingShare,
     takePendingShare
-} from "./pendingShare";
+} from "./share";
 
 const store = new Map<string, string>();
 

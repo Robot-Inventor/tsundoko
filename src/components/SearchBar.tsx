@@ -2,7 +2,7 @@ import { type ReactNode, useLayoutEffect } from "react";
 import { SearchIcon, XIcon } from "lucide-react";
 import { Input } from "./ui/Input";
 import type { UseSearchResult } from "../hooks/useSearch";
-import { getSearchLabel } from "../lib/page-title";
+import { getSearchLabel } from "../lib/search";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 

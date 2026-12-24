@@ -1,4 +1,4 @@
-import { type SortBy, defaultSortBy } from "../lib/bookmarkSort";
+import { type SortBy, defaultSortBy } from "../lib/bookmark";
 import { beforeAll, describe, expect, it } from "vitest";
 import { bookmarks } from "./schema";
 import { setupTestDatabase } from "./testDatabase";
