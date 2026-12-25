@@ -136,11 +136,9 @@ const useBookmarkUrlCapture = ({ dialogRef, onUrls, suspended }: BookmarkUrlCapt
     useEffect(() => {
         const controller = new AbortController();
         const handlers = {
-            blocked: (): boolean => blocked(),
+            blocked,
             onDraggingChange: setDragging,
-            onUrls: (urls: URL[]): void => {
-                capture(urls);
-            },
+            onUrls: capture,
             signal: controller.signal
         } as const;
 

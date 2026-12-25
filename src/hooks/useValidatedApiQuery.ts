@@ -1,6 +1,5 @@
+import { type ErrorCode, errorMessage } from "../lib/errorMessage";
 import { type QueryKey, useQuery } from "@tanstack/react-query";
-import type { ErrorCode } from "../lib/errorCodes";
-import { errorMessage } from "../lib/errorMessage";
 import { type } from "arktype";
 
 interface ValidatedApiQueryOptions<TData> {

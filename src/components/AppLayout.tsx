@@ -1,11 +1,11 @@
-import { type ReactNode, useRef, useState } from "react";
+import { AccountContext, useAccountState } from "../hooks/useAccount";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { TagListContext, useTagList } from "../hooks/useTagList";
-import { AccountContext } from "../hooks/useAccount";
 import { AppHeader } from "./AppHeader";
 import { AppWorkspace } from "./AppWorkspace";
 import { LayoutTagDialogs } from "./LayoutTagDialogs";
 import type { TagSummary } from "../lib/tags";
-import { useLayoutAccount } from "./useAccountLocale";
+import { useLocale } from "../hooks/useLocale";
 import { usePresentedLocation } from "../hooks/usePresentedLocation";
 import { useSearch } from "../hooks/useSearch";
 
@@ -19,7 +19,21 @@ const AppLayout = (): ReactNode => {
     const [actionsTag, setActionsTag] = useState<TagSummary | null>(null);
     const [shownActionsTag, setShownActionsTag] = useState<TagSummary | null>(null);
     const desktopHomeLink = useRef<HTMLAnchorElement>(null);
-    const accountState = useLayoutAccount();
+    const accountState = useAccountState();
+    const accountLocale = accountState.account?.locale;
+    const { locale, setLocale } = useLocale();
+    const appliedAccountLocale = useRef(false);
+
+    useEffect(() => {
+        if (accountLocale && !appliedAccountLocale.current) {
+            appliedAccountLocale.current = true;
+
+            if (accountLocale !== locale) {
+                setLocale(accountLocale);
+            }
+        }
+    }, [accountLocale, locale, setLocale]);
+
     const openTagActions = (tag: TagSummary): void => {
         setActionsTag(tag);
         setShownActionsTag(tag);

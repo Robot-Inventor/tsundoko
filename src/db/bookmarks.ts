@@ -81,6 +81,45 @@ const saveBookmark = async ({
     return saved ? toSavedBookmark(saved.row, saved.names) : null;
 };
 
+const getBookmarkMetadata = async (id: string, userId: string): Promise<SavedBookmark | null> => {
+    const [row] = await db
+        .select(bookmarkListItemColumns)
+        .from(bookmarks)
+        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)));
+
+    if (!row) {
+        return null;
+    }
+
+    const tagsByBookmark = await getBookmarkTags([row.id], userId);
+
+    return toSavedBookmark(row, tagsByBookmark.get(row.id) ?? []);
+};
+
+const getBookmarkWithContent = async (
+    id: string,
+    userId: string
+): Promise<(SavedBookmark & { content: string | null }) | null> => {
+    const [row] = await db
+        .select({
+            ...bookmarkListItemColumns,
+            content: bookmarks.content
+        })
+        .from(bookmarks)
+        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)));
+
+    if (!row) {
+        return null;
+    }
+
+    const tagsByBookmark = await getBookmarkTags([row.id], userId);
+
+    return {
+        ...toSavedBookmark(row, tagsByBookmark.get(row.id) ?? []),
+        content: row.content
+    };
+};
+
 const updateBookmarkEmbedding = async (id: string, embedding: number[], userId: string): Promise<void> => {
     await db
         .update(bookmarks)
@@ -138,6 +177,8 @@ export {
     bookmarkExists,
     deleteBookmark,
     getBookmarkImageUrls,
+    getBookmarkMetadata,
+    getBookmarkWithContent,
     listBookmarks,
     saveBookmark,
     setBookmarkArchived,

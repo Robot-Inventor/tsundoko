@@ -1,11 +1,10 @@
 import { bookmarkListLimiter, tagListLimiter } from "../lib/rateLimits";
 import { defaultSortBy, listSortBy, sortByValues } from "../lib/bookmarkSort";
 import { errorResult, textResult, withRateLimit } from "./toolResults";
+import { getBookmarkWithContent, listBookmarks } from "../db/bookmarks";
 import { maxSearchQueryLength, readingTimeValues } from "../lib/bookmark";
 import { decodeBookmarkCursor } from "../lib/bookmarkCursor";
-import { getBookmarkWithContent } from "../db/bookmarkContent";
 import { getRelatedBookmarks } from "../db/bookmarkRelated";
-import { listBookmarks } from "../db/bookmarks";
 import { listTags } from "../db/tags";
 import { type } from "arktype";
 

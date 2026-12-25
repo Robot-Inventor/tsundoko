@@ -1,9 +1,10 @@
 import { useBookmarkList, useBookmarkSort } from "../hooks/useBookmarkList";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { AddBookmarkDialog } from "./AddBookmarkDialog";
-import { BookmarkFilterMenu } from "./BookmarkFilterMenu";
 import { BookmarkList } from "./BookmarkList";
 import { BookmarkSortMenu } from "./BookmarkSortMenu";
+import { ListFilter } from "lucide-react";
+import { RadioMenu } from "./RadioMenu";
 import type { ReactNode } from "react";
 import { useSearchContext } from "../hooks/useSearch";
 import { useTranslation } from "react-i18next";
@@ -90,9 +91,12 @@ const BookmarkListPage = ({ archived = false, tag }: BookmarkListPageProps): Rea
                 {!search.query && (
                     <div className="flex items-center gap-1">
                         <BookmarkSortMenu scope={scope} />
-                        <BookmarkFilterMenu
+                        <RadioMenu
+                            groupLabel={translate("bookmark.filterLabel")}
+                            icon=<ListFilter aria-hidden="true" />
                             onChange={changeReadingTime}
                             options={readingTimeOptions}
+                            triggerLabel={translate("bookmark.filterButton")}
                             value={search.readingTime ?? ""}
                         />
                     </div>

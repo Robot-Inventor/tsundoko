@@ -1,9 +1,9 @@
 import { saveBookmarkFromUrl, saveBookmarkOutcomeStatus } from "./lib/saveBookmarkFlow";
-import type { ErrorCode } from "./lib/errorCodes";
+import type { ErrorCode } from "./lib/errorMessage";
 import { Hono } from "hono";
 import { apiError } from "./lib/apiError";
 import { bookmarkWriteRateLimit } from "./lib/rateLimits";
-import { httpStatus } from "./lib/bookmark";
+import { httpStatus } from "./lib/httpStatus";
 import { parseBookmarkCreation } from "./parseBookmarkCreation";
 import { parseContentType } from "./lib/mediaType";
 import { requestBodyLimit } from "./lib/requestBodyLimit";

@@ -39,20 +39,16 @@ const useReaderNavigation = (context: ReaderListContext): ReaderNavigation => {
         (options?: { viewTransition: false }): void => {
             // Omitting the option lets the router's defaultViewTransition decide, whose types
             // callback prepares the scrolled close morph; the gesture close opts out with false.
-            const transitionOptions = options
-                ? {
-                      viewTransition: options.viewTransition
-                  }
-                : {};
-
             void navigate({
                 ...readerListPath(context),
+                ...(options && {
+                    viewTransition: options.viewTransition
+                }),
                 replace: true,
                 state: (current) => ({
                     restoredListScrollKey: current.readerSourceScrollKey,
                     restoredListScrollY: current.readerSourceScrollY
-                }),
-                ...transitionOptions
+                })
             });
         },
         [context, navigate]

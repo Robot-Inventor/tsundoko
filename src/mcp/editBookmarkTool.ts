@@ -1,7 +1,7 @@
 import { errorResult, rateLimitFailure, textResult } from "./toolResults";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { bookmarkWriteLimiter } from "../lib/rateLimits";
-import { getBookmarkMetadata } from "../db/bookmarkContent";
+import { getBookmarkMetadata } from "../db/bookmarks";
 import { normalizeTagNames } from "../lib/tags";
 import { updateBookmark } from "../db/bookmarkUpdate";
 import type { updateBookmarkInput } from "./bookmarkToolInput";

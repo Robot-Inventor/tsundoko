@@ -3,13 +3,13 @@ import {
     type BookmarkListFilter,
     type BookmarkPage,
     type SavedBookmark,
-    bookmarkPageSize,
-    httpStatus
+    bookmarkPageSize
 } from "./bookmark";
 import { authFetch, idParam } from "./authFetch";
 import type { BookmarkApi } from "../bookmarkApi";
 import type { SortBy } from "./bookmarkSort";
 import { hc } from "hono/client";
+import { httpStatus } from "./httpStatus";
 
 const bookmarkClient = hc<BookmarkApi>("/", { fetch: authFetch });
 

@@ -2,9 +2,9 @@ import { Hono } from "hono";
 import { apiError } from "./lib/apiError";
 import { bookmarkIdParam } from "./bookmarkIdParam";
 import { bookmarkListRateLimit } from "./lib/rateLimits";
-import { getBookmarkWithContent } from "./db/bookmarkContent";
+import { getBookmarkWithContent } from "./db/bookmarks";
 import { getRelatedBookmarks } from "./db/bookmarkRelated";
-import { httpStatus } from "./lib/bookmark";
+import { httpStatus } from "./lib/httpStatus";
 
 const bookmarkReadApi = new Hono<{ Variables: { userId: string } }>()
     .get("/api/bookmarks/:id/content", bookmarkListRateLimit, bookmarkIdParam, async (context) => {

@@ -4,7 +4,6 @@ import type { SecurityEnv } from "./responseHeaders";
 import { accountApi } from "./accountApi";
 import { bookmarkApi } from "./bookmarkApi";
 import { imageApi } from "./imageApi";
-import { mcpApi } from "./mcpApi";
 import { noStore } from "./lib/noStore";
 import { tagApi } from "./tagApi";
 import { tokenApi } from "./tokenApi";
@@ -33,6 +32,5 @@ app.route("/", tagApi);
 app.route("/", tokenApi);
 app.route("/", imageApi);
 app.route("/", accountApi);
-app.route("/", mcpApi);
 
 export { app as signedInApi };

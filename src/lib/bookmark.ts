@@ -1,5 +1,3 @@
-import { httpStatus } from "./httpStatus";
-
 interface BookmarkPreview {
     description: string | null;
     faviconUrl: string | null;
@@ -73,7 +71,6 @@ export {
     type SavedBookmark,
     type SavedBookmarkPage,
     bookmarkPageSize,
-    httpStatus,
     maxBookmarkPageSize,
     maxBookmarkTitleLength,
     maxSearchQueryLength,

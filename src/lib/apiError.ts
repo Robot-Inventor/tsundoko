@@ -1,18 +1,10 @@
-import type { ErrorCode } from "./errorCodes";
+import type { ErrorCode } from "./errorMessage";
 import { HTTPException } from "hono/http-exception";
 import { httpStatus } from "./httpStatus";
 
-interface ApiErrorBody {
+const apiError = (code: ErrorCode): { error: { code: ErrorCode } } => ({
     error: {
-        code: ErrorCode;
-        params?: Record<string, string | number> | undefined;
-    };
-}
-
-const apiError = (code: ErrorCode, params?: Record<string, string | number>): ApiErrorBody => ({
-    error: {
-        code,
-        params
+        code
     }
 });
 

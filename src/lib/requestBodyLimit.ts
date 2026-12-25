@@ -1,4 +1,4 @@
-import type { ErrorCode } from "./errorCodes";
+import type { ErrorCode } from "./errorMessage";
 import type { MiddlewareHandler } from "hono";
 import { apiError } from "./apiError";
 import { bodyLimit } from "hono/body-limit";

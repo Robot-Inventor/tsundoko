@@ -6,6 +6,7 @@ import { apiPort } from "./apiPort";
 import { authApi } from "./authApi";
 import { httpStatus } from "./lib/httpStatus";
 import { manifestApi } from "./manifestApi";
+import { mcpApi } from "./mcpApi";
 import { signedInApi } from "./signedInApi";
 
 const isProduction = process.env["NODE_ENV"] === "production";
@@ -29,10 +30,10 @@ app.use("*", serveShareGate);
 app.get("/api/health", (context) => context.json({ ok: true }));
 app.route("/", manifestApi);
 app.route("/", authApi);
-
+app.route("/", mcpApi);
 app.route("/", signedInApi);
 
-app.get("/api/*", (context) => context.json(apiError("notFound"), httpStatus.notFound));
+app.all("/api/*", (context) => context.json(apiError("notFound"), httpStatus.notFound));
 
 app.get("/", serveAppHtml);
 app.get("/index.html", serveAppHtml);

@@ -4,7 +4,7 @@ import { deleteBookmark, setBookmarkArchived } from "./db/bookmarks";
 import { Hono } from "hono";
 import { bookmarkIdParam } from "./bookmarkIdParam";
 import { bookmarkWriteRateLimit } from "./lib/rateLimits";
-import { httpStatus } from "./lib/bookmark";
+import { httpStatus } from "./lib/httpStatus";
 import { normalizeTagNames } from "./lib/tags";
 import { requestBodyLimit } from "./lib/requestBodyLimit";
 import { updateBookmark } from "./db/bookmarkUpdate";
