@@ -5,11 +5,9 @@ import { Button } from "./ui/button";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { cn } from "../lib/utils";
+import { navLinkClass } from "../lib/navLinkClass";
 import { useLongPress } from "../hooks/useSwipeToOpenMenu";
 import { useTranslation } from "react-i18next";
-
-const navLinkClass =
-    "flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-sidebar-accent focus-visible:focus-outline data-[status=active]:bg-foreground/10 dark:data-[status=active]:bg-foreground/20";
 
 interface TagNavItemProps {
     onEdit: () => void;
@@ -62,4 +60,4 @@ const TagNavItem = ({ onEdit, onLongPress, onNavigate, onRules, tag }: TagNavIte
     );
 };
 
-export { navLinkClass, TagNavItem };
+export { TagNavItem };

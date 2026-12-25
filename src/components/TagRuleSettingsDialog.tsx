@@ -1,8 +1,9 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
-import { type ReactNode, useState } from "react";
-import type { TagRuleCondition, TagSummary } from "../lib/tags";
+import { type ReactNode, useMemo, useState } from "react";
+import { type TagRuleEntry, toRuleEntry, trimRules } from "../lib/tagRuleEntry";
 import { FormError } from "./FormError";
 import { TagRulesForm } from "./TagRulesForm";
+import type { TagSummary } from "../lib/tags";
 import { useTagRules } from "../hooks/useTagEditorActions";
 import { useTranslation } from "react-i18next";
 
@@ -16,21 +17,23 @@ const failureKeys = {
 
 const TagRuleSettingsDialog = ({ onClose, tag }: { onClose: () => void; tag: TagSummary }): ReactNode => {
     const { apply, rules: rulesQuery, save } = useTagRules(tag.id);
-    const [rules, setRules] = useState<TagRuleCondition[] | null>(null);
+    const [rules, setRules] = useState<TagRuleEntry[] | null>(null);
     const [error, setError] = useState("");
     const [appliedCount, setAppliedCount] = useState<number | null>(null);
     const [pending, setPending] = useState<"apply" | "save" | null>(null);
     const { t: translate } = useTranslation();
     const busy = pending !== null;
-    const current = rules ?? rulesQuery.data ?? [];
+    const serverRules = useMemo(() => (rulesQuery.data ?? []).map(toRuleEntry), [rulesQuery.data]);
+
+    const current = rules ?? serverRules;
     const loaded = Boolean(rules ?? rulesQuery.data);
 
     const commit = async (withApply: boolean): Promise<void> => {
         setPending(withApply ? "apply" : "save");
         setError("");
 
-        const nextRules = current.map((rule) => ({ ...rule, value: rule.value.trim() })).filter((rule) => rule.value);
-        const saved = await save.mutateAsync({ id: tag.id, rules: nextRules });
+        const nextRules = trimRules(current);
+        const saved = await save.mutateAsync({ id: tag.id, rules: nextRules.map((entry) => entry.condition) });
 
         if ("failure" in saved) {
             setError(translate(failureKeys[saved.failure]));
