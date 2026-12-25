@@ -17,9 +17,7 @@ const ReaderModeSettings = (): ReactNode => {
     const change = (next: boolean): void => {
         const cannotChange = !account || next === checked || patchAccount.isPending;
 
-        if (cannotChange) {
-            return;
-        }
+        if (cannotChange) return;
 
         const previous = queryClient.getQueryData<Account>(queryKeys.account);
 

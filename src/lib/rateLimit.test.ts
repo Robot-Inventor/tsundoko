@@ -1,65 +1,51 @@
+import { Hono, type MiddlewareHandler } from "hono";
 import { createRateLimit, createRateLimiter, rateLimitMiddleware } from "./serverNetwork";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import type { AuthEnv } from "../authApi";
-import { Hono } from "hono";
 
 const requestLimit = 2;
 const ok = 200;
 const tooManyRequests = 429;
 
-const buildApp = (): Hono<AuthEnv> =>
+const buildApp = (
+    middleware: MiddlewareHandler<AuthEnv> = rateLimitMiddleware(createRateLimiter({ limit: requestLimit }))
+): Hono<AuthEnv> =>
     new Hono<AuthEnv>()
         .use("*", async (context, next) => {
             context.set("userId", context.req.header("x-user") ?? "user-a");
 
             return next();
         })
-        .use("*", rateLimitMiddleware(createRateLimiter({ limit: requestLimit })))
+        .use("*", middleware)
         .get("/", (context) => context.text("ok"));
 
-const requestAs = async (app: Hono<AuthEnv>, user: string): Promise<Response> =>
-    app.request("/", {
-        headers: {
-            "x-user": user
-        }
-    });
+const requestWith = async (app: Hono<AuthEnv>, header: string, value: string): Promise<Response> =>
+    app.request("/", { headers: new Headers({ [header]: value }) });
 
-describe("rate limit middleware", () => {
-    it("answers over-limit requests with 429, Retry-After and no-store", async () => {
-        const app = buildApp();
+it("answers over-limit requests with 429, Retry-After and no-store", async () => {
+    const app = buildApp();
 
-        await requestAs(app, "user-a");
-        await requestAs(app, "user-a");
+    await requestWith(app, "x-user", "user-a");
+    await requestWith(app, "x-user", "user-a");
 
-        const limited = await requestAs(app, "user-a");
+    const limited = await requestWith(app, "x-user", "user-a");
 
-        expect(limited.status).toBe(tooManyRequests);
-        expect(limited.headers.get("retry-after")).toBe("60");
-        expect(limited.headers.get("cache-control")).toBe("no-store");
-    });
+    expect(limited.status).toBe(tooManyRequests);
+    expect(limited.headers.get("retry-after")).toBe("60");
+    expect(limited.headers.get("cache-control")).toBe("no-store");
+});
 
-    it("uses a supplied key, giving each client its own budget", async () => {
-        const app = new Hono<AuthEnv>()
-            .use(
-                "*",
-                createRateLimit({
-                    key: (context) => context.req.header("x-forwarded-for") ?? "unknown",
-                    limit: requestLimit
-                })
-            )
-            .get("/", (context) => context.text("ok"));
+it("uses a supplied key, giving each client its own budget", async () => {
+    const app = buildApp(
+        createRateLimit({
+            key: (context) => context.req.header("x-forwarded-for") ?? "unknown",
+            limit: requestLimit
+        })
+    );
 
-        const requestFrom = async (ip: string): Promise<Response> =>
-            app.request("/", {
-                headers: {
-                    "x-forwarded-for": ip
-                }
-            });
+    await requestWith(app, "x-forwarded-for", "203.0.113.1");
+    await requestWith(app, "x-forwarded-for", "203.0.113.1");
 
-        await requestFrom("203.0.113.1");
-        await requestFrom("203.0.113.1");
-
-        expect((await requestFrom("203.0.113.1")).status).toBe(tooManyRequests);
-        expect((await requestFrom("203.0.113.2")).status).toBe(ok);
-    });
+    expect((await requestWith(app, "x-forwarded-for", "203.0.113.1")).status).toBe(tooManyRequests);
+    expect((await requestWith(app, "x-forwarded-for", "203.0.113.2")).status).toBe(ok);
 });

@@ -3,23 +3,18 @@ import { httpStatus, noStore, orThrow } from "./lib/http";
 import { HTTPException } from "hono/http-exception";
 import { Hono } from "hono";
 
-const buildApp = (): Hono => {
-    const app = new Hono();
+const buildApp = (): Hono =>
+    new Hono()
+        .use("*", noStore)
+        .get("/ok", (context) => context.text("ok"))
+        .get("/fail", async () => {
+            await orThrow("bookmark.loadFailed", () => Promise.reject(new Error("failure")));
 
-    app.use("*", noStore);
-    app.get("/ok", (context) => context.text("ok"));
-    app.get("/fail", async () => {
-        await orThrow("bookmark.loadFailed", () => Promise.reject(new Error("failure")));
-
-        return new Response(null);
-    });
-
-    app.get("/missing", () => {
-        throw new HTTPException(httpStatus.notFound, { message: "missing" });
-    });
-
-    return app;
-};
+            return new Response(null);
+        })
+        .get("/missing", () => {
+            throw new HTTPException(httpStatus.notFound, { message: "missing" });
+        });
 
 describe("route error handling", () => {
     it("adds no-store to responses and converts a failed action to the JSON error body", async () => {
@@ -31,11 +26,7 @@ describe("route error handling", () => {
         expect(ok.headers.get("cache-control")).toBe("no-store");
         expect(failed.status).toBe(httpStatus.internalServerError);
         expect(failed.headers.get("cache-control")).toBe("no-store");
-        expect(await failed.json()).toMatchObject({
-            error: {
-                code: "bookmark.loadFailed"
-            }
-        });
+        expect(await failed.json()).toHaveProperty("error.code", "bookmark.loadFailed");
     });
 
     it("preserves HTTPException responses", async () => {

@@ -9,8 +9,8 @@ import { type } from "arktype";
 
 const signupCookieName = "signup-context";
 const tokenTtlMinutes = 2;
+
 const signupTokenTtlSeconds = tokenTtlMinutes * secondsPerMinute;
-const tokenTtlMs = signupTokenTtlSeconds * millisecondsPerSecond;
 
 const tokenPayload = type({
     email: "string >= 1",
@@ -33,7 +33,7 @@ const createSignupToken = ({ email, locale, name }: SignupInfo): string => {
     const payload = Buffer.from(
         JSON.stringify({
             email,
-            expiresAt: Date.now() + tokenTtlMs,
+            expiresAt: Date.now() + signupTokenTtlSeconds * millisecondsPerSecond,
             locale,
             name
         })
@@ -55,22 +55,16 @@ const setSignupCookie = (context: Context, token: string, secure: boolean): void
 const readSignupToken = (token: string): SignupInfo | null => {
     const [payload, signature] = token.split(".");
 
-    if (!payload || !signature) {
-        return null;
-    }
+    if (!payload || !signature) return null;
 
     const expected = Buffer.from(sign(payload));
     const actual = Buffer.from(signature);
 
-    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-        return null;
-    }
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
 
     const parsed = decodeTokenPayload(payload);
 
-    if (parsed instanceof type.errors || parsed.expiresAt <= Date.now()) {
-        return null;
-    }
+    if (parsed instanceof type.errors || parsed.expiresAt <= Date.now()) return null;
 
     return {
         email: parsed.email,

@@ -2,34 +2,15 @@ import { type TokenPermissions, parseTokenPermissions } from "../lib/account";
 import { auth } from "../lib/auth";
 import { mcpTokenLimiter } from "../lib/serverNetwork";
 
-interface McpTokenIdentity {
-    permissions: TokenPermissions;
-    token: string;
-    userId: string;
-}
-
 type McpAuthOutcome =
-    | {
-          identity: McpTokenIdentity;
-          status: "authenticated";
-      }
-    | {
-          retryAfterSeconds: number;
-          status: "rateLimited";
-      }
-    | {
-          status: "unauthorized";
-      };
+    | { identity: { permissions: TokenPermissions; token: string; userId: string }; status: "authenticated" }
+    | { retryAfterSeconds: number; status: "rateLimited" }
+    | { status: "unauthorized" };
 
 const authenticateMcpToken = async (request: Request): Promise<McpAuthOutcome> => {
-    const match = /^Bearer\s+(?<token>\S+)$/iu.exec(request.headers.get("authorization") ?? "");
-    const token = match?.groups?.["token"];
+    const token = /^Bearer\s+(?<token>\S+)$/iu.exec(request.headers.get("authorization") ?? "")?.groups?.["token"];
 
-    if (!token) {
-        return {
-            status: "unauthorized"
-        };
-    }
+    if (!token) return { status: "unauthorized" };
 
     const result = await auth.api.verifyApiKey({
         body: {
@@ -37,28 +18,19 @@ const authenticateMcpToken = async (request: Request): Promise<McpAuthOutcome> =
         }
     });
 
-    if (result.valid && result.key) {
-        const limited = await mcpTokenLimiter(result.key.id);
+    if (!result.valid || !result.key) return { status: "unauthorized" };
 
-        if (!limited.allowed) {
-            return {
-                retryAfterSeconds: limited.retryAfterSeconds,
-                status: "rateLimited"
-            };
-        }
+    const limited = await mcpTokenLimiter(result.key.id);
 
-        return {
-            identity: {
-                permissions: parseTokenPermissions(result.key.permissions),
-                token,
-                userId: result.key.referenceId
-            },
-            status: "authenticated"
-        };
-    }
+    if (!limited.allowed) return { retryAfterSeconds: limited.retryAfterSeconds, status: "rateLimited" };
 
     return {
-        status: "unauthorized"
+        identity: {
+            permissions: parseTokenPermissions(result.key.permissions),
+            token,
+            userId: result.key.referenceId
+        },
+        status: "authenticated"
     };
 };
 

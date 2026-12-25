@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { readdir } from "node:fs/promises";
 import { setupTestDatabase } from "./testDatabase";
 
@@ -8,33 +8,27 @@ const migrationDirectory = new URL("../../drizzle/", import.meta.url);
 const getDatabase = setupTestDatabase("empty");
 
 const countAppliedMigrations = async (): Promise<number> => {
-    const [row] = await getDatabase().$client<Array<{ count: number }>>`
-        select count(*)::int as count from drizzle.__drizzle_migrations
-    `;
+    const [row] = await getDatabase().$client<
+        Array<{ count: number }>
+    >`select count(*)::int as count from drizzle.__drizzle_migrations`;
 
     return row.count;
 };
 
-describe("startup migrations", () => {
-    it(
-        "creates the schema on an empty database and can run again",
-        async () => {
-            const { runMigrations } = await import("./migrate");
-            const migrationCount = (await readdir(migrationDirectory)).filter((name) => name.endsWith(".sql")).length;
+it("creates the schema on an empty database and can run again", { timeout: migrationTestTimeoutMs }, async () => {
+    const { runMigrations } = await import("./migrate");
+    const migrationCount = (await readdir(migrationDirectory)).filter((name) => name.endsWith(".sql")).length;
 
-            await runMigrations();
+    await runMigrations();
 
-            const [table] = await getDatabase().$client<Array<{ name: string | null }>>`
-                select to_regclass('public.bookmarks') as name
-            `;
+    const [table] = await getDatabase().$client<
+        Array<{ name: string | null }>
+    >`select to_regclass('public.bookmarks') as name`;
 
-            expect(table.name).toBe("bookmarks");
-            expect(await countAppliedMigrations()).toBe(migrationCount);
+    expect(table.name).toBe("bookmarks");
+    expect(await countAppliedMigrations()).toBe(migrationCount);
 
-            await runMigrations();
+    await runMigrations();
 
-            expect(await countAppliedMigrations()).toBe(migrationCount);
-        },
-        migrationTestTimeoutMs
-    );
+    expect(await countAppliedMigrations()).toBe(migrationCount);
 });

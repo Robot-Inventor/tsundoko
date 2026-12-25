@@ -14,12 +14,7 @@ import { httpStatus } from "./lib/http";
 import { type } from "arktype";
 import { validator } from "hono/validator";
 
-const imageRequestLimit = 5000;
-const imageCacheControl = "private, max-age=2592000, immutable";
-const proxyCacheControl = "private, max-age=86400";
-
-const imageRateLimit = rateLimitMiddleware(createRateLimiter({ limit: imageRequestLimit }));
-
+const imageRateLimit = rateLimitMiddleware(createRateLimiter({ limit: 5000 }));
 const bookmarkId = type("string.uuid");
 
 const imageIdQuery = validator("query", (value): string | null => {
@@ -37,33 +32,25 @@ const rateLimited = (context: Context<AuthEnv>): Response => {
 
 const serveCached = (context: Context<AuthEnv>, webp: Uint8Array<ArrayBuffer>): Response => {
     context.header("content-type", "image/webp");
-    context.header("Cache-Control", imageCacheControl);
+    context.header("Cache-Control", "private, max-age=2592000, immutable");
 
     return context.body(webp);
 };
 
 const serveImage = async (context: Context<AuthEnv>, imageUrl: string | null): Promise<Response> => {
-    if (!imageUrl) {
-        return context.body(null, httpStatus.notFound);
-    }
+    if (!imageUrl) return context.body(null, httpStatus.notFound);
 
     try {
         const image = await runImageOutbound(context.get("userId"), () => fetchValidImage(imageUrl));
 
-        if (!image) {
-            return context.body(null, httpStatus.badGateway);
-        }
+        if (!image) return context.body(null, httpStatus.badGateway);
 
         context.header("content-type", image.mediaType);
-        context.header("Cache-Control", proxyCacheControl);
+        context.header("Cache-Control", "private, max-age=86400");
 
         return context.body(image.bytes);
     } catch (error) {
-        if (error instanceof RateLimiterRes) {
-            return rateLimited(context);
-        }
-
-        return context.body(null, httpStatus.badGateway);
+        return error instanceof RateLimiterRes ? rateLimited(context) : context.body(null, httpStatus.badGateway);
     }
 };
 
@@ -75,38 +62,24 @@ const fillCache = async (
     try {
         const cached = await runImageOutbound(context.get("userId"), fill);
 
-        if (cached) {
-            return serveCached(context, cached);
-        }
+        if (cached) return serveCached(context, cached);
     } catch (error) {
-        if (error instanceof RateLimiterRes) {
-            return rateLimited(context);
-        }
+        if (error instanceof RateLimiterRes) return rateLimited(context);
     }
 
     return serveImage(context, fallbackUrl);
 };
 
-const loadImageBookmark = async (
-    context: Context<AuthEnv>,
-    id: string | null
-): Promise<{ faviconUrl: string | null; thumbnailUrl: string | null; url: string } | null> =>
-    id ? getBookmarkImageUrls(id, context.get("userId")) : null;
-
 const imageApi = new Hono<AuthEnv>()
     .get("/api/thumbnail", imageRateLimit, imageIdQuery, async (context) => {
         const id = context.req.valid("query");
-        const bookmark = await loadImageBookmark(context, id);
+        const bookmark = id ? await getBookmarkImageUrls(id, context.get("userId")) : null;
 
-        if (!id || !bookmark) {
-            return context.body(null, httpStatus.notFound);
-        }
+        if (!id || !bookmark) return context.body(null, httpStatus.notFound);
 
         const stored = await readThumbnail(id);
 
-        if (stored) {
-            return serveCached(context, stored);
-        }
+        if (stored) return serveCached(context, stored);
 
         const { thumbnailUrl } = bookmark;
 
@@ -117,18 +90,15 @@ const imageApi = new Hono<AuthEnv>()
         );
     })
     .get("/api/favicon", imageRateLimit, imageIdQuery, async (context) => {
-        const bookmark = await loadImageBookmark(context, context.req.valid("query"));
+        const id = context.req.valid("query");
+        const bookmark = id ? await getBookmarkImageUrls(id, context.get("userId")) : null;
 
-        if (!bookmark) {
-            return context.body(null, httpStatus.notFound);
-        }
+        if (!bookmark) return context.body(null, httpStatus.notFound);
 
         const { hostname } = new URL(bookmark.url);
         const stored = await readFavicon(hostname);
 
-        if (stored) {
-            return serveCached(context, stored);
-        }
+        if (stored) return serveCached(context, stored);
 
         return fillCache(context, () => cacheRemoteFavicon(hostname, bookmark.faviconUrl), googleFaviconUrl(hostname));
     });

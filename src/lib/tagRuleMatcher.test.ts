@@ -1,12 +1,17 @@
 import { type TagRuleCondition, type TagRuleInput, evaluateTagRules, isOperatorAllowed } from "./tags";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 type Field = TagRuleCondition["field"];
 type Operator = TagRuleCondition["operator"];
+type Logic = TagRuleCondition["logic"];
 
-const cond = (field: Field, value: string, operator: Operator = "contains"): TagRuleCondition => ({
+const cond = (
+    field: Field,
+    value: string,
+    { logic = "and", operator = "contains" }: { logic?: Logic; operator?: Operator } = {}
+): TagRuleCondition => ({
     field,
-    logic: "and",
+    logic,
     operator,
     value
 });
@@ -19,86 +24,63 @@ const page: TagRuleInput = {
 
 const matches = (condition: TagRuleCondition, input = page): boolean => evaluateTagRules([condition], input);
 
-describe("evaluateTagRules", () => {
-    it("matches text fields case-insensitively and treats missing content as empty", () => {
-        const empty = {
-            ...page,
-            content: null
-        } as const;
+it("matches text fields case-insensitively and treats missing content as empty", () => {
+    const empty = {
+        ...page,
+        content: null
+    } as const;
 
-        expect(matches(cond("title", "京都"))).toBe(true);
-        expect(matches(cond("title", "大阪", "notContains"))).toBe(true);
-        expect(matches(cond("content", "歴史"))).toBe(true);
-        expect(matches(cond("content", "歴史"), empty)).toBe(false);
-        expect(matches(cond("content", "広告", "notContains"), empty)).toBe(true);
-        expect(matches(cond("url", "EXAMPLE.COM/kyoto"))).toBe(true);
-        expect(matches(cond("url", "kyoto", "notContains"))).toBe(false);
-    });
-
-    it.each([
-        ["example.com", page.url, true],
-        ["https://example.com", "http://example.com", true],
-        ["example.com", "https://www.example.com/a", false],
-        ["example.com", "https://badexample.com/a", false],
-        ["example.com", "not a url", false],
-        ["例え.jp", "https://xn--r8jz45g.jp/", true],
-        ["例え.jp", "https://www.例え.jp/", false]
-    ] as const)("matches host %s against %s", (host, url, expected) => {
-        expect(matches(cond("host", host, "matches"), { ...page, url })).toBe(expected);
-    });
-
-    it("evaluates AND before OR without nesting", () => {
-        const rules = [
-            cond("title", "東京"),
-            {
-                ...cond("title", "京都", "notContains"),
-                logic: "or"
-            },
-            {
-                ...cond("host", "example.com", "matches"),
-                logic: "and"
-            }
-        ] as const;
-
-        expect(evaluateTagRules(rules, page)).toBe(false);
-        expect(evaluateTagRules(rules, { ...page, title: "東京の歴史", url: "https://other.example/kyoto" })).toBe(
-            true
-        );
-    });
-
-    it("splits OR groups by the connector written before each condition", () => {
-        const rules = [
-            cond("title", "東京"),
-            cond("title", "京都"),
-            {
-                ...cond("title", "大阪"),
-                logic: "or"
-            }
-        ] as const;
-
-        expect(evaluateTagRules(rules, page)).toBe(false);
-        expect(evaluateTagRules(rules, { ...page, title: "大阪の歴史" })).toBe(true);
-    });
-
-    it("ignores the first connector and treats no conditions as no match", () => {
-        expect(matches({ ...cond("title", "京都"), logic: "or" })).toBe(true);
-        expect(evaluateTagRules([], page)).toBe(false);
-    });
+    expect(matches(cond("title", "京都"))).toBe(true);
+    expect(matches(cond("title", "大阪", { operator: "notContains" }))).toBe(true);
+    expect(matches(cond("content", "歴史"))).toBe(true);
+    expect(matches(cond("content", "歴史"), empty)).toBe(false);
+    expect(matches(cond("content", "広告", { operator: "notContains" }), empty)).toBe(true);
+    expect(matches(cond("url", "EXAMPLE.COM/kyoto"))).toBe(true);
+    expect(matches(cond("url", "kyoto", { operator: "notContains" }))).toBe(false);
 });
 
-describe("isOperatorAllowed", () => {
-    it("allows the matches operator only for the host field", () => {
-        const cases: Array<[Field, Operator, boolean]> = [
-            ["host", "matches", true],
-            ["url", "matches", false],
-            ["title", "matches", false],
-            ["content", "matches", false],
-            ["url", "contains", true],
-            ["title", "notContains", true]
-        ];
+it.each([
+    ["example.com", page.url, true],
+    ["https://example.com", "http://example.com", true],
+    ["example.com", "https://www.example.com/a", false],
+    ["example.com", "https://badexample.com/a", false],
+    ["example.com", "not a url", false],
+    ["例え.jp", "https://xn--r8jz45g.jp/", true],
+    ["例え.jp", "https://www.例え.jp/", false]
+] as const)("matches host %s against %s", (host, url, expected) => {
+    expect(matches(cond("host", host, { operator: "matches" }), { ...page, url })).toBe(expected);
+});
 
-        for (const [field, operator, expected] of cases) {
-            expect(isOperatorAllowed(field, operator), `${field} ${operator}`).toBe(expected);
-        }
-    });
+it("evaluates AND before OR without nesting", () => {
+    const rules = [
+        cond("title", "東京"),
+        cond("title", "京都", { logic: "or", operator: "notContains" }),
+        cond("host", "example.com", { logic: "and", operator: "matches" })
+    ] as const;
+
+    expect(evaluateTagRules(rules, page)).toBe(false);
+    expect(evaluateTagRules(rules, { ...page, title: "東京の歴史", url: "https://other.example/kyoto" })).toBe(true);
+});
+
+it("splits OR groups by the connector written before each condition", () => {
+    const rules = [cond("title", "東京"), cond("title", "京都"), cond("title", "大阪", { logic: "or" })] as const;
+
+    expect(evaluateTagRules(rules, page)).toBe(false);
+    expect(evaluateTagRules(rules, { ...page, title: "大阪の歴史" })).toBe(true);
+});
+
+it("ignores the first connector and treats no conditions as no match", () => {
+    expect(matches({ ...cond("title", "京都"), logic: "or" })).toBe(true);
+    expect(evaluateTagRules([], page)).toBe(false);
+});
+
+it.each([
+    ["host", "matches", true],
+    ["url", "matches", false],
+    ["title", "matches", false],
+    ["content", "matches", false],
+    ["url", "contains", true],
+    ["title", "notContains", true]
+] as const)("isOperatorAllowed(%s, %s)", (field, operator, expected) => {
+    expect(isOperatorAllowed(field, operator), `${field} ${operator}`).toBe(expected);
 });

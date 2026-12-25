@@ -46,9 +46,7 @@ const captureBookmarkLists = (queryClient: QueryClient): readonly QuerySnapshot[
 const applyActionToData = (key: QueryKey, data: BookmarkListData, { bookmark, kind }: ListChange): BookmarkListData => {
     const filter = parseBookmarkListFilter(key);
 
-    if (!filter) {
-        return data;
-    }
+    if (!filter) return data;
 
     const belongs =
         targetScope[kind] === filter.scope &&
@@ -56,9 +54,7 @@ const applyActionToData = (key: QueryKey, data: BookmarkListData, { bookmark, ki
         (filter.readingTime === null || filter.readingTime === readingTimeRange(bookmark.readingTime)) &&
         (!filter.tag || bookmark.tags.some((name) => tagNameKey(name) === tagNameKey(filter.tag)));
 
-    if (kind === "add" && !belongs) {
-        return data;
-    }
+    if (kind === "add" && !belongs) return data;
 
     const pages = kind === "add" ? data.pages : removeBookmarkFromPages(data.pages, bookmark.id);
 
@@ -70,19 +66,17 @@ const applyActionToData = (key: QueryKey, data: BookmarkListData, { bookmark, ki
 
 const applyOptimisticAction = (queryClient: QueryClient, action: ListChange): void => {
     captureBookmarkLists(queryClient).forEach(([key, current]) => {
-        if (current) {
-            const next = applyActionToData(key, current, action);
-            if (next !== current) {
-                queryClient.setQueryData(key, next);
-            }
+        if (!current) return;
+
+        const next = applyActionToData(key, current, action);
+        if (next !== current) {
+            queryClient.setQueryData(key, next);
         }
     });
 };
 
 const restoreBookmarkLists = (queryClient: QueryClient, snapshots: readonly QuerySnapshot[]): void => {
-    snapshots.forEach(([key, data]) => {
-        queryClient.setQueryData(key, data);
-    });
+    snapshots.forEach(([key, data]) => queryClient.setQueryData(key, data));
 };
 
 const applyActionToSnapshots = (snapshots: readonly QuerySnapshot[], action: ListChange): readonly QuerySnapshot[] =>
@@ -109,9 +103,7 @@ const sendActionRequest = async ({ bookmark, kind }: PendingBookmarkAction): Pro
                   actionRequestOptions
               );
 
-    if (!response.ok) {
-        throw new Error("Bookmark action failed.");
-    }
+    if (!response.ok) throw new Error("Bookmark action failed.");
 
     return response;
 };
@@ -123,6 +115,7 @@ const toBookmark = (saved: SavedBookmark): Bookmark => ({
 });
 
 type BookmarkWriteFailure = "auth" | "invalid" | "rateLimit" | "save";
+
 type BookmarkWriteResult<TFailure extends string> =
     | { bookmark: Bookmark }
     | { failure: BookmarkWriteFailure | TFailure };
@@ -143,13 +136,15 @@ const requestSavedBookmark = async <TFailure extends string>(
     try {
         const response = await request();
 
-        return response.ok
-            ? {
-                  bookmark: toBookmark(await response.json())
-              }
-            : {
-                  failure: failures[response.status] ?? commonFailures[response.status] ?? "save"
-              };
+        if (!response.ok) {
+            return {
+                failure: failures[response.status] ?? commonFailures[response.status] ?? "save"
+            };
+        }
+
+        return {
+            bookmark: toBookmark(await response.json())
+        };
     } catch {
         return {
             failure: "save"
@@ -158,7 +153,9 @@ const requestSavedBookmark = async <TFailure extends string>(
 };
 
 type AddFailure = "duplicate" | "fetch";
+
 type AddBookmarkFailure = BookmarkWriteFailure | AddFailure;
+
 type AddBookmarkResult = BookmarkWriteResult<AddFailure>;
 
 const requestBookmark = (url: URL, tags: string[] = []): Promise<AddBookmarkResult> =>
@@ -177,6 +174,7 @@ const requestBookmark = (url: URL, tags: string[] = []): Promise<AddBookmarkResu
     );
 
 type UpdateBookmarkFailure = BookmarkWriteFailure | "notFound";
+
 type UpdateBookmarkResult = BookmarkWriteResult<"notFound">;
 
 interface UpdateBookmarkInput {
@@ -211,9 +209,7 @@ const fetchBookmarks = async ({
         }
     });
 
-    if (!response.ok) {
-        throw new Error("Could not load bookmarks.");
-    }
+    if (!response.ok) throw new Error("Could not load bookmarks.");
 
     const page = await response.json();
 

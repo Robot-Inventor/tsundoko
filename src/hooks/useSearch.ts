@@ -7,41 +7,25 @@ import { usePresentedLocation } from "./usePresentedLocation";
 const initialItemCount = 1;
 const noColumns = 0;
 
-const countColumns = (grid: HTMLElement): number => {
-    const tracks = getComputedStyle(grid).gridTemplateColumns;
-
-    return tracks === "none" ? noColumns : tracks.split(" ").length;
-};
-
-interface ViewportItemCount {
-    firstViewCount: number;
-    gridRef: (element: HTMLElement | null) => void;
-}
-
-const useViewportItemCount = (): ViewportItemCount => {
+const useViewportItemCount = (): { firstViewCount: number; gridRef: (element: HTMLElement | null) => void } => {
     const [grid, setGrid] = useState<HTMLElement | null>(null);
     const [firstViewCount, setFirstViewCount] = useState(initialItemCount);
 
     useLayoutEffect(() => {
-        if (!grid) {
-            return;
-        }
+        if (!grid) return;
 
         const measure = (): void => {
             const firstItem = grid.firstElementChild;
 
-            if (!firstItem) {
-                return;
-            }
+            if (!firstItem) return;
 
-            const next = countFirstViewItems({
-                columns: countColumns(grid),
-                gridTop: grid.getBoundingClientRect().top,
-                rowHeight: firstItem.getBoundingClientRect().height,
-                viewportHeight: window.innerHeight
-            });
+            const tracks = getComputedStyle(grid).gridTemplateColumns;
+            const columns = tracks === "none" ? noColumns : tracks.split(" ").length;
+            const gridTop = grid.getBoundingClientRect().top;
+            const rowHeight = firstItem.getBoundingClientRect().height;
+            const viewportHeight = window.innerHeight;
 
-            setFirstViewCount((current) => (current === next ? current : next));
+            setFirstViewCount(countFirstViewItems({ columns, gridTop, rowHeight, viewportHeight }));
         };
 
         measure();
@@ -96,7 +80,7 @@ const useSearchShortcuts = (searchEnabled: boolean, closeSearch: () => void, foc
             const shortcut =
                 searchEnabled &&
                 !event.altKey &&
-                ((modifier && !event.shiftKey && event.code === "KeyK") || (!modifier && event.key === "/" && !typing));
+                (modifier ? event.code === "KeyK" && !event.shiftKey : event.key === "/" && !typing);
 
             if (shortcut) {
                 event.preventDefault();
@@ -246,11 +230,9 @@ const SearchContext = createContext<UseSearchResult | null>(null);
 const useSearchContext = (): UseSearchResult => {
     const context = useContext(SearchContext);
 
-    if (!context) {
-        throw new Error("useSearchContext requires the search context from AppLayout.");
-    }
+    if (!context) throw new Error("useSearchContext requires the search context from AppLayout.");
 
     return context;
 };
 
-export { desktopLayout, SearchContext, useSearch, useSearchContext, type UseSearchResult, useViewportItemCount };
+export { useViewportItemCount, desktopLayout, type UseSearchResult, useSearch, SearchContext, useSearchContext };

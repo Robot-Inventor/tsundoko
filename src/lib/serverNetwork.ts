@@ -10,9 +10,7 @@ const userAgent =
     "Mozilla/5.0 (compatible; tsundoko/1.0; +https://github.com/Robot-Inventor/tsundoko; purpose=link-preview; like-twitterbot)";
 
 const parseContentType = (value?: string | null): MIMEType | null => {
-    if (!value) {
-        return null;
-    }
+    if (!value) return null;
 
     try {
         return new MIMEType(value);
@@ -28,9 +26,7 @@ const readCappedBody = async (body: ReadableStream<Uint8Array>, maxBytes: number
     for await (const chunk of body) {
         size += chunk.byteLength;
 
-        if (size > maxBytes) {
-            throw new Error("Response body exceeded its size limit");
-        }
+        if (size > maxBytes) throw new Error("Response body exceeded its size limit");
 
         chunks.push(chunk);
     }
@@ -38,16 +34,12 @@ const readCappedBody = async (body: ReadableStream<Uint8Array>, maxBytes: number
     return Buffer.concat(chunks, size);
 };
 
-const rateLimitWindowSeconds = secondsPerMinute;
-
 type RateLimitResult = { allowed: true } | { allowed: false; retryAfterSeconds: number };
 
 type RateLimitKey = (context: Context<AuthEnv>) => string;
 
-const userIdRateLimitKey: RateLimitKey = (context) => context.get("userId");
-
 const createRateLimiter = ({ limit }: { limit: number }) => {
-    const limiter = new RateLimiterMemory({ duration: rateLimitWindowSeconds, points: limit });
+    const limiter = new RateLimiterMemory({ duration: secondsPerMinute, points: limit });
 
     return async (key: string): Promise<RateLimitResult> => {
         try {
@@ -57,9 +49,7 @@ const createRateLimiter = ({ limit }: { limit: number }) => {
                 allowed: true
             };
         } catch (error) {
-            if (!(error instanceof RateLimiterRes)) {
-                throw error;
-            }
+            if (!(error instanceof RateLimiterRes)) throw error;
 
             return {
                 allowed: false,
@@ -71,7 +61,7 @@ const createRateLimiter = ({ limit }: { limit: number }) => {
 
 const rateLimitMiddleware = (
     consume: (key: string) => Promise<RateLimitResult>,
-    key: RateLimitKey = userIdRateLimitKey
+    key: RateLimitKey = (context) => context.get("userId")
 ): MiddlewareHandler<AuthEnv> =>
     defineMiddleware<AuthEnv>(async (context, next) => {
         const result = await consume(key(context));
@@ -86,18 +76,25 @@ const rateLimitMiddleware = (
         return next();
     });
 
-const createRateLimit = ({ limit, key }: { limit: number; key?: RateLimitKey }): MiddlewareHandler<AuthEnv> =>
+const createRateLimit = ({ key, limit }: { key?: RateLimitKey; limit: number }): MiddlewareHandler<AuthEnv> =>
     rateLimitMiddleware(createRateLimiter({ limit }), key);
 
 const bookmarkListLimiter = createRateLimiter({ limit: 60 });
+
 const bookmarkWriteLimiter = createRateLimiter({ limit: 30 });
+
 const tagListLimiter = createRateLimiter({ limit: 60 });
+
 const tagWriteLimiter = createRateLimiter({ limit: 30 });
+
 const mcpTokenLimiter = createRateLimiter({ limit: 120 });
 
 const bookmarkListRateLimit = rateLimitMiddleware(bookmarkListLimiter);
+
 const bookmarkWriteRateLimit = rateLimitMiddleware(bookmarkWriteLimiter);
+
 const tagListRateLimit = rateLimitMiddleware(tagListLimiter);
+
 const tagWriteRateLimit = rateLimitMiddleware(tagWriteLimiter);
 
 const maxConcurrentOutboundFetches = 8;
@@ -138,6 +135,7 @@ const createGate = (maxConcurrent: number, maxPerKey: number) => {
 };
 
 const runOutbound = createGate(maxConcurrentOutboundFetches, maxConcurrentPerKey);
+
 const runImageOutbound = createGate(maxConcurrentImageFetches, maxConcurrentImagePerKey);
 
 const ipv4Family = 4;
@@ -162,6 +160,7 @@ const blockedIPv4Subnets = [
 ] as const;
 
 const allowedIPv6Subnets = [["2000::", "3"]] as const;
+
 const blockedIPv6Subnets = [
     ["2001::", "23"],
     ["2001:db8::", "32"],
@@ -180,9 +179,10 @@ const addSubnets = (
 };
 
 const blockedIPv4 = new BlockList();
-const allowedIPv6 = new BlockList();
-const blockedIPv6 = new BlockList();
 
+const allowedIPv6 = new BlockList();
+
+const blockedIPv6 = new BlockList();
 addSubnets(blockedIPv4, blockedIPv4Subnets, "ipv4");
 addSubnets(allowedIPv6, allowedIPv6Subnets, "ipv6");
 addSubnets(blockedIPv6, blockedIPv6Subnets, "ipv6");
@@ -190,13 +190,9 @@ addSubnets(blockedIPv6, blockedIPv6Subnets, "ipv6");
 const isPublicAddress = (address: string): boolean => {
     const family = isIP(address);
 
-    if (family === ipv4Family) {
-        return !blockedIPv4.check(address, "ipv4");
-    }
+    if (family === ipv4Family) return !blockedIPv4.check(address, "ipv4");
 
-    if (family === ipv6Family) {
-        return allowedIPv6.check(address, "ipv6") && !blockedIPv6.check(address, "ipv6");
-    }
+    if (family === ipv6Family) return allowedIPv6.check(address, "ipv6") && !blockedIPv6.check(address, "ipv6");
 
     return false;
 };

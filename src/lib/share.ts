@@ -7,6 +7,8 @@ const sharedContent = type({
     "url?": "string"
 });
 
+type SharedContent = typeof sharedContent.infer;
+
 const shareContentFields = ["text", "title", "url"] as const satisfies ReadonlyArray<keyof SharedContent>;
 
 const sharePath = "/share";
@@ -31,9 +33,7 @@ const requiresShareConfirmation = (search: { confirm?: string }, trustedLaunch: 
 const takeTrustedShareLaunch = (): boolean => {
     const meta = document.querySelector(`meta[name="${shareLaunchMetaName}"][content="${trustedShareLaunchContent}"]`);
 
-    if (!meta) {
-        return false;
-    }
+    if (!meta) return false;
 
     meta.remove();
 
@@ -47,9 +47,7 @@ const ensureShareConfirmation = (href: string): string => {
     const alreadyMarked = url.searchParams.get("confirm") === "1";
     const leaveUnchanged = notConfirmableShare || alreadyMarked || !carriesShareContent;
 
-    if (leaveUnchanged) {
-        return href;
-    }
+    if (leaveUnchanged) return href;
 
     url.searchParams.set("confirm", "1");
 
@@ -70,8 +68,6 @@ const pickSharedContent = (source: Record<string, unknown>): SharedContent => {
     return content;
 };
 
-type SharedContent = typeof sharedContent.infer;
-
 interface ShareRequest {
     requiresConfirmation: boolean;
     urls: string[];
@@ -83,29 +79,21 @@ const isInternalShare = (state: unknown): boolean =>
 const urlInText = /https?:\/\/[^\s<>"'`]+/giu;
 
 const authorityPattern = /^(?<head>https?:\/\/[^/?#]*)(?<tail>.*)$/iu;
+
+const trailingPunctuation = /[.,;:!?、。'"”’）】》」』]+$/u;
+
 const asciiAuthority = (candidate: string): string => {
-    const parts = authorityPattern.exec(candidate);
-
-    if (!parts?.groups) {
-        return candidate;
-    }
-
-    const head = parts.groups["head"] ?? "";
-    const tail = parts.groups["tail"] ?? "";
+    const { head = "", tail = "" } = authorityPattern.exec(candidate)?.groups ?? {};
     const [asciiHead = ""] = head.split(/[^\x20-\x7E]/u);
 
     return asciiHead.replace(/^https?:\/\//iu, "").includes(".") ? `${asciiHead}${tail}` : candidate;
 };
 
-const trailingPunctuation = /[.,;:!?、。'"”’）】》」』]+$/u;
-
 const trimUnbalancedParenthesis = (candidate: string): string =>
     candidate.endsWith(")") && !candidate.includes("(") ? candidate.replace(/\)$/u, "") : candidate;
 
 const urlsIn = (value: string | undefined): URL[] => {
-    if (!value) {
-        return [];
-    }
+    if (!value) return [];
 
     return Array.from(value.matchAll(urlInText), (match) =>
         parseBookmarkUrl(trimUnbalancedParenthesis(asciiAuthority(match[0]).replace(trailingPunctuation, "")))
@@ -116,9 +104,7 @@ const extractSharedUrls = ({ text, title, url }: SharedContent): URL[] => {
     for (const value of [url, text, title]) {
         const urls = urlsIn(value);
 
-        if (urls.length) {
-            return [...new Map(urls.map((candidate) => [candidate.href, candidate])).values()];
-        }
+        if (urls.length) return [...new Map(urls.map((candidate) => [candidate.href, candidate])).values()];
     }
 
     return [];
@@ -143,13 +129,9 @@ const getShareVersion = (): string => `${shareId}:${getLogoutId() ?? ""}`;
 
 const savePendingShare = (content: SharedContent, version = getShareVersion()): { pendingShareId?: string } | null => {
     const logoutId = getLogoutId();
-    if (version !== getShareVersion()) {
-        return null;
-    }
+    if (version !== getShareVersion()) return null;
 
-    if (!Object.keys(content).length) {
-        return {};
-    }
+    if (!Object.keys(content).length) return {};
 
     const id = crypto.randomUUID();
     const expiresAt = Date.now() + lifetimeMs;
@@ -173,9 +155,7 @@ const invalidatePendingShares = (): void => {
 const readPendingShare = (id: string | undefined): SharedContent | null => {
     const stored = sessionStorage.getItem(pendingShareKey);
 
-    if (stored === null) {
-        return null;
-    }
+    if (stored === null) return null;
 
     const parsed = pendingShare(stored);
     const invalid =
@@ -194,9 +174,7 @@ const hasPendingShare = (id?: string): boolean => readPendingShare(id) !== null;
 
 const takePendingShare = (id: string | undefined): ShareRequest | null => {
     const content = readPendingShare(id);
-    if (!content) {
-        return null;
-    }
+    if (!content) return null;
 
     clearPendingShare();
 
@@ -210,25 +188,18 @@ const urlDragTypes = ["text/uri-list", "text/plain"] as const;
 
 const isUrlDrag = (types: readonly string[]): boolean => urlDragTypes.some((candidate) => types.includes(candidate));
 
-interface DropData {
-    text: string;
-    uriList: string;
-}
-
-const urlsFromDrop = ({ text, uriList }: DropData): URL[] => extractSharedUrls({ text, url: uriList });
+const urlsFromDrop = ({ text, uriList }: { text: string; uriList: string }): URL[] =>
+    extractSharedUrls({ text, url: uriList });
 
 const urlsFromPaste = (text: string): URL[] => extractSharedUrls({ text });
 
 const appPaths = ["/", "/archive", "/settings", "/share"] as const;
+
 const tagPath = /^\/tags\/[^/?#]+$/u;
 
-const isRelativePath = (value: unknown): value is string =>
-    typeof value === "string" && value.startsWith("/") && !value.startsWith("//");
-
 const isLoginRedirect = (value: unknown): value is string => {
-    if (!isRelativePath(value)) {
-        return false;
-    }
+    if (typeof value !== "string") return false;
+    if (!value.startsWith("/") || value.startsWith("//")) return false;
 
     const url = new URL(value, shareLaunchOrigin);
 

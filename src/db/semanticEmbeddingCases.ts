@@ -1,125 +1,77 @@
-import {
-    bookmarkIds,
-    catDimension,
-    dogDimension,
-    embeddingOf,
-    embeddingState,
-    saveSemanticBookmark,
-    selectedValue,
-    semanticUserId,
-    unsetValue
-} from "./semanticSearchFixture";
+import * as fixture from "./semanticSearchFixture";
 import { expect } from "vitest";
 
+const saveCaseBookmark = (path: string, title: string, content: string | null = null): Promise<string> =>
+    fixture.saveSemanticBookmark({ content, owner: fixture.semanticUserId, path, title });
+
+const editBookmarkTitle = async (id: string, title: string, tags?: string[]): Promise<{ tags: string[] } | null> => {
+    const { updateBookmark } = await import("./bookmarkUpdate");
+
+    return updateBookmark({ id, tags: tags ?? [], title, userId: fixture.semanticUserId });
+};
+
+const expectCatEmbedding = async (id: string): Promise<void> => {
+    const embedding = await fixture.embeddingOf(id);
+
+    expect(embedding?.[fixture.catDimension]).toBe(fixture.selectedValue);
+    expect(embedding?.[fixture.dogDimension]).toBe(fixture.unsetValue);
+};
+
 const keepsEditedEmbeddingOnProviderFailure = async (): Promise<void> => {
-    const [{ updateBookmark }, id] = await Promise.all([
-        import("./bookmarkUpdate"),
-        saveSemanticBookmark({
-            content: null,
-            owner: semanticUserId,
-            path: "edit-vector",
-            title: "Canine notes"
-        })
-    ]);
+    const id = await saveCaseBookmark("edit-vector", "Canine notes");
 
-    await updateBookmark({
-        id,
-        tags: [],
-        title: "Cat notes",
-        userId: semanticUserId
-    });
+    await editBookmarkTitle(id, "Cat notes");
 
-    const edited = await embeddingOf(id);
+    await expectCatEmbedding(id);
 
-    expect(edited?.[catDimension]).toBe(selectedValue);
-    expect(edited?.[dogDimension]).toBe(unsetValue);
-
-    embeddingState.fail = true;
+    fixture.embeddingState.fail = true;
 
     try {
-        await updateBookmark({
-            id,
-            tags: [],
-            title: "Dog notes",
-            userId: semanticUserId
-        });
+        await editBookmarkTitle(id, "Dog notes");
     } finally {
-        embeddingState.fail = false;
+        fixture.embeddingState.fail = false;
     }
 
-    const preserved = await embeddingOf(id);
-
-    expect(preserved?.[catDimension]).toBe(selectedValue);
-    expect(preserved?.[dogDimension]).toBe(unsetValue);
+    await expectCatEmbedding(id);
 };
 
 const skipsEmbeddingOnUnchangedEdit = async (): Promise<void> => {
-    const [{ updateBookmark }, id] = await Promise.all([
-        import("./bookmarkUpdate"),
-        saveSemanticBookmark({
-            content: null,
-            owner: semanticUserId,
-            path: "no-op-edit",
-            title: "Cat notes"
-        })
-    ]);
+    const id = await saveCaseBookmark("no-op-edit", "Cat notes");
 
-    const requested = embeddingState.requests;
+    const requested = fixture.embeddingState.requests;
 
-    await updateBookmark({
-        id,
-        tags: [],
-        title: "Cat notes",
-        userId: semanticUserId
-    });
+    await editBookmarkTitle(id, "Cat notes");
 
-    expect(embeddingState.requests).toBe(requested);
+    expect(fixture.embeddingState.requests).toBe(requested);
 };
 
 const skipsEmbeddingOnEquivalentTags = async (): Promise<void> => {
-    const [{ updateBookmark }, id] = await Promise.all([
-        import("./bookmarkUpdate"),
-        saveSemanticBookmark({
-            content: null,
-            owner: semanticUserId,
-            path: "no-op-tags",
-            tags: ["B", "A"],
-            title: "Cat notes"
-        })
-    ]);
+    const id = await saveCaseBookmark("no-op-tags", "Cat notes");
 
-    const requested = embeddingState.requests;
-    const updated = await updateBookmark({
-        id,
-        tags: ["a", "b"],
-        title: "Cat notes",
-        userId: semanticUserId
-    });
+    await editBookmarkTitle(id, "Cat notes", ["B", "A"]);
 
-    expect(embeddingState.requests).toBe(requested);
+    const requested = fixture.embeddingState.requests;
+    const updated = await editBookmarkTitle(id, "Cat notes", ["a", "b"]);
+
+    expect(fixture.embeddingState.requests).toBe(requested);
     expect(updated?.tags).toEqual(["A", "B"]);
 };
 
 const clearsStaleEmbeddings = async (): Promise<void> => {
-    const [{ backfillEmbeddings }, dogId] = await Promise.all([
-        import("./backfill"),
-        saveSemanticBookmark({
-            content: "canine",
-            owner: semanticUserId,
-            path: "force",
-            title: "Animals"
-        })
+    const [dogId, { backfillEmbeddings }] = await Promise.all([
+        saveCaseBookmark("force", "Animals", "canine"),
+        import("./backfill")
     ]);
 
-    embeddingState.fail = true;
+    fixture.embeddingState.fail = true;
 
     try {
         await backfillEmbeddings(true);
     } finally {
-        embeddingState.fail = false;
+        fixture.embeddingState.fail = false;
     }
 
-    expect(await bookmarkIds("dog")).not.toContain(dogId);
+    expect(await fixture.bookmarkIds("dog")).not.toContain(dogId);
 };
 
 export {

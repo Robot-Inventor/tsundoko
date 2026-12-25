@@ -14,20 +14,17 @@ interface PasskeyError {
 }
 
 const minimumPasskeysForDeletion = 2;
+const passkeyEditingMinutes = 15;
+
+const passkeyEditingMs = passkeyEditingMinutes * secondsPerMinute * millisecondsPerSecond;
 
 const toPasskeyError = (error: { code?: string | undefined; message?: string | undefined }): PasskeyError => ({
     code: error.code ?? "",
     message: error.message ?? ""
 });
 
-const fallbackPasskeyName = "Passkey";
-
-const passkeyEditingMinutes = 15;
-
-const passkeyEditingSeconds = passkeyEditingMinutes * secondsPerMinute;
-
 const getPasskeyEditingDeadline = (sessionStartedAt: Date): Date =>
-    new Date(sessionStartedAt.getTime() + passkeyEditingSeconds * millisecondsPerSecond);
+    new Date(sessionStartedAt.getTime() + passkeyEditingMs);
 
 const isPasskeyEditingAllowed = (deadline: Date, now: Date = new Date()): boolean => now.getTime() < deadline.getTime();
 
@@ -37,11 +34,9 @@ const isSessionFresh = (sessionStartedAt: Date): boolean =>
 const resolvePasskeyName = (name: string | null, aaguid: string | null): string => {
     const saved = name?.trim();
 
-    if (saved) {
-        return saved;
-    }
+    if (saved) return saved;
 
-    return getAuthenticatorName(aaguid) ?? fallbackPasskeyName;
+    return getAuthenticatorName(aaguid) ?? "Passkey";
 };
 
 export {

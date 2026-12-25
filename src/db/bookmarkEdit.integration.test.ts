@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
+import type { SavedBookmark } from "../lib/bookmark";
 import { saveTestBookmark } from "./bookmarkFixture";
 import { setupTestDatabase } from "./testDatabase";
 
@@ -7,77 +8,53 @@ const otherUserId = "other-editor";
 
 setupTestDatabase([userId, otherUserId]);
 
-describe("bookmark editing", () => {
-    it("updates the title and replaces its tags", async () => {
-        const { listBookmarks } = await import("./bookmarks");
-        const { updateBookmark } = await import("./bookmarkUpdate");
-        const { listTags } = await import("./tags");
-        const saved = await saveTestBookmark(userId, "edit-one", ["Work", "Review"]);
+const updateAsUser = async (id: string, title: string, tags: string[]): Promise<SavedBookmark | null> =>
+    (await import("./bookmarkUpdate")).updateBookmark({ id, tags, title, userId });
 
-        const updated = await updateBookmark({
-            id: saved.id,
-            tags: ["Review", "News"],
-            title: "Edited title",
-            userId
-        });
+const listActive = async (tag?: string): Promise<SavedBookmark[]> => {
+    const { listBookmarks } = await import("./bookmarks");
 
-        expect(updated?.title).toBe("Edited title");
-        expect(updated?.tags).toEqual(["Review", "News"]);
+    return (await listBookmarks({ query: "", scope: "active", tag }, userId)).bookmarks;
+};
 
-        const listed = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks.find(
-            (bookmark) => bookmark.id === saved.id
-        );
+const findListed = async (id: string): Promise<SavedBookmark | undefined> =>
+    (await listActive()).find((bookmark) => bookmark.id === id);
 
-        expect(listed?.title).toBe("Edited title");
-        expect(listed?.tags).toEqual(["News", "Review"]);
+it("updates the title and replaces its tags", async () => {
+    const { listTags } = await import("./tags");
+    const saved = await saveTestBookmark(userId, "edit-one", ["Work", "Review"]);
+    const updated = await updateAsUser(saved.id, "Edited title", ["Review", "News"]);
 
-        const removedTagMatches = (
-            await listBookmarks(
-                {
-                    query: "",
-                    scope: "active",
-                    tag: "work"
-                },
-                userId
-            )
-        ).bookmarks;
+    expect(updated?.title).toBe("Edited title");
+    expect(updated?.tags).toEqual(["Review", "News"]);
 
-        expect(removedTagMatches).toEqual([]);
-        expect((await listTags(userId)).map((tag) => tag.name)).not.toContain("Work");
-    });
+    const listed = await findListed(saved.id);
 
-    it("refuses to update another user's bookmark", async () => {
-        const { listBookmarks } = await import("./bookmarks");
-        const { updateBookmark } = await import("./bookmarkUpdate");
-        const saved = await saveTestBookmark(userId, "edit-private");
+    expect(listed?.title).toBe("Edited title");
+    expect(listed?.tags).toEqual(["News", "Review"]);
+    expect(await listActive("work")).toEqual([]);
+    expect((await listTags(userId)).map((tag) => tag.name)).not.toContain("Work");
+});
 
-        expect(
-            await updateBookmark({
-                id: saved.id,
-                tags: [],
-                title: "Hijacked",
-                userId: otherUserId
-            })
-        ).toBeNull();
+it("refuses to update another user's bookmark", async () => {
+    const { updateBookmark } = await import("./bookmarkUpdate");
+    const saved = await saveTestBookmark(userId, "edit-private");
 
-        const listed = (await listBookmarks({ query: "", scope: "active" }, userId)).bookmarks.find(
-            (bookmark) => bookmark.id === saved.id
-        );
-
-        expect(listed?.title).toBe(saved.title);
-    });
-
-    it("clears every tag when the new list is empty", async () => {
-        const { updateBookmark } = await import("./bookmarkUpdate");
-        const saved = await saveTestBookmark(userId, "edit-clear", ["Solo"]);
-
-        const updated = await updateBookmark({
+    expect(
+        await updateBookmark({
             id: saved.id,
             tags: [],
-            title: saved.title,
-            userId
-        });
+            title: "Hijacked",
+            userId: otherUserId
+        })
+    ).toBeNull();
 
-        expect(updated?.tags).toEqual([]);
-    });
+    expect((await findListed(saved.id))?.title).toBe(saved.title);
+});
+
+it("clears every tag when the new list is empty", async () => {
+    const saved = await saveTestBookmark(userId, "edit-clear", ["Solo"]);
+    const updated = await updateAsUser(saved.id, saved.title, []);
+
+    expect(updated?.tags).toEqual([]);
 });

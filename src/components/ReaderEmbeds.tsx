@@ -17,18 +17,14 @@ const xResizeCall = type({
     "params?": type({ "height?": "number|string" }).array()
 });
 
-const xResizePayload = type({
-    "twttr.embed": xResizeCall.or(xResizeCall.array())
-});
+const xResizePayload = type({ "twttr.embed": xResizeCall.or(xResizeCall.array()) });
 
 // Some browsers deliver the message as a JSON string instead of a structured object.
 const xResizeMessage = xResizePayload.or(type("string.json.parse").to(xResizePayload));
 
 const resizeHeight = (data: unknown): number | null => {
     const message = xResizeMessage(data);
-    if (message instanceof type.errors) {
-        return null;
-    }
+    if (message instanceof type.errors) return null;
 
     const calls = message["twttr.embed"];
 
@@ -46,24 +42,18 @@ const resizeHeight = (data: unknown): number | null => {
     return null;
 };
 
-const xPostEmbedUrl = (tweetId: string): string =>
-    `https://platform.twitter.com/embed/Tweet.html?dnt=true&id=${encodeURIComponent(tweetId)}&theme=${currentTheme()}`;
-
 const XPostEmbed = ({ title, tweetId }: { title: string; tweetId: string }): ReactNode => {
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const [height, setHeight] = useState(defaultXEmbedHeight);
 
     useEffect(() => {
         const onMessage = (event: MessageEvent): void => {
-            if (!xEmbedOrigins.has(event.origin)) {
-                return;
-            }
+            if (!xEmbedOrigins.has(event.origin)) return;
 
-            if (iframeRef.current && event.source !== iframeRef.current.contentWindow) {
-                return;
-            }
+            if (iframeRef.current && event.source !== iframeRef.current.contentWindow) return;
 
             const resized = resizeHeight(event.data);
+
             if (resized !== null) {
                 setHeight(resized);
             }
@@ -84,7 +74,7 @@ const XPostEmbed = ({ title, tweetId }: { title: string; tweetId: string }): Rea
             loading="lazy"
             // oxlint-disable-next-line iframe-missing-sandbox react-doctor/iframe-missing-sandbox -- The embed is cross-origin, so it cannot strip its own sandbox; dropping allow-same-origin would break its storage access.
             sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
-            src={xPostEmbedUrl(tweetId)}
+            src={`https://platform.twitter.com/embed/Tweet.html?dnt=true&id=${encodeURIComponent(tweetId)}&theme=${currentTheme()}`}
             style={{ height }}
             title={title}
         />

@@ -14,37 +14,17 @@ interface AddBookmarkDialogProps {
     onAdd: (bookmark: Bookmark) => void;
 }
 
-const BookmarkDropHint = (): ReactNode => {
-    const { t: translate } = useTranslation();
-
-    return (
-        <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-background/80">
-            <p className="rounded-xl border-2 border-dashed border-primary px-6 py-4 text-sm font-medium">
-                {translate("bookmark.dropHint")}
-            </p>
-        </div>
-    );
-};
-
 const AddBookmarkDialog = ({ initialTag, onAdd }: AddBookmarkDialogProps): ReactNode => {
     const initialTags = initialTag ? [initialTag] : [];
     const search = useSearchContext();
     const [open, setOpen] = useState(false);
-    const [wasOpen, setWasOpen] = useState(open);
     const [url, setUrl] = useState("");
     const [tagNames, setTagNames] = useState<string[]>(initialTags);
     const [error, setError] = useState("");
     const urlInput = useRef<HTMLInputElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const navigate = useNavigate();
-
-    if (open !== wasOpen) {
-        setWasOpen(open);
-
-        if (open) {
-            setTagNames(initialTags);
-        }
-    }
+    const { t: translate } = useTranslation();
 
     const captureUrls = (urls: URL[]): void => {
         const [single, ...rest] = urls;
@@ -52,6 +32,11 @@ const AddBookmarkDialog = ({ initialTag, onAdd }: AddBookmarkDialogProps): React
         if (single && !rest.length) {
             setUrl(single.href);
             setError("");
+
+            if (!open) {
+                setTagNames(initialTags);
+            }
+
             setOpen(true);
 
             return;
@@ -90,12 +75,11 @@ const AddBookmarkDialog = ({ initialTag, onAdd }: AddBookmarkDialogProps): React
             <Dialog
                 onOpenChange={(nextOpen) => {
                     if (nextOpen) {
+                        setTagNames(initialTags);
                         setOpen(true);
-
-                        return;
+                    } else {
+                        close();
                     }
-
-                    close();
                 }}
                 open={open}
             >
@@ -117,7 +101,13 @@ const AddBookmarkDialog = ({ initialTag, onAdd }: AddBookmarkDialogProps): React
                     urlInput={urlInput}
                 />
             </Dialog>
-            {dragging ? <BookmarkDropHint /> : null}
+            {dragging ? (
+                <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-background/80">
+                    <p className="rounded-xl border-2 border-dashed border-primary px-6 py-4 text-sm font-medium">
+                        {translate("bookmark.dropHint")}
+                    </p>
+                </div>
+            ) : null}
         </>
     );
 };

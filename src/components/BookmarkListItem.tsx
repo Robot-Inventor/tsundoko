@@ -41,11 +41,6 @@ const BookmarkListItem = ({
         right: account?.swipeActionRight ?? defaultSwipeActions.right
     });
 
-    const contentStyle = {
-        transform: `translateX(${swipe.offsetPx.toString()}px)`,
-        transition: swipe.dragging ? "none" : `transform ${exitAnimationMs.toString()}ms ease-out`
-    } as const;
-
     return (
         <li className="relative min-w-0 overflow-clip">
             <SwipeReveal
@@ -74,7 +69,10 @@ const BookmarkListItem = ({
                 onPointerDown={swipe.onPointerDown}
                 onPointerMove={swipe.onPointerMove}
                 onPointerUp={swipe.onPointerEnd}
-                style={contentStyle}
+                style={{
+                    transform: `translateX(${swipe.offsetPx.toString()}px)`,
+                    transition: swipe.dragging ? "none" : `transform ${exitAnimationMs.toString()}ms ease-out`
+                }}
             >
                 <BookmarkCard
                     archived={archived}

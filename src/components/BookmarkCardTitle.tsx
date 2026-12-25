@@ -44,9 +44,7 @@ const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitle
                         !event.shiftKey &&
                         !event.altKey;
 
-                    if (!readerMode || !isPlainClick) {
-                        return;
-                    }
+                    if (!readerMode || !isPlainClick) return;
 
                     event.preventDefault();
                     document.querySelectorAll("[data-reader-card-source]").forEach((named) => {

@@ -1,4 +1,4 @@
-import { account, apikey, passkey as passkeys, session, user, verification } from "../db/auth-schema";
+import * as authSchema from "../db/auth-schema";
 import { authHooks, authPasskeyPlugin } from "./authHooks";
 import { apiKey } from "@better-auth/api-key";
 import { betterAuth } from "better-auth";
@@ -10,14 +10,7 @@ const auth = betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     database: drizzleAdapter(db, {
         provider: "pg",
-        schema: {
-            account,
-            apikey,
-            passkey: passkeys,
-            session,
-            user,
-            verification
-        },
+        schema: authSchema,
         transaction: true
     }),
     emailAndPassword: {

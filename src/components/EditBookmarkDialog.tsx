@@ -9,9 +9,6 @@ import { useEditBookmarkSave } from "../hooks/useEditBookmarkSave";
 import { useTranslation } from "react-i18next";
 import { useUpdateBookmark } from "../hooks/useBookmarkMutations";
 
-const errorId = "edit-bookmark-error";
-const titleInputId = "edit-bookmark-title";
-
 interface EditBookmarkDialogProps {
     bookmark: Bookmark;
     onOpenChange: (open: boolean) => void;
@@ -25,6 +22,8 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
     const [titleInvalid, setTitleInvalid] = useState(false);
     const titleInput = useRef<HTMLInputElement>(null);
     const [wasOpen, setWasOpen] = useState(open);
+    const saving = useUpdateBookmark().isPending;
+    const { t: translate } = useTranslation();
     const save = useEditBookmarkSave({
         bookmark,
         onOpenChange,
@@ -34,10 +33,6 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
         title,
         titleInput
     });
-
-    const updateBookmark = useUpdateBookmark();
-    const saving = updateBookmark.isPending;
-    const { t: translate } = useTranslation();
 
     if (open !== wasOpen) {
         setWasOpen(open);
@@ -53,9 +48,7 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
     return (
         <Dialog
             onOpenChange={(nextOpen) => {
-                if (!nextOpen && saving) {
-                    return;
-                }
+                if (!nextOpen && saving) return;
 
                 onOpenChange(nextOpen);
             }}
@@ -74,13 +67,13 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
                     }}
                 >
                     <div className="space-y-1">
-                        <label className="block text-sm font-medium" htmlFor={titleInputId}>
+                        <label className="block text-sm font-medium" htmlFor="edit-bookmark-title">
                             {translate("bookmark.titleLabel")}
                         </label>
                         <Input
-                            aria-describedby={error ? errorId : ""}
+                            aria-describedby={error ? "edit-bookmark-error" : ""}
                             aria-invalid={titleInvalid}
-                            id={titleInputId}
+                            id="edit-bookmark-title"
                             onChange={(event) => {
                                 setTitle(event.currentTarget.value);
                                 setTitleInvalid(false);
@@ -93,7 +86,7 @@ const EditBookmarkDialog = ({ bookmark, onOpenChange, open }: EditBookmarkDialog
                         />
                     </div>
                     <TagInput disabled={saving} onChange={setTagNames} value={tagNames} />
-                    <FormError className="wrap-anywhere" id={errorId}>
+                    <FormError className="wrap-anywhere" id="edit-bookmark-error">
                         {error}
                     </FormError>
                     <DialogFooter>

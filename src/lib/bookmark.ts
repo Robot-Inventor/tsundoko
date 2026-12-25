@@ -11,19 +11,19 @@ interface BookmarkPreview {
     url: string;
 }
 
-interface SavedBookmark extends BookmarkPreview {
+type SavedBookmark = BookmarkPreview & {
     addedAt: string;
     id: string;
     publishedAt: string | null;
     readingTime: number | null;
     tags: string[];
     thumbnailFit: "top" | "center";
-}
+};
 
-interface Bookmark extends Omit<SavedBookmark, "addedAt" | "publishedAt"> {
+type Bookmark = Omit<SavedBookmark, "addedAt" | "publishedAt"> & {
     addedAt: Date;
     publishedAt: Date | null;
-}
+};
 
 interface SavedBookmarkPage {
     bookmarks: SavedBookmark[];
@@ -125,7 +125,7 @@ const listSortBy = (query: string, sortBy: SortBy): SortBy => (query ? defaultSo
 const insertBySortBy = (bookmarks: Bookmark[], bookmark: Bookmark, sortBy: SortBy): Bookmark[] => {
     const index = bookmarks.findIndex((existing) => compareBySortBy(bookmark, existing, sortBy) < noDifference);
 
-    return bookmarks.toSpliced(index === noMatch ? bookmarks.length : index, noRemovals, bookmark);
+    return index === noMatch ? [...bookmarks, bookmark] : bookmarks.toSpliced(index, noRemovals, bookmark);
 };
 
 const maxBookmarkUrlLength = 2000;
@@ -144,6 +144,7 @@ const httpUrl = (maxLength: number): typeof parsedUrl =>
         });
 
 const bookmarkUrl = httpUrl(maxBookmarkUrlLength);
+
 const imageUrl = httpUrl(maxImageUrlLength);
 
 const parseUrl = (schema: typeof bookmarkUrl, input: string): URL | null => {
@@ -153,77 +154,47 @@ const parseUrl = (schema: typeof bookmarkUrl, input: string): URL | null => {
 };
 
 const parseBookmarkUrl = (input: string): URL | null => parseUrl(bookmarkUrl, input);
+
 const parseImageUrl = (input: string): URL | null => parseUrl(imageUrl, input);
 
 const xPostHostnames = new Set(["mobile.twitter.com", "mobile.x.com", "twitter.com", "x.com"]);
 
 const xPostPathPattern = regex("/status/(?<tweetId>\\d+)(?:/|$)", "u");
+
 const xArticlePathPattern = regex("^/[\\w]+/article/\\d+/?$", "u");
 
 const videoIdPattern = regex("^[\\w-]{11}$", "u");
+
 const youtubeVideoPathPattern = regex("^/(?:(?:shorts|live|embed)/)?(?<videoId>[\\w-]{11})(?:/|$)", "u");
 
-type ReaderEmbed =
-    | {
-          kind: "xPost";
-          tweetId: string;
-      }
-    | {
-          kind: "youtube";
-          videoId: string;
-      };
-
-const xPostId = (url: URL): string | null => {
-    if (!xPostHostnames.has(url.hostname)) {
-        return null;
-    }
-
-    return xPostPathPattern.exec(url.pathname)?.groups.tweetId ?? null;
-};
-
-const youtubeVideoId = (url: URL): string | null => {
-    const isYouTubeHost =
-        url.hostname === "youtu.be" || url.hostname === "youtube.com" || url.hostname.endsWith(".youtube.com");
-
-    if (!isYouTubeHost) {
-        return null;
-    }
-
-    const fromQuery = url.searchParams.get("v");
-
-    if (fromQuery !== null && videoIdPattern.test(fromQuery)) {
-        return fromQuery;
-    }
-
-    return youtubeVideoPathPattern.exec(url.pathname)?.groups.videoId ?? null;
-};
+type ReaderEmbed = { kind: "xPost"; tweetId: string } | { kind: "youtube"; videoId: string };
 
 const embedFromUrl = (url: string): ReaderEmbed | null => {
     const parsed = URL.parse(url);
-    if (parsed === null) {
-        return null;
+    if (!parsed) return null;
+
+    if (xPostHostnames.has(parsed.hostname)) {
+        const tweetId = xPostPathPattern.exec(parsed.pathname)?.groups.tweetId;
+        if (tweetId) return { kind: "xPost", tweetId };
     }
 
-    const tweetId = xPostId(parsed);
-    if (tweetId !== null) {
-        return {
-            kind: "xPost",
-            tweetId
-        };
-    }
+    const host = parsed.hostname;
+    const isYouTubeHost = host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com");
 
-    const videoId = youtubeVideoId(parsed);
-    if (videoId !== null) {
-        return {
-            kind: "youtube",
-            videoId
-        };
+    if (isYouTubeHost) {
+        const fromQuery = parsed.searchParams.get("v");
+
+        if (fromQuery !== null && videoIdPattern.test(fromQuery)) return { kind: "youtube", videoId: fromQuery };
+
+        const videoId = youtubeVideoPathPattern.exec(parsed.pathname)?.groups.videoId;
+        if (videoId) return { kind: "youtube", videoId };
     }
 
     return null;
 };
 
 const isXPostUrl = (url: string): boolean => embedFromUrl(url)?.kind === "xPost";
+
 const isXArticleUrl = (url: URL): boolean => xPostHostnames.has(url.hostname) && xArticlePathPattern.test(url.pathname);
 
 export {

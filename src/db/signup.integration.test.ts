@@ -24,11 +24,9 @@ describe("initial signup", () => {
         expect(await signupAllowed()).toBe(true);
 
         await getDatabase().insert(user).values({
-            createdAt: new Date(),
             email: "a@example.com",
             id: "user-a",
-            name: "A",
-            updatedAt: new Date()
+            name: "A"
         });
 
         expect(await signupAllowed()).toBe(false);

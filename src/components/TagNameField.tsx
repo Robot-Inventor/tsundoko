@@ -2,8 +2,6 @@ import type { ReactNode, RefObject } from "react";
 import { Input } from "./ui/Input";
 import { useTranslation } from "react-i18next";
 
-const nameInputId = "tag-label";
-
 interface TagNameFieldProps {
     describedBy: string;
     disabled: boolean;
@@ -18,7 +16,7 @@ const TagNameField = ({ describedBy, disabled, invalid, name, nameInput, onChang
 
     return (
         <div className="space-y-1">
-            <label className="block text-sm font-medium" htmlFor={nameInputId}>
+            <label className="block text-sm font-medium" htmlFor="tag-label">
                 {translate("tag.nameLabel")}
             </label>
             <Input
@@ -26,8 +24,8 @@ const TagNameField = ({ describedBy, disabled, invalid, name, nameInput, onChang
                 aria-invalid={invalid}
                 autoComplete="off"
                 data-1p-ignore="true"
-                id={nameInputId}
-                name={nameInputId}
+                id="tag-label"
+                name="tag-label"
                 onChange={(event) => {
                     onChange(event.currentTarget.value);
                 }}

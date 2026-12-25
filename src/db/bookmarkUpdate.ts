@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { type SQL, and, eq } from "drizzle-orm";
 import { attachTags, getBookmarkTags } from "./bookmarkTags";
 import { bookmarkListItemColumns, toSavedBookmark } from "./bookmarkRows";
 import { bookmarkTags, bookmarks } from "./schema";
@@ -14,20 +14,7 @@ interface UpdateBookmarkInput {
     userId: string;
 }
 
-interface BookmarkChanges {
-    embedding?: number[];
-    title: string;
-}
-
-const sameTags = (left: string[], right: string[]): boolean => {
-    if (left.length !== right.length) {
-        return false;
-    }
-
-    const keys = new Set(left.map((name) => tagNameKey(name)));
-
-    return right.every((name) => keys.has(tagNameKey(name)));
-};
+const owned = (id: string, userId: string): SQL | undefined => and(eq(bookmarks.id, id), eq(bookmarks.userId, userId));
 
 const updateBookmark = async ({ id, tags, title, userId }: UpdateBookmarkInput): Promise<SavedBookmark | null> => {
     const [existing] = await db
@@ -36,24 +23,23 @@ const updateBookmark = async ({ id, tags, title, userId }: UpdateBookmarkInput):
             content: bookmarks.content
         })
         .from(bookmarks)
-        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)));
+        .where(owned(id, userId));
 
-    if (!existing) {
-        return null;
-    }
+    if (!existing) return null;
 
     if (existing.title === title) {
         const storedTags = (await getBookmarkTags([id], userId)).get(id) ?? [];
+        const keys = new Set(storedTags.map(tagNameKey));
 
-        if (sameTags(storedTags, tags)) {
+        if (tags.length === storedTags.length && tags.every((name) => keys.has(tagNameKey(name)))) {
             return toSavedBookmark(existing, storedTags);
         }
     }
 
     const embedding = await embed(embeddingInput({ ...existing, tags, title }), userId);
 
-    const updated = await db.transaction(async (tx) => {
-        const changes: BookmarkChanges = {
+    return db.transaction(async (tx) => {
+        const changes: { embedding?: number[]; title: string } = {
             title
         };
 
@@ -64,28 +50,17 @@ const updateBookmark = async ({ id, tags, title, userId }: UpdateBookmarkInput):
         const [row] = await tx
             .update(bookmarks)
             .set(changes)
-            .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
+            .where(owned(id, userId))
             .returning(bookmarkListItemColumns);
 
-        if (!row) {
-            return null;
-        }
+        if (!row) return null;
 
         await tx.delete(bookmarkTags).where(eq(bookmarkTags.bookmarkId, id));
 
-        const names = await attachTags(tx, {
-            bookmarkId: id,
-            names: tags,
-            userId
-        });
+        const names = await attachTags(tx, { bookmarkId: id, names: tags, userId });
 
-        return {
-            names,
-            row
-        };
+        return toSavedBookmark(row, names);
     });
-
-    return updated ? toSavedBookmark(updated.row, updated.names) : null;
 };
 
 export { updateBookmark };

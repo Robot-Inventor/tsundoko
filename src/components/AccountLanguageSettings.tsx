@@ -11,36 +11,32 @@ const AccountLanguageSettings = (): ReactNode => {
     const patchAccount = usePatchAccount();
     const { t: translate } = useTranslation();
 
-    const changeLocale = (next: string | null): void => {
-        if (!isLocale(next)) {
-            return;
-        }
-
-        setLocale(next);
-        void patchAccount.mutateAsync({ locale: next }).catch(() => {
-            notifyError(errorMessage("auth.localeSaveFailed"));
-        });
-    };
-
-    const languages = [
-        {
-            label: translate("settings.languageJa"),
-            value: "ja"
-        },
-        {
-            label: translate("settings.languageEn"),
-            value: "en"
-        }
-    ] as const;
-
     return (
         <div className="space-y-2">
             <p className="text-sm font-medium">{translate("settings.languageLabel")}</p>
             <OptionSelect
                 ariaLabel={translate("settings.languageLabel")}
                 className="w-40"
-                items={languages}
-                onValueChange={changeLocale}
+                items={
+                    [
+                        {
+                            label: translate("settings.languageJa"),
+                            value: "ja"
+                        },
+                        {
+                            label: translate("settings.languageEn"),
+                            value: "en"
+                        }
+                    ] as const
+                }
+                onValueChange={(next) => {
+                    if (!isLocale(next)) return;
+
+                    setLocale(next);
+                    void patchAccount.mutateAsync({ locale: next }).catch(() => {
+                        notifyError(errorMessage("auth.localeSaveFailed"));
+                    });
+                }}
                 value={locale}
             />
         </div>

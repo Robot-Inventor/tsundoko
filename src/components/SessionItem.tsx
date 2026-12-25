@@ -7,34 +7,18 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
 
-interface SessionItemProps {
-    revokeAllowed: boolean;
-    session: SessionSummary;
-}
-
-const SessionItem = ({ revokeAllowed, session }: SessionItemProps): ReactNode => {
+const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; session: SessionSummary }): ReactNode => {
     const [revoking, setRevoking] = useState(false);
     const revokeSession = useRevokeSession();
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
 
-    const format = (isoDate: string, fallback: string): string => formatDateTime(locale, isoDate, translate(fallback));
+    const unknownDate = translate("common.unknownDate");
 
     const activity = [
-        translate("settings.sessionSignedInAt", { date: format(session.createdAt, "common.unknownDate") }),
-        translate("settings.sessionLastActive", { date: format(session.updatedAt, "common.unknownDate") })
+        translate("settings.sessionSignedInAt", { date: formatDateTime(locale, session.createdAt, unknownDate) }),
+        translate("settings.sessionLastActive", { date: formatDateTime(locale, session.updatedAt, unknownDate) })
     ].join(" · ");
-
-    const revoke = async (): Promise<void> => {
-        try {
-            await revokeSession.mutateAsync(session.id);
-            setRevoking(false);
-            notifySuccess(translate("settings.sessionRevoked"));
-        } catch {
-            setRevoking(false);
-            notifyError(errorMessage("session.revokeFailed"));
-        }
-    };
 
     return (
         <li className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -43,20 +27,20 @@ const SessionItem = ({ revokeAllowed, session }: SessionItemProps): ReactNode =>
                     <p className="truncate font-medium">
                         {session.userAgent ?? translate("settings.sessionUnknownDevice")}
                     </p>
-                    {session.current ? (
+                    {session.current && (
                         <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs">
                             {translate("settings.sessionCurrent")}
                         </span>
-                    ) : null}
+                    )}
                 </div>
-                {session.ipAddress ? (
+                {session.ipAddress && (
                     <p className="text-xs text-muted-foreground">
                         {translate("settings.sessionIp", { ip: session.ipAddress })}
                     </p>
-                ) : null}
+                )}
                 <p className="text-xs text-muted-foreground">{activity}</p>
             </div>
-            {session.current ? null : (
+            {!session.current && (
                 <Button
                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                     disabled={!revokeAllowed}
@@ -77,7 +61,16 @@ const SessionItem = ({ revokeAllowed, session }: SessionItemProps): ReactNode =>
                     setRevoking(false);
                 }}
                 onConfirm={() => {
-                    void revoke();
+                    void revokeSession
+                        .mutateAsync(session.id)
+                        .then(() => {
+                            setRevoking(false);
+                            notifySuccess(translate("settings.sessionRevoked"));
+                        })
+                        .catch(() => {
+                            setRevoking(false);
+                            notifyError(errorMessage("session.revokeFailed"));
+                        });
                 }}
                 open={revoking}
                 title={translate("settings.sessionRevokeTitle")}

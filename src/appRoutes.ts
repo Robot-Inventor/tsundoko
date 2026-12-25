@@ -43,7 +43,6 @@ const readerRoute = createRoute({
     beforeLoad: requireSignedIn,
     component: ReaderPage,
     getParentRoute: () => appLayoutRoute,
-    // Wait for above-the-fold images so their aspect ratio is reserved before the first paint.
     loader: async ({ params }) => {
         const content = await queryClient.query(readerContentQuery(params.bookmarkId));
 

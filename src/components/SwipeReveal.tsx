@@ -3,12 +3,7 @@ import { exitAnimationMs, restingOffsetPx } from "../lib/swipe";
 import type { ReactNode } from "react";
 import type { SwipeTarget } from "../lib/swipeActions";
 
-interface SwipeStyle {
-    backgroundClass: string;
-    icon: typeof ArchiveIcon;
-}
-
-const swipeStyles: Record<SwipeTarget, SwipeStyle> = {
+const swipeStyles: Record<SwipeTarget, { backgroundClass: string; icon: typeof ArchiveIcon }> = {
     archive: {
         backgroundClass: "bg-green-600",
         icon: ArchiveIcon
@@ -39,9 +34,7 @@ interface SwipeRevealProps {
 const SwipeReveal = ({ action, anchor, collapsing, dragging, iconVisible, offsetPx }: SwipeRevealProps): ReactNode => {
     const revealActive = offsetPx !== restingOffsetPx || collapsing;
 
-    if (action === null || !revealActive) {
-        return null;
-    }
+    if (action === null || !revealActive) return null;
 
     const style = swipeStyles[action];
 

@@ -3,11 +3,11 @@ import { apiError } from "./lib/http";
 import { type } from "arktype";
 import { validator } from "hono/validator";
 
-const minimumTitleLength = 1;
-
 const archiveRequest = type({
     archivedAt: "string.date.parse | null"
 });
+
+const minimumTitleLength = 1;
 
 const editRequest = type({
     tags: "string[]",
@@ -17,19 +17,17 @@ const editRequest = type({
 const archivePayload = validator("json", (value, context) => {
     const parsed = archiveRequest(value);
 
-    if (parsed instanceof type.errors) {
-        return context.json(apiError("bookmark.invalidArchivedAt"), httpStatus.badRequest);
-    }
-
-    return parsed;
+    return parsed instanceof type.errors
+        ? context.json(apiError("bookmark.invalidArchivedAt"), httpStatus.badRequest)
+        : parsed;
 });
 
 const editPayload = validator("json", (value, context) => {
     const parsed = editRequest(value);
 
-    if (parsed instanceof type.errors) return context.json(apiError("bookmark.invalidTitle"), httpStatus.badRequest);
-
-    return parsed;
+    return parsed instanceof type.errors
+        ? context.json(apiError("bookmark.invalidTitle"), httpStatus.badRequest)
+        : parsed;
 });
 
 export { archivePayload, editPayload };

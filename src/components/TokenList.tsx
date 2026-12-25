@@ -13,15 +13,15 @@ const TokenListItem = ({ onDelete, token }: { onDelete: (token: ApiToken) => voi
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
 
-    const format = (isoDate: string | null, fallback: string): string =>
-        formatDateTime(locale, isoDate, translate(fallback));
+    const unknownDate = translate("common.unknownDate");
+    const neverUsed = translate("common.neverUsed");
 
     const description = [
-        translate("settings.tokenCreatedAt", { date: format(token.createdAt, "common.unknownDate") }),
+        translate("settings.tokenCreatedAt", { date: formatDateTime(locale, token.createdAt, unknownDate) }),
         token.expiresAt
-            ? translate("settings.tokenExpiresAt", { date: format(token.expiresAt, "common.unknownDate") })
+            ? translate("settings.tokenExpiresAt", { date: formatDateTime(locale, token.expiresAt, unknownDate) })
             : translate("settings.tokenNeverExpires"),
-        translate("common.lastUsedAt", { date: format(token.lastRequest, "common.neverUsed") })
+        translate("common.lastUsedAt", { date: formatDateTime(locale, token.lastRequest, neverUsed) })
     ].join(" ﾂｷ ");
 
     const permissions = token.permissions.bookmarks
@@ -69,9 +69,7 @@ const DeleteTokenDialog = ({
                 setDeleteTarget(null);
             }}
             onConfirm={() => {
-                if (!deleteTarget) {
-                    return;
-                }
+                if (!deleteTarget) return;
 
                 void removeToken
                     .mutateAsync(deleteTarget.id)

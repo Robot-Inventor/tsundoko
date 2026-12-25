@@ -13,12 +13,6 @@ const accountPatchRequest = type({
     "swipeActionRight?": type.enumerated(...swipeActionValues)
 });
 
-type AccountPatchError =
-    | "auth.invalidLocale"
-    | "auth.invalidReaderMode"
-    | "auth.invalidSortBy"
-    | "auth.invalidSwipeAction";
-
 const patchFieldErrors = {
     locale: "auth.invalidLocale",
     readerMode: "auth.invalidReaderMode",
@@ -26,18 +20,16 @@ const patchFieldErrors = {
     sortByArchived: "auth.invalidSortBy",
     swipeActionLeft: "auth.invalidSwipeAction",
     swipeActionRight: "auth.invalidSwipeAction"
-} as const satisfies Record<string, AccountPatchError>;
+} as const;
+
+type AccountPatchError = (typeof patchFieldErrors)[keyof typeof patchFieldErrors];
 
 const parseAccountPreferences = (
     body: unknown
 ): { error: AccountPatchError } | { value: typeof accountPatchRequest.infer } => {
     const parsed = accountPatchRequest(body);
 
-    if (!(parsed instanceof type.errors)) {
-        return {
-            value: parsed
-        };
-    }
+    if (!(parsed instanceof type.errors)) return { value: parsed };
 
     const field = parsed.issues
         .map((issue) => issue.path[0])

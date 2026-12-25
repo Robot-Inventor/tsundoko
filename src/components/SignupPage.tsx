@@ -17,27 +17,6 @@ const SignupPage = (): ReactNode => {
     const signupMutation = useSignup();
     const { t: translate } = useTranslation();
 
-    const signup = async (): Promise<void> => {
-        setError(null);
-
-        try {
-            await signupMutation.mutateAsync({ email, name });
-            await router.navigate({
-                state: {
-                    pendingShareId
-                },
-                to: hasPendingShare(pendingShareId) ? "/share" : "/"
-            });
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : translate("auth.signupFailed"));
-        }
-    };
-
-    const handleSubmit = (event: { preventDefault: () => void }): void => {
-        event.preventDefault();
-        void signup();
-    };
-
     return (
         <div className="space-y-6">
             <div className="space-y-2">
@@ -46,7 +25,27 @@ const SignupPage = (): ReactNode => {
                 </h1>
                 <p className="text-muted-foreground">{translate("auth.signupDescription")}</p>
             </div>
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form
+                className="space-y-6"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    void (async (): Promise<void> => {
+                        setError(null);
+
+                        try {
+                            await signupMutation.mutateAsync({ email, name });
+                            await router.navigate({
+                                state: {
+                                    pendingShareId
+                                },
+                                to: hasPendingShare(pendingShareId) ? "/share" : "/"
+                            });
+                        } catch (cause) {
+                            setError(cause instanceof Error ? cause.message : translate("auth.signupFailed"));
+                        }
+                    })();
+                }}
+            >
                 <div className="space-y-2">
                     <label className="block text-sm font-medium" htmlFor="email">
                         {translate("auth.emailLabel")}
@@ -80,7 +79,7 @@ const SignupPage = (): ReactNode => {
                     {needsSetup ? translate("auth.createAccount") : translate("auth.registerPasskey")}
                 </Button>
             </form>
-            {needsSetup ? null : (
+            {!needsSetup && (
                 <p className="text-center text-sm text-muted-foreground">
                     <Link className="underline" state={{ pendingShareId }} to="/login">
                         {translate("auth.backToLogin")}

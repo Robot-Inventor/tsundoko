@@ -7,33 +7,24 @@ import { publicFetch } from "./publicFetch";
 import sharp from "sharp";
 
 const avatarSize = 64;
-const hexRadix = 16;
-const byteHexDigits = 2;
+const fetchTimeout = 8000;
+const maxImageBytes = 10_485_760;
+const maxImagePixels = 16_777_216;
+const webpQuality = 80;
 
-const hashEmail = async (email: string): Promise<string> => {
+const getGravatarUrl = async (email: string): Promise<string> => {
     const bytes = new TextEncoder().encode(email.trim().toLowerCase());
     const digest = await crypto.subtle.digest("SHA-256", bytes);
 
-    return Array.from(new Uint8Array(digest), (byte) => byte.toString(hexRadix).padStart(byteHexDigits, "0")).join("");
+    return `https://gravatar.com/avatar/${Buffer.from(digest).toString("hex")}?d=404&s=${String(avatarSize)}`;
 };
 
-const getGravatarUrl = async (email: string): Promise<string> =>
-    `https://gravatar.com/avatar/${await hashEmail(email)}?d=404&s=${String(avatarSize)}`;
-
-const fetchTimeout = 8000;
-const maxImageBytes = 10_485_760;
-
-interface RemoteImage {
-    bytes: Uint8Array<ArrayBuffer>;
-    mediaType: string;
-}
-
-const fetchValidImage = async (imageUrl: string): Promise<RemoteImage | null> => {
+const fetchValidImage = async (
+    imageUrl: string
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; mediaType: string } | null> => {
     const url = parseImageUrl(imageUrl);
 
-    if (!url) {
-        return null;
-    }
+    if (!url) return null;
 
     const { response } = await publicFetch(url, {
         credentials: "omit",
@@ -62,31 +53,27 @@ const fetchValidImage = async (imageUrl: string): Promise<RemoteImage | null> =>
 };
 
 const avatarSizePx = 256;
-const avatarQuality = 80;
-const maxAvatarPixels = 16_777_216;
 
 const avatarTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const isAvatarType = (contentType: string): boolean => avatarTypes.has(parseContentType(contentType)?.essence ?? "");
 
 const renderAvatar = async (bytes: Uint8Array<ArrayBuffer>): Promise<string> => {
-    const webp = await sharp(bytes, { limitInputPixels: maxAvatarPixels })
+    const webp = await sharp(bytes, { limitInputPixels: maxImagePixels })
         .rotate()
         .resize(avatarSizePx, avatarSizePx, { fit: "cover" })
-        .webp({ quality: avatarQuality })
+        .webp({ quality: webpQuality })
         .toBuffer();
 
     return `data:image/webp;base64,${webp.toString("base64")}`;
 };
 
-const dataRoot = "data";
-const thumbnailsDir = resolve(dataRoot, "images", "thumbnails");
-const faviconsDir = resolve(dataRoot, "images", "favicons");
+const thumbnailsDir = resolve("data", "images", "thumbnails");
+
+const faviconsDir = resolve("data", "images", "favicons");
 
 const thumbnailWidthPx = 800;
 const faviconWidthPx = 64;
-const webpQuality = 80;
-const maxImagePixels = 16_777_216;
 
 const renderWebp = async (bytes: Uint8Array, width: number): Promise<Uint8Array<ArrayBuffer>> => {
     const encoded = await sharp(bytes, { limitInputPixels: maxImagePixels })
@@ -106,14 +93,6 @@ const readCached = async (path: string): Promise<Uint8Array<ArrayBuffer> | null>
     }
 };
 
-const writeCached = async (path: string, bytes: Uint8Array): Promise<void> => {
-    await mkdir(dirname(path), { recursive: true });
-
-    const temporary = `${path}.${randomUUID()}.tmp`;
-    await writeFile(temporary, bytes);
-    await rename(temporary, path);
-};
-
 const unlinkQuietly = async (path: string): Promise<void> => {
     await unlink(path).catch(() => null);
 };
@@ -126,7 +105,10 @@ const faviconCachePath = (hostname: string): string => resolve(faviconsDir, `${f
 
 const saveImage = async (path: string, source: Uint8Array, width: number): Promise<Uint8Array<ArrayBuffer>> => {
     const webp = await renderWebp(source, width);
-    await writeCached(path, webp);
+    await mkdir(dirname(path), { recursive: true });
+    const temporary = `${path}.${randomUUID()}.tmp`;
+    await writeFile(temporary, webp);
+    await rename(temporary, path);
 
     return webp;
 };
@@ -153,24 +135,18 @@ const googleFaviconUrl = (hostname: string): string => {
     return url.href;
 };
 
-const faviconSourceUrls = (faviconUrl: string | null, hostname: string): [string, ...string[]] => {
-    const google = googleFaviconUrl(hostname);
-
-    return faviconUrl && !faviconUrl.endsWith(".svg") ? [faviconUrl, google] : [google];
-};
-
 const cacheRemoteFavicon = async (
     hostname: string,
     faviconUrl: string | null
 ): Promise<Uint8Array<ArrayBuffer> | null> => {
+    const google = googleFaviconUrl(hostname);
+    const sources = faviconUrl && !faviconUrl.endsWith(".svg") ? [faviconUrl, google] : [google];
     /* oxlint-disable no-await-in-loop -- Sources are fallbacks in priority order; fetching them in parallel wastes requests. */
-    for (const source of faviconSourceUrls(faviconUrl, hostname)) {
+    for (const source of sources) {
         try {
             const image = await fetchValidImage(source);
 
-            if (image) {
-                return await saveImage(faviconCachePath(hostname), image.bytes, faviconWidthPx);
-            }
+            if (image) return await saveImage(faviconCachePath(hostname), image.bytes, faviconWidthPx);
         } catch {
             // A source that cannot be fetched or decoded falls through to the next one.
         }

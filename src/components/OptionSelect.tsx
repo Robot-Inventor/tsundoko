@@ -24,10 +24,8 @@ const OptionSelect = <T extends string>({
         disabled={disabled}
         items={items}
         onValueChange={(next) => {
-            const matched = items.find((item) => item.value === next);
-
-            if (matched) {
-                onValueChange(matched.value);
+            if (next !== null) {
+                onValueChange(next);
             }
         }}
         value={value}

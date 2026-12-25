@@ -16,37 +16,26 @@ const SessionSettings = (): ReactNode => {
     const revokeOtherSessions = useRevokeOtherSessions();
     const { t: translate } = useTranslation();
 
-    const revokeOthers = async (): Promise<void> => {
-        try {
-            await revokeOtherSessions.mutateAsync();
-            setOthersOpen(false);
-            notifySuccess(translate("settings.sessionRevoked"));
-        } catch {
-            setOthersOpen(false);
-            notifyError(translate("errors.session.revokeFailed"));
-        }
-    };
-
     return (
         <section className="space-y-4">
             <div className="space-y-1">
                 <h2 className="text-lg font-semibold">{translate("settings.sessionTitle")}</h2>
                 <p className="text-sm text-muted-foreground">{translate("settings.sessionDescription")}</p>
             </div>
-            {account && !revokeAllowed ? (
+            {account && !revokeAllowed && (
                 <ReloginBanner
                     actionLabel={translate("settings.sessionRelogin")}
                     message={translate("settings.sessionReauthenticate")}
                 />
-            ) : null}
-            {error ? (
+            )}
+            {error && (
                 <p className="text-sm text-destructive" role="alert">
                     {error}
                 </p>
-            ) : null}
-            {sessions && !sessions.length ? (
+            )}
+            {sessions && !sessions.length && (
                 <p className="text-sm text-muted-foreground">{translate("settings.sessionEmpty")}</p>
-            ) : null}
+            )}
             <ul className="divide-y">
                 {sessions?.map((session) => (
                     <SessionItem key={session.id} revokeAllowed={revokeAllowed} session={session} />
@@ -69,7 +58,16 @@ const SessionSettings = (): ReactNode => {
                     setOthersOpen(false);
                 }}
                 onConfirm={() => {
-                    void revokeOthers();
+                    void revokeOtherSessions
+                        .mutateAsync()
+                        .then(() => {
+                            setOthersOpen(false);
+                            notifySuccess(translate("settings.sessionRevoked"));
+                        })
+                        .catch(() => {
+                            setOthersOpen(false);
+                            notifyError(translate("errors.session.revokeFailed"));
+                        });
                 }}
                 open={othersOpen}
                 title={translate("settings.sessionRevokeOthersTitle")}

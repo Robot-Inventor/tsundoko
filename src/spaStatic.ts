@@ -8,23 +8,22 @@ import { serveStatic } from "@hono/bun";
 const serveAppAssets = serveStatic({ root: "./dist" });
 
 const serveAppHtml = async (context: Context<SecurityEnv>): Promise<Response> => {
-    const nonce = context.get("cspNonce");
     const html = await readFile("dist/index.html", "utf8");
-    const trustedShareLaunch = context.get("trustedShareLaunch")
-        ? `<meta name="${shareLaunchMetaName}" content="${trustedShareLaunchContent}" />`
-        : "";
+    const meta = `<meta name="csp-nonce" content="${context.get("cspNonce")}" />${
+        context.get("trustedShareLaunch")
+            ? `<meta name="${shareLaunchMetaName}" content="${trustedShareLaunchContent}" />`
+            : ""
+    }`;
 
-    const document = html.replace(
-        /<head(?:\s[^>]*)?>/u,
-        (head) => `${head}<meta name="csp-nonce" content="${nonce}" />${trustedShareLaunch}`
-    );
-
-    return context.newResponse(document, {
-        headers: {
-            "cache-control": "no-store",
-            "content-type": "text/html; charset=utf-8"
+    return context.newResponse(
+        html.replace(/<head(?:\s[^>]*)?>/u, (head) => `${head}${meta}`),
+        {
+            headers: {
+                "cache-control": "no-store",
+                "content-type": "text/html; charset=utf-8"
+            }
         }
-    });
+    );
 };
 
 const serveShareGate: MiddlewareHandler<SecurityEnv> = async (context, next) => {

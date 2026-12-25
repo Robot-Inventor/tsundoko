@@ -59,15 +59,11 @@ const decodeCursorPayload = type("string")
 const decodeBookmarkCursor = (sortBy: SortBy, raw: string): BookmarkCursorValues | null => {
     const parsed = decodeCursorPayload(raw);
 
-    if (parsed instanceof type.errors || parsed.sortBy !== sortBy) {
-        return null;
-    }
+    if (parsed instanceof type.errors || parsed.sortBy !== sortBy) return null;
 
     const field = extraField[sortBy];
 
-    if (field && !(field in parsed)) {
-        return null;
-    }
+    if (field && !(field in parsed)) return null;
 
     return {
         addedAt: parsed.addedAt,
@@ -87,11 +83,9 @@ const noDifference = 0;
 const uniqueBookmarks = (pages: readonly BookmarkPage[]): Bookmark[] => {
     const unique = new Map<string, Bookmark>();
 
-    for (const page of pages) {
-        for (const bookmark of [...page.bookmarks, ...page.related]) {
-            if (!unique.has(bookmark.id)) {
-                unique.set(bookmark.id, bookmark);
-            }
+    for (const bookmark of pages.flatMap((page) => [...page.bookmarks, ...page.related])) {
+        if (!unique.has(bookmark.id)) {
+            unique.set(bookmark.id, bookmark);
         }
     }
 

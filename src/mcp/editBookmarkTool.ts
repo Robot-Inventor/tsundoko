@@ -17,8 +17,7 @@ const editBookmark = async (userId: string, input: typeof updateBookmarkInput.in
 
     if (!existing) return errorResult("Bookmark not found.");
 
-    const providedTags = input.tags ?? null;
-    const tags = providedTags === null ? existing.tags : normalizeTagNames(providedTags);
+    const tags = input.tags ? normalizeTagNames(input.tags) : existing.tags;
 
     if (!tags) return errorResult("Invalid tags. Use at most 10 tags of 30 characters or fewer.");
 

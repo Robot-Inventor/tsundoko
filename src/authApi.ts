@@ -19,9 +19,7 @@ interface AuthEnv {
 const requireAuth = defineMiddleware<AuthEnv>(async (context, next) => {
     const session = await auth.api.getSession({ headers: context.req.raw.headers });
 
-    if (!session) {
-        return context.json(apiError("auth.loginRequired"), httpStatus.unauthorized);
-    }
+    if (!session) return context.json(apiError("auth.loginRequired"), httpStatus.unauthorized);
 
     context.set("sessionStartedAt", new Date(session.session.createdAt));
     context.set("sessionToken", session.session.token);
@@ -30,10 +28,6 @@ const requireAuth = defineMiddleware<AuthEnv>(async (context, next) => {
     return next();
 });
 
-const authRequestLimit = 30;
-const forwardedForHeader = "x-forwarded-for";
-const unknownClientIp = "unknown";
-
 const signupRequest = type({
     email: type("string.trim").to("string.email"),
     locale: localeSchema,
@@ -41,21 +35,15 @@ const signupRequest = type({
 });
 
 const authRateLimit = createRateLimit({
-    key: (context) => context.req.header(forwardedForHeader)?.split(",").pop()?.trim() ?? unknownClientIp,
-    limit: authRequestLimit
+    key: (context) => context.req.header("x-forwarded-for")?.split(",").pop()?.trim() ?? "unknown",
+    limit: 30
 });
 
 const authApi = new Hono()
     .get("/api/auth/status", authRateLimit, async (context) => {
         context.header("Cache-Control", "no-store");
 
-        return context.json(
-            {
-                needsSetup: await needsSetup(),
-                signupEnabled: env.ENABLE_SIGNUP
-            },
-            httpStatus.ok
-        );
+        return context.json({ needsSetup: await needsSetup(), signupEnabled: env.ENABLE_SIGNUP }, httpStatus.ok);
     })
     .post("/api/auth/signup-context", authRateLimit, requestBodyLimit("auth.tooLong"), async (context) => {
         context.header("Cache-Control", "no-store");
@@ -70,12 +58,13 @@ const authApi = new Hono()
             return context.json(apiError("auth.signupClosed"), httpStatus.forbidden);
         }
 
-        const email = parsed.email.toLowerCase();
-        const { name } = parsed;
-
         setSignupCookie(
             context,
-            createSignupToken({ email, locale: parsed.locale, name }),
+            createSignupToken({
+                email: parsed.email.toLowerCase(),
+                locale: parsed.locale,
+                name: parsed.name
+            }),
             new URL(env.BETTER_AUTH_URL).protocol === "https:"
         );
 

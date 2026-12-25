@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { tagRules, tags } from "./schema";
 import type { PreviewData } from "../lib/preview";
 import type { TagRuleCondition } from "../lib/tags";
@@ -8,17 +8,16 @@ import { setupTestDatabase } from "./testDatabase";
 const userId = "rule-owner";
 const otherUserId = "other-rule-owner";
 const expectedTagged = 2;
+const expectedEmptyCount = 0;
 
 const getDatabase = setupTestDatabase([userId, otherUserId]);
 
-const createTag = async (name: string, owner = userId): Promise<string> => {
-    const [row] = await getDatabase()
+const createTag = async (name: string, owner = userId): Promise<string> =>
+    getDatabase()
         .insert(tags)
         .values({ name, normalizedName: name.toLowerCase(), userId: owner })
-        .returning({ id: tags.id });
-
-    return row.id;
-};
+        .returning({ id: tags.id })
+        .then(([row]) => row.id);
 
 const rule = (
     field: TagRuleCondition["field"],
@@ -32,13 +31,11 @@ const rule = (
 });
 
 const orRule = (field: TagRuleCondition["field"], value: string): TagRuleCondition => ({
-    field,
-    logic: "or",
-    operator: "contains",
-    value
+    ...rule(field, value),
+    logic: "or"
 });
 
-const preview = (overrides: Partial<PreviewData> = {}): PreviewData => ({
+const makePreview = (overrides: Partial<PreviewData> = {}): PreviewData => ({
     content: null,
     description: null,
     faviconUrl: null,
@@ -48,24 +45,13 @@ const preview = (overrides: Partial<PreviewData> = {}): PreviewData => ({
     ...overrides
 });
 
-const saveBookmarkWithPreview = async (url: string, value: PreviewData, tagNames: string[] = []): Promise<string> => {
+const save = async (url: string, preview: PreviewData, tagNames: string[] = []): Promise<string> => {
     const { saveBookmark } = await import("./bookmarks");
-    const saved = await saveBookmark({
-        preview: value,
-        tagNames,
-        url: new URL(url),
-        userId,
-        xPost: null
-    });
-
-    if (!saved) {
-        throw new Error(`Bookmark was not saved: ${url}`);
-    }
+    const saved = await saveBookmark({ preview, tagNames, url: new URL(url), userId, xPost: null });
+    if (!saved) throw new Error(`Bookmark was not saved: ${url}`);
 
     return saved.id;
 };
-
-const saveUrl = (url: string): Promise<string> => saveBookmarkWithPreview(url, preview());
 
 const bookmarkTags = async (id: string): Promise<string[]> => {
     const { getBookmarkTags } = await import("./bookmarkTags");
@@ -73,96 +59,85 @@ const bookmarkTags = async (id: string): Promise<string[]> => {
     return (await getBookmarkTags([id], userId)).get(id) ?? [];
 };
 
-describe("tagRules", () => {
-    it("replaces and lists rules and guards tag ownership", async () => {
-        const { listTagRules, replaceTagRules } = await import("./tagRules");
-        const { TagRuleMergeError, listTags, updateTag } = await import("./tags");
-        const tagId = await createTag("roundtrip");
+it("replaces and lists rules and guards tag ownership", async () => {
+    const { listTagRules, replaceTagRules } = await import("./tagRules");
+    const { TagRuleMergeError, listTags, updateTag } = await import("./tags");
+    const tagId = await createTag("roundtrip");
+    await createTag("merge-target");
 
-        await createTag("merge-target");
+    const rules = [rule("host", "example.com", "matches"), orRule("title", "京都")] as const;
 
-        const rules = [rule("host", "example.com", "matches"), orRule("title", "京都")] as const;
+    expect(await replaceTagRules(tagId, userId, rules)).toBe(true);
+    expect(await listTagRules(tagId, userId)).toEqual(rules);
+    expect(await listTags(userId)).toContainEqual({
+        color: null,
+        count: expectedEmptyCount,
+        id: tagId,
+        name: "roundtrip"
+    });
 
-        expect(await replaceTagRules(tagId, userId, rules)).toBe(true);
-        expect(await listTagRules(tagId, userId)).toEqual(rules);
-        expect(await listTags(userId)).toContainEqual({
+    await expect(
+        updateTag({
             color: null,
-            count: 0,
             id: tagId,
-            name: "roundtrip"
-        });
+            name: "merge-target",
+            userId
+        })
+    ).rejects.toThrow(TagRuleMergeError);
 
-        await expect(
-            updateTag({
-                color: null,
-                id: tagId,
-                name: "merge-target",
-                userId
-            })
-        ).rejects.toThrow(TagRuleMergeError);
+    expect(await listTagRules(tagId, userId)).toEqual(rules);
+    expect(await replaceTagRules(tagId, otherUserId, [])).toBe(false);
+    expect(await listTagRules(tagId, otherUserId)).toBeNull();
+    expect(await listTagRules(crypto.randomUUID(), userId)).toBeNull();
+});
 
-        expect(await listTagRules(tagId, userId)).toEqual(rules);
-        expect(await replaceTagRules(tagId, otherUserId, [])).toBe(false);
-        expect(await listTagRules(tagId, otherUserId)).toBeNull();
-        expect(await listTagRules(crypto.randomUUID(), userId)).toBeNull();
-    });
+it("applies a tag to matching bookmarks only, idempotently", async () => {
+    const { applyTagRules, replaceTagRules } = await import("./tagRules");
+    const tagId = await createTag("qiita");
 
-    it("applies a tag to matching bookmarks only, idempotently", async () => {
-        const { applyTagRules, replaceTagRules } = await import("./tagRules");
-        const tagId = await createTag("qiita");
+    const first = await save("https://qiita.com/items/1", makePreview());
+    const second = await save("https://qiita.com/items/2", makePreview());
+    const unmatched = await save("https://other.test/qiita-like", makePreview());
 
-        const first = await saveUrl("https://qiita.com/items/1");
-        const second = await saveUrl("https://qiita.com/items/2");
-        const unmatched = await saveUrl("https://other.test/qiita-like");
+    await replaceTagRules(tagId, userId, [rule("host", "qiita.com", "matches")]);
 
-        await replaceTagRules(tagId, userId, [rule("host", "qiita.com", "matches")]);
+    expect(await applyTagRules(tagId, userId)).toBe(expectedTagged);
+    expect(await bookmarkTags(first)).toEqual(["qiita"]);
+    expect(await bookmarkTags(second)).toEqual(["qiita"]);
+    expect(await bookmarkTags(unmatched)).toEqual([]);
+    expect(await applyTagRules(tagId, userId)).toBeFalsy();
+});
 
-        expect(await applyTagRules(tagId, userId)).toBe(expectedTagged);
-        expect(await bookmarkTags(first)).toEqual(["qiita"]);
-        expect(await bookmarkTags(second)).toEqual(["qiita"]);
-        expect(await bookmarkTags(unmatched)).toEqual([]);
+it("attaches rule tags on save and skips them when the tag limit is full", async () => {
+    const { replaceTagRules } = await import("./tagRules");
+    const { maxTagsPerBookmark } = await import("../lib/tags");
+    const recipeId = await createTag("recipe");
+    const sparseId = await createTag("sparse");
+    const cappedId = await createTag("capped");
 
-        expect(await applyTagRules(tagId, userId)).toBeFalsy();
-    });
+    await replaceTagRules(recipeId, userId, [rule("title", "Recipe")]);
+    await replaceTagRules(sparseId, userId, [rule("content", "広告", "notContains")]);
+    await replaceTagRules(cappedId, userId, [rule("title", "Capped")]);
+    const cooking = makePreview({ content: "今日の献立。", title: "My Best Recipe" });
+    const cooked = await save("https://example.com/cooking", cooking, ["manual"]);
 
-    it("attaches rule tags on save and skips them when the tag limit is full", async () => {
-        const { replaceTagRules } = await import("./tagRules");
-        const { maxTagsPerBookmark } = await import("../lib/tags");
-        const recipeId = await createTag("recipe");
-        const sparseId = await createTag("sparse");
-        const cappedId = await createTag("capped");
+    expect(await bookmarkTags(cooked)).toEqual(expect.arrayContaining(["manual", "recipe", "sparse"]));
 
-        await replaceTagRules(recipeId, userId, [rule("title", "Recipe")]);
-        await replaceTagRules(sparseId, userId, [rule("content", "広告", "notContains")]);
-        await replaceTagRules(cappedId, userId, [rule("title", "Capped")]);
+    const manual = Array.from({ length: maxTagsPerBookmark }, (_unused, index) => `filler-${String(index)}`);
+    const full = await save("https://example.com/capped", makePreview({ title: "A Capped Story" }), manual);
 
-        const cooked = await saveBookmarkWithPreview(
-            "https://example.com/cooking",
-            preview({ content: "今日の献立。", title: "My Best Recipe" }),
-            ["manual"]
-        );
+    expect(await bookmarkTags(full)).toHaveLength(maxTagsPerBookmark);
+});
 
-        expect(await bookmarkTags(cooked)).toEqual(expect.arrayContaining(["manual", "recipe", "sparse"]));
+it("removes rules when their tag is deleted", async () => {
+    const { listTagRules, replaceTagRules } = await import("./tagRules");
+    const { deleteTag } = await import("./tags");
 
-        const manual = Array.from({ length: maxTagsPerBookmark }, (_unused, index) => `filler-${String(index)}`);
-        const full = await saveBookmarkWithPreview(
-            "https://example.com/capped",
-            preview({ title: "A Capped Story" }),
-            manual
-        );
+    const tagId = await createTag("doomed");
+    await replaceTagRules(tagId, userId, [rule("host", "example.com", "matches")]);
 
-        expect(await bookmarkTags(full)).toHaveLength(maxTagsPerBookmark);
-    });
+    expect(await deleteTag(tagId, userId)).toBe(true);
 
-    it("removes rules when their tag is deleted", async () => {
-        const { listTagRules, replaceTagRules } = await import("./tagRules");
-        const { deleteTag } = await import("./tags");
-        const tagId = await createTag("doomed");
-
-        await replaceTagRules(tagId, userId, [rule("host", "example.com", "matches")]);
-
-        expect(await deleteTag(tagId, userId)).toBe(true);
-        expect(await listTagRules(tagId, userId)).toBeNull();
-        expect(await getDatabase().select().from(tagRules).where(eq(tagRules.tagId, tagId))).toEqual([]);
-    });
+    expect(await listTagRules(tagId, userId)).toBeNull();
+    expect(await getDatabase().select().from(tagRules).where(eq(tagRules.tagId, tagId))).toEqual([]);
 });

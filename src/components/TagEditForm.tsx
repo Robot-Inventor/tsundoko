@@ -7,8 +7,6 @@ import { TagNameField } from "./TagNameField";
 import { Trash2Icon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-const errorId = "tag-edit-error";
-
 interface TagEditFormProps {
     busy: boolean;
     color: string | null;
@@ -61,7 +59,7 @@ const TagEditForm = ({
                     }}
                 >
                     <TagNameField
-                        describedBy={error ? errorId : ""}
+                        describedBy={error ? "tag-edit-error" : ""}
                         disabled={busy}
                         invalid={nameInvalid}
                         name={name}
@@ -69,7 +67,7 @@ const TagEditForm = ({
                         onChange={onChangeName}
                     />
                     <TagColorField color={color} disabled={busy} onChange={onChangeColor} />
-                    <FormError className="wrap-anywhere" id={errorId}>
+                    <FormError className="wrap-anywhere" id="tag-edit-error">
                         {error}
                     </FormError>
                     <DialogFooter>

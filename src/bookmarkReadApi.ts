@@ -59,27 +59,23 @@ const listQuery = validator("query", (value, context) => {
         return context.json(apiError("bookmark.tooLong"), httpStatus.badRequest);
     }
 
-    const tag = first("tag");
-
-    const scope: BookmarkScope = first("scope") === "archived" ? "archived" : "active";
-
-    const readingTime = toReadingTimeFilter(first("readingTime"));
-
     const requestedLimit = Number(first("limit"));
     const limit =
         Number.isInteger(requestedLimit) && requestedLimit >= minimumPageSize
             ? Math.min(requestedLimit, maxBookmarkPageSize)
             : bookmarkPageSize;
 
+    const scope: BookmarkScope = first("scope") === "archived" ? "archived" : "active";
+
     return {
         cursor: first("cursor"),
         limit,
         // oxlint-disable-next-line id-length -- "q" is the public search parameter.
         q: searchTerm,
-        readingTime,
+        readingTime: toReadingTimeFilter(first("readingTime")),
         scope,
         sortBy: parseSortBy(first("sortBy")),
-        tag
+        tag: first("tag")
     };
 });
 
@@ -91,7 +87,9 @@ const bookmarkListApi = new Hono<{ Variables: { userId: string } }>().get(
         const query = context.req.valid("query");
         const cursor = query.cursor ? decodeBookmarkCursor(listSortBy(query.q, query.sortBy), query.cursor) : null;
 
-        if (query.cursor && !cursor) return context.json(apiError("bookmark.invalidCursor"), httpStatus.badRequest);
+        if (query.cursor && !cursor) {
+            return context.json(apiError("bookmark.invalidCursor"), httpStatus.badRequest);
+        }
 
         const page = await orThrow("bookmark.loadFailed", () =>
             listBookmarks(

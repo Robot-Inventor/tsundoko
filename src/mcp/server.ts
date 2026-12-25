@@ -1,10 +1,4 @@
-import {
-    type AuthInfo,
-    McpServer,
-    type StandardSchemaWithJSON,
-    type ToolCallback,
-    createMcpHandler
-} from "@modelcontextprotocol/server";
+import * as mcp from "@modelcontextprotocol/server";
 import { type TokenAction, hasTokenPermission, scopesToPermissions } from "../lib/account";
 import { addBookmarkInput, archiveBookmarkInput, bookmarkIdInput, updateBookmarkInput } from "./bookmarkToolInput";
 import { editTag, updateTagInput } from "./tagTools";
@@ -48,100 +42,60 @@ const descriptions = {
         "Update a tag's name and color. A name another tag already uses merges the two, and the existing tag keeps its name and color. Color is a hex value like #12a594, or null to clear it."
 } as const;
 
-const createServer = ({ authInfo }: { authInfo?: AuthInfo }): McpServer => {
-    const server = new McpServer({ name: "tsundoko", version: packageInfo.version });
+type ToolRegistrar = <TInput extends mcp.StandardSchemaWithJSON>(
+    name: keyof typeof descriptions,
+    inputSchema: TInput,
+    handler: mcp.ToolCallback<TInput>
+) => void;
+
+const createServer = ({ authInfo }: { authInfo?: mcp.AuthInfo }): mcp.McpServer => {
+    const server = new mcp.McpServer({ name: "tsundoko", version: packageInfo.version });
     const userId = authInfo?.clientId;
     const permissions = scopesToPermissions(authInfo?.scopes ?? []);
 
-    if (!userId) {
-        return server;
-    }
+    if (!userId) return server;
 
-    const register = <TInput extends StandardSchemaWithJSON>({
-        action,
-        handler,
-        inputSchema,
-        name
-    }: {
-        action: TokenAction;
-        handler: ToolCallback<TInput>;
-        inputSchema: TInput;
-        name: keyof typeof descriptions;
-    }): void => {
-        const description = descriptions[name];
-        const tool = server.registerTool(name, { ...toolHints[action], description, inputSchema }, handler);
+    const register = (action: TokenAction): ToolRegistrar => {
+        const allowed = hasTokenPermission(permissions, action);
 
-        if (!hasTokenPermission(permissions, action)) {
-            tool.disable();
-        }
+        return (name, inputSchema, handler): void => {
+            const tool = server.registerTool(
+                name,
+                { ...toolHints[action], description: descriptions[name], inputSchema },
+                handler
+            );
+
+            if (!allowed) {
+                tool.disable();
+            }
+        };
     };
 
-    register({
-        action: "read",
-        handler: (input) => searchBookmarks(userId, input),
-        inputSchema: searchInput,
-        name: "search_bookmarks"
-    });
+    const registerRead = register("read");
+    const registerWrite = register("write");
+    const registerDelete = register("delete");
 
-    register({
-        action: "read",
-        handler: ({ id }) => getBookmark(userId, id),
-        inputSchema: bookmarkIdInput,
-        name: "get_bookmark"
-    });
+    registerRead("search_bookmarks", searchInput, (input) => searchBookmarks(userId, input));
 
-    register({
-        action: "read",
-        handler: ({ id }) => listRelatedBookmarks(userId, id),
-        inputSchema: bookmarkIdInput,
-        name: "list_related_bookmarks"
-    });
+    registerRead("get_bookmark", bookmarkIdInput, ({ id }) => getBookmark(userId, id));
 
-    register({
-        action: "read",
-        handler: async () => listTagsForTool(userId),
-        inputSchema: type({}),
-        name: "list_tags"
-    });
+    registerRead("list_related_bookmarks", bookmarkIdInput, ({ id }) => listRelatedBookmarks(userId, id));
 
-    register({
-        action: "write",
-        handler: (input) => addBookmark(userId, input),
-        inputSchema: addBookmarkInput,
-        name: "add_bookmark"
-    });
+    registerRead("list_tags", type({}), () => listTagsForTool(userId));
 
-    register({
-        action: "write",
-        handler: (input) => editBookmark(userId, input),
-        inputSchema: updateBookmarkInput,
-        name: "update_bookmark"
-    });
+    registerWrite("add_bookmark", addBookmarkInput, (input) => addBookmark(userId, input));
 
-    register({
-        action: "write",
-        handler: ({ archived, id }) => setArchived(userId, id, archived),
-        inputSchema: archiveBookmarkInput,
-        name: "archive_bookmark"
-    });
+    registerWrite("update_bookmark", updateBookmarkInput, (input) => editBookmark(userId, input));
 
-    register({
-        action: "write",
-        handler: (input) => editTag(userId, input),
-        inputSchema: updateTagInput,
-        name: "update_tag"
-    });
+    registerWrite("archive_bookmark", archiveBookmarkInput, ({ archived, id }) => setArchived(userId, id, archived));
 
-    register({
-        action: "delete",
-        handler: ({ id }) => removeBookmark(userId, id),
-        inputSchema: bookmarkIdInput,
-        name: "delete_bookmark"
-    });
+    registerWrite("update_tag", updateTagInput, (input) => editTag(userId, input));
+
+    registerDelete("delete_bookmark", bookmarkIdInput, ({ id }) => removeBookmark(userId, id));
 
     return server;
 };
 
-const mcpHandler = createMcpHandler(createServer);
+const mcpHandler = mcp.createMcpHandler(createServer);
 
 export { mcpHandler };
