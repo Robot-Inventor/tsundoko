@@ -13,11 +13,6 @@ const textStart = 0;
 
 const titleSegmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 
-const firstGraphemes = (text: string, length: number): string =>
-    Array.from(titleSegmenter.segment(text), (segment) => segment.segment)
-        .slice(textStart, length)
-        .join("");
-
 interface XPostThumbnail {
     png: Uint8Array;
     siteName: string;
@@ -43,16 +38,18 @@ const renderXPost = async (url: URL): Promise<XPostThumbnail> => {
         width: renderWidth
     });
 
-    if (png.byteLength > maxThumbnailBytes) {
-        throw new Error("Rendered X post thumbnail exceeded its size limit");
-    }
+    if (png.byteLength > maxThumbnailBytes) throw new Error("Rendered X post thumbnail exceeded its size limit");
 
     const text = post.text.trim();
 
     return {
         png,
         siteName: post.author?.handle ? `X (@${post.author.handle})` : "X",
-        title: text ? firstGraphemes(text, maxXPostTitleLength) : null
+        title: text
+            ? Array.from(titleSegmenter.segment(text), (segment) => segment.segment)
+                  .slice(textStart, maxXPostTitleLength)
+                  .join("")
+            : null
     };
 };
 

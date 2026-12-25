@@ -8,8 +8,6 @@ const iconRevealRatio = 0.15;
 const dragActivationPx = 8;
 const longPressDurationMs = 500;
 
-const clampOffset = (offset: number, width: number): number => Math.min(Math.max(offset, -width), width);
-
 interface SwipePointerHandlers {
     onContentClickCapture: (event: React.MouseEvent<HTMLDivElement>) => void;
     onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
@@ -55,7 +53,6 @@ const useSwipePointer = ({
 
     const releaseGesture = (): boolean => {
         const { current } = gesture;
-        const wasDragging = current?.moved === true;
 
         if (current && current.longPressTimer !== null) {
             clearTimeout(current.longPressTimer);
@@ -64,7 +61,7 @@ const useSwipePointer = ({
         gesture.current = null;
         setDragging(false);
 
-        return wasDragging;
+        return current?.moved === true;
     };
 
     const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
@@ -110,7 +107,7 @@ const useSwipePointer = ({
 
         // The anchor is the side the gap opens on: a leftward drag exposes the row's right edge.
         setDragSide(rawOffset < restingOffsetPx ? "right" : "left");
-        setOffsetPx(clampOffset(rawOffset, width));
+        setOffsetPx(Math.min(Math.max(rawOffset, -width), width));
         setIconVisible(Math.abs(rawOffset) >= width * iconRevealRatio);
     };
 

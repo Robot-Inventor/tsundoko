@@ -8,8 +8,8 @@ const MobilePageTitle = ({ query, searchOpen }: { query: string; searchOpen: boo
     const { pathname } = usePresentedLocation();
     const { t: translate } = useTranslation();
     const page = getPage(pathname);
-    const pageLabel = getTagParam(pathname) ?? translate(page.label);
-    const label = query === "" ? pageLabel : translate("search.resultsFor", { query });
+    const label =
+        query === "" ? (getTagParam(pathname) ?? translate(page.label)) : translate("search.resultsFor", { query });
 
     return (
         <h1

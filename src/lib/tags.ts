@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 const hexChannelPattern = /^#(?<red>[0-9a-f]{2})(?<green>[0-9a-f]{2})(?<blue>[0-9a-f]{2})$/iu;
+
 const contrastThreshold = 4.5;
 const whiteLuminance = 1;
 const darkSurfaceLuminance = 0.0194;
@@ -17,7 +18,9 @@ const srgbOffset = 0.055;
 const srgbScale = 1.055;
 const srgbLowScale = 12.92;
 const srgbGamma = 2.4;
+
 const inverseSrgbGamma = whiteChannel / srgbGamma;
+
 const contrastOffset = 0.05;
 const midpointDivisor = 2;
 const iterationStep = 1;
@@ -30,8 +33,6 @@ const luminanceWeights = {
 } as const;
 
 const contrastSplitLuminance = 0.17913;
-const blackText = "#000000";
-const whiteText = "#ffffff";
 
 const tagColorPresets = [
     "#e5484d",
@@ -64,9 +65,7 @@ const encode = (linear: number): number => {
 const parseHexColor = (hex: string): LinearColor | null => {
     const groups = hexChannelPattern.exec(hex)?.groups;
 
-    if (!groups) {
-        return null;
-    }
+    if (!groups) return null;
 
     return [
         linearize(Number.parseInt(groups["red"] ?? "", hexRadix)),
@@ -91,9 +90,7 @@ const blendToward = (color: LinearColor, target: number, amount: number): Linear
 ];
 
 const readableOn = (color: LinearColor, surfaceLuminance: number, target: number): string => {
-    if (contrastRatio(relativeLuminance(color), surfaceLuminance) >= contrastThreshold) {
-        return toHex(color);
-    }
+    if (contrastRatio(relativeLuminance(color), surfaceLuminance) >= contrastThreshold) return toHex(color);
 
     let failing = blackChannel;
     let passing = whiteChannel;
@@ -115,28 +112,21 @@ const readableOn = (color: LinearColor, surfaceLuminance: number, target: number
 const readableTagColor = (color: string | null): string | undefined => {
     const parsed = color ? parseHexColor(color) : null;
 
-    if (!parsed) {
-        return;
-    }
+    if (!parsed) return;
 
     return `light-dark(${readableOn(parsed, whiteLuminance, blackChannel)}, ${readableOn(parsed, darkSurfaceLuminance, whiteChannel)})`;
 };
 
-const tagChipTextColor = (color: string): string => {
+type TagChipStyle = CSSProperties & { "--tag-color": string; "--tag-text-color": string };
+
+const tagChipStyle = (color: string): TagChipStyle => {
     const parsed = parseHexColor(color);
 
-    return parsed && relativeLuminance(parsed) > contrastSplitLuminance ? blackText : whiteText;
+    return {
+        "--tag-color": color,
+        "--tag-text-color": parsed && relativeLuminance(parsed) > contrastSplitLuminance ? "#000000" : "#ffffff"
+    };
 };
-
-interface TagChipStyle extends CSSProperties {
-    "--tag-color": string;
-    "--tag-text-color": string;
-}
-
-const tagChipStyle = (color: string): TagChipStyle => ({
-    "--tag-color": color,
-    "--tag-text-color": tagChipTextColor(color)
-});
 
 const maxTagLength = 30;
 const maxTagsPerBookmark = 10;
@@ -178,7 +168,9 @@ const tagRuleLogics = ["and", "or"] as const;
 const tagRuleOperators = ["contains", "matches", "notContains"] as const;
 
 type TagRuleField = (typeof tagRuleFields)[number];
+
 type TagRuleLogic = (typeof tagRuleLogics)[number];
+
 type TagRuleOperator = (typeof tagRuleOperators)[number];
 
 interface TagRuleCondition {
@@ -195,6 +187,7 @@ interface TagRuleInput {
 }
 
 const textOperators = ["contains", "notContains"] as const;
+
 const operatorsByField = {
     content: textOperators,
     host: ["matches"],
@@ -207,22 +200,17 @@ const isOperatorAllowed = (field: TagRuleField, operator: TagRuleOperator): bool
 
 const hostnameOf = (url: string): string | null => URL.parse(url)?.hostname.toLowerCase() ?? null;
 
-const domainFromRuleValue = (value: string): string | null =>
-    hostnameOf(`https://${value.trim().replace(/^https?:\/\//iu, "")}`);
-
-const containsText = (text: string | null, value: string): boolean =>
-    (text ?? "").toLowerCase().includes(value.toLowerCase());
-
 const matchesCondition = (condition: TagRuleCondition, input: TagRuleInput): boolean => {
     if (condition.field === "host") {
         const hostname = hostnameOf(input.url);
 
-        return (
-            condition.operator === "matches" && hostname !== null && hostname === domainFromRuleValue(condition.value)
-        );
+        if (condition.operator !== "matches" || hostname === null) return false;
+
+        return hostname === hostnameOf(`https://${condition.value.trim().replace(/^https?:\/\//iu, "")}`);
     }
 
-    const contains = containsText(input[condition.field], condition.value);
+    const text = input[condition.field] ?? "";
+    const contains = text.toLowerCase().includes(condition.value.toLowerCase());
 
     return condition.operator === "notContains" ? !contains : contains;
 };

@@ -23,6 +23,7 @@ const BookmarkCardMetadata = ({
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
     const displayedAt = showPublishedDate ? bookmark.publishedAt : bookmark.addedAt;
+    const formatDisplayedAt = showPublishedDate ? formatPublishedAt : formatDateTime;
 
     return (
         <CardFooter className={footerLayoutClass}>
@@ -37,9 +38,7 @@ const BookmarkCardMetadata = ({
                   )
                 : displayedAt && (
                       <time className="shrink-0" dateTime={displayedAt.toISOString()}>
-                          {showPublishedDate
-                              ? formatPublishedAt(locale, displayedAt.toISOString(), "")
-                              : formatDateTime(locale, displayedAt.toISOString(), "")}
+                          {formatDisplayedAt(locale, displayedAt.toISOString(), "")}
                       </time>
                   )}
         </CardFooter>

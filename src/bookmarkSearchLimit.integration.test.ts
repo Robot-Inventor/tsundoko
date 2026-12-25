@@ -1,13 +1,12 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { Hono } from "hono";
+import { httpStatus } from "./lib/http";
 import { saveTestBookmark } from "./db/bookmarkFixture";
 import { setupTestDatabase } from "./db/testDatabase";
 
 const userId = "search-limit-user";
 const queryAtTheLimit = 512;
 const overlongQueryLength = 513;
-const ok = 200;
-const badRequest = 400;
 
 setupTestDatabase([userId]);
 
@@ -28,28 +27,23 @@ beforeAll(async () => {
     await saveTestBookmark(userId, "search-limit-cat");
 });
 
-describe("bookmark search input limit", () => {
-    it("refuses a query longer than 512 characters", async () => {
-        const response = await list("a".repeat(overlongQueryLength));
+it("refuses a query longer than 512 characters", async () => {
+    const response = await list("a".repeat(overlongQueryLength));
 
-        expect(response.status).toBe(badRequest);
+    expect(response.status).toBe(httpStatus.badRequest);
+    expect(await response.json()).toHaveProperty("error.code", "bookmark.tooLong");
+});
 
-        const body = (await response.json()) as { error: { code: string } };
+it("accepts a query of 512 characters", async () => {
+    expect((await list("a".repeat(queryAtTheLimit))).status).toBe(httpStatus.ok);
+});
 
-        expect(body.error.code).toBe("bookmark.tooLong");
-    });
+it("finds bookmarks by keyword", async () => {
+    const response = await list("search-limit-cat");
 
-    it("accepts a query of 512 characters", async () => {
-        expect((await list("a".repeat(queryAtTheLimit))).status).toBe(ok);
-    });
+    expect(response.status).toBe(httpStatus.ok);
 
-    it("finds bookmarks by keyword", async () => {
-        const response = await list("search-limit-cat");
+    const page = (await response.json()) as { bookmarks: Array<{ url: string }> };
 
-        expect(response.status).toBe(ok);
-
-        const page = (await response.json()) as { bookmarks: Array<{ url: string }> };
-
-        expect(page.bookmarks.some((bookmark) => bookmark.url.includes("search-limit-cat"))).toBe(true);
-    });
+    expect(page.bookmarks.some((bookmark) => bookmark.url.includes("search-limit-cat"))).toBe(true);
 });

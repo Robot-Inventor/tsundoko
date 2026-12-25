@@ -2,13 +2,6 @@
 
 import type { AppTheme, Locale } from "./lib/i18n";
 
-interface AppIcon {
-    purpose?: "maskable";
-    sizes: string;
-    src: string;
-    type: string;
-}
-
 const manifestColors = {
     dark: {
         background: "#0a0a0a",
@@ -18,28 +11,7 @@ const manifestColors = {
         background: "#ffffff",
         theme: "#ffffff"
     }
-} as const satisfies Record<AppTheme, { background: string; theme: string }>;
-
-const appIcons = (theme: AppTheme): AppIcon[] => [
-    {
-        sizes: "192x192",
-        src: `/icons/${theme}/icon-192.png`,
-        type: "image/png"
-    },
-    {
-        sizes: "512x512",
-        src: `/icons/${theme}/icon-512.png`,
-        type: "image/png"
-    },
-    {
-        purpose: "maskable",
-        sizes: "512x512",
-        src: `/icons/${theme}/icon-maskable-512.png`,
-        type: "image/png"
-    }
-];
-
-const shortcutIcons = (theme: AppTheme): AppIcon[] => appIcons(theme).filter((icon) => icon.sizes === "192x192");
+} as const;
 
 const shortcutNames = {
     en: {
@@ -50,55 +22,71 @@ const shortcutNames = {
         archive: "アーカイブ",
         home: "ホーム"
     }
-} as const satisfies Record<Locale, { archive: string; home: string }>;
+} as const;
 
-const appManifest = (theme: AppTheme, locale: Locale): Record<string, unknown> => ({
-    background_color: manifestColors[theme].background,
-    description: "Lightweight, AI-first bookmarking app",
-    dir: "ltr",
-    display: "standalone",
-    icons: appIcons(theme),
-    id: "/",
-    lang: locale,
-    name: "Tsundoko",
-    scope: "/",
-    share_target: {
-        action: "/share",
-        method: "GET",
-        params: {
-            text: "text",
-            title: "title",
-            url: "url"
-        }
-    },
-    short_name: "Tsundoko",
-    shortcuts: [
+const appManifest = (theme: AppTheme, locale: Locale): Record<string, unknown> => {
+    const icons = [
         {
-            icons: shortcutIcons(theme),
-            name: shortcutNames[locale].home,
-            url: "/"
+            sizes: "192x192",
+            src: `/icons/${theme}/icon-192.png`,
+            type: "image/png"
         },
         {
-            icons: shortcutIcons(theme),
-            name: shortcutNames[locale].archive,
-            url: "/archive"
+            sizes: "512x512",
+            src: `/icons/${theme}/icon-512.png`,
+            type: "image/png"
+        },
+        {
+            purpose: "maskable",
+            sizes: "512x512",
+            src: `/icons/${theme}/icon-maskable-512.png`,
+            type: "image/png"
         }
-    ],
-    start_url: "/",
-    theme_color: manifestColors[theme].theme
-});
+    ] as const;
 
-interface ThemePreference {
-    cookie?: string | undefined;
-    hint?: string | undefined;
-}
+    const shortcutIcons = icons.filter((icon) => icon.sizes === "192x192");
 
-const parseTheme = ({ cookie, hint }: ThemePreference): AppTheme => {
+    return {
+        background_color: manifestColors[theme].background,
+        description: "Lightweight, AI-first bookmarking app",
+        dir: "ltr",
+        display: "standalone",
+        icons,
+        id: "/",
+        lang: locale,
+        name: "Tsundoko",
+        scope: "/",
+        share_target: {
+            action: "/share",
+            method: "GET",
+            params: {
+                text: "text",
+                title: "title",
+                url: "url"
+            }
+        },
+        short_name: "Tsundoko",
+        shortcuts: [
+            {
+                icons: shortcutIcons,
+                name: shortcutNames[locale].home,
+                url: "/"
+            },
+            {
+                icons: shortcutIcons,
+                name: shortcutNames[locale].archive,
+                url: "/archive"
+            }
+        ],
+        start_url: "/",
+        theme_color: manifestColors[theme].theme
+    };
+};
+
+const parseTheme = ({ cookie, hint }: { cookie?: string | undefined; hint?: string | undefined }): AppTheme => {
     const hinted = hint?.replaceAll('"', "").trim();
 
-    if (hinted === "dark" || hinted === "light") {
-        return hinted;
-    }
+    if (hinted === "dark" || hinted === "light") return hinted;
 
     return cookie === "dark" ? "dark" : "light";
 };

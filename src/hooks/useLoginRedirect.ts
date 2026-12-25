@@ -11,15 +11,10 @@ const useLoginRedirect = (): (() => void) => {
     return useCallback(() => {
         if (version) {
             const state = savePendingShare(pickSharedContent(search), version);
-            if (!state) {
-                return;
-            }
+            if (!state) return;
 
             clearAuthState();
-            void navigate({
-                state,
-                to: "/login"
-            });
+            void navigate({ state, to: "/login" });
 
             return;
         }

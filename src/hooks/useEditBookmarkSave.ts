@@ -13,12 +13,13 @@ const failureKeys = {
     save: "errors.bookmark.saveFailed"
 } as const satisfies Record<Exclude<UpdateBookmarkFailure, "auth">, string>;
 
-const titleFailureKey = (title: string): string => {
-    if (!title) {
-        return "errors.bookmark.invalidTitle";
-    }
+type TitleFailure = "" | "errors.bookmark.invalidTitle" | "errors.bookmark.tooLong";
 
-    return title.length > maxBookmarkTitleLength ? "errors.bookmark.tooLong" : "";
+const titleFailure = (title: string): TitleFailure => {
+    if (title === "") return "errors.bookmark.invalidTitle";
+    if (title.length > maxBookmarkTitleLength) return "errors.bookmark.tooLong";
+
+    return "";
 };
 
 interface EditBookmarkSaveParams {
@@ -31,26 +32,17 @@ interface EditBookmarkSaveParams {
     titleInput: RefObject<HTMLInputElement | null>;
 }
 
-const useEditBookmarkSave = ({
-    bookmark,
-    onOpenChange,
-    setError,
-    setInvalid,
-    tagNames,
-    title,
-    titleInput
-}: EditBookmarkSaveParams): (() => Promise<void>) => {
+const useEditBookmarkSave = (options: EditBookmarkSaveParams): (() => Promise<void>) => {
+    const { bookmark, onOpenChange, setError, setInvalid, tagNames, title, titleInput } = options;
     const { refreshPendingBookmark } = useBookmarkActions();
     const redirectToLogin = useLoginRedirect();
     const updateBookmark = useUpdateBookmark();
 
     return async (): Promise<void> => {
-        if (updateBookmark.isPending) {
-            return;
-        }
+        if (updateBookmark.isPending) return;
 
         const nextTitle = title.trim();
-        const failureKey = titleFailureKey(nextTitle);
+        const failureKey = titleFailure(nextTitle);
 
         if (failureKey) {
             setInvalid(true);

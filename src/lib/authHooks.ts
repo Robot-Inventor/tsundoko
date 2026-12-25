@@ -12,9 +12,7 @@ import { type } from "arktype";
 const authPasskeyPlugin = passkeyPlugin({
     registration: {
         afterVerification: async (contextData) => {
-            if (contextData.context !== signupContextMarker) {
-                return;
-            }
+            if (contextData.context !== signupContextMarker) return;
 
             const signup = verifySignup(contextData.ctx.body, contextData.ctx.request);
             const adapter = await getCurrentAdapter(contextData.ctx.context.adapter);
@@ -47,12 +45,6 @@ const failGuard = (status: "BAD_REQUEST" | "FORBIDDEN" | "UNAUTHORIZED", code: s
     throw APIError.from(status, { code, message: code });
 };
 
-const isFreshSession = (session: { session: { createdAt: Date } }): boolean =>
-    isSessionFresh(new Date(session.session.createdAt));
-
-const hasSignupContext = (request: Request | undefined): boolean =>
-    request ? new URL(request.url).searchParams.has("context") : false;
-
 const isSignupVerify = (body: unknown): boolean => {
     const parsed = signupVerifyBody(body);
 
@@ -73,7 +65,7 @@ const guardSensitiveChanges = createAuthMiddleware(async (context) => {
         if (context.request) {
             const session = await getSessionFromCtx(context);
 
-            if (session && !isFreshSession(session)) {
+            if (session && !isSessionFresh(new Date(session.session.createdAt))) {
                 failGuard("FORBIDDEN", "token.reauthenticate");
             }
         }
@@ -81,16 +73,14 @@ const guardSensitiveChanges = createAuthMiddleware(async (context) => {
         return;
     }
 
-    if (!passkeyGuardedPaths.has(context.path)) {
-        return;
-    }
+    if (!passkeyGuardedPaths.has(context.path)) return;
 
     const session = await getSessionFromCtx(context);
 
     if (!session) {
         const signup =
             context.path === "/passkey/generate-register-options"
-                ? hasSignupContext(context.request)
+                ? Boolean(context.request && new URL(context.request.url).searchParams.has("context"))
                 : isSignupVerify(context.body);
 
         if (!signup) {
@@ -100,21 +90,17 @@ const guardSensitiveChanges = createAuthMiddleware(async (context) => {
         return;
     }
 
-    if (!isFreshSession(session)) {
+    if (!isSessionFresh(new Date(session.session.createdAt))) {
         failGuard("FORBIDDEN", "passkey.reauthenticate");
     }
 });
 
 const recordPasskeyUsage = createAuthMiddleware(async (context) => {
-    if (context.path !== "/passkey/verify-authentication" || isAPIError(context.context.returned)) {
-        return;
-    }
+    if (context.path !== "/passkey/verify-authentication" || isAPIError(context.context.returned)) return;
 
     const parsed = authenticationResponse(context.body);
 
-    if (parsed instanceof type.errors) {
-        return;
-    }
+    if (parsed instanceof type.errors) return;
 
     try {
         await db.update(passkey).set({ lastUsedAt: new Date() }).where(eq(passkey.credentialID, parsed.response.id));

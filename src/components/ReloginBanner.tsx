@@ -2,12 +2,7 @@ import { Button } from "./ui/button";
 import type { ReactNode } from "react";
 import { useRelogin } from "../hooks/useAccount";
 
-interface ReloginBannerProps {
-    actionLabel: string;
-    message: string;
-}
-
-const ReloginBanner = ({ actionLabel, message }: ReloginBannerProps): ReactNode => {
+const ReloginBanner = ({ actionLabel, message }: { actionLabel: string; message: string }): ReactNode => {
     const relogin = useRelogin();
 
     return (

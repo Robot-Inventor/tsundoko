@@ -1,12 +1,10 @@
-import { afterAll, beforeAll } from "vitest";
 import { bookmarks, embeddingDimensions } from "./schema";
 import type { SavedBookmark } from "../lib/bookmark";
-import { createServer } from "node:http";
+import { afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { httpStatus } from "../lib/http";
 import { setupTestDatabase } from "./testDatabase";
-
-const ephemeralPort = 0;
+import { type } from "arktype";
 
 const semanticUserId = "semantic-user";
 const otherSemanticUserId = "other-semantic-user";
@@ -23,69 +21,46 @@ const embeddingState = {
     requests: 0
 };
 
+const embeddingRequest = type({ "input?": "string" });
+const originalFetch = globalThis.fetch;
+
+const embeddingPatterns = [/cat|feline/iu, /dog|canine/iu] as const;
+const embeddingDimensionsByPattern = [catDimension, dogDimension] as const;
+
 const fakeEmbedding = (text: string, dimensions = embeddingDimensions): number[] => {
     const vector = Array.from({ length: dimensions }, () => unsetValue);
+    const patternIndex = embeddingPatterns.findIndex((pattern) => pattern.test(text));
 
-    if (/cat|feline/iu.test(text)) {
-        vector[catDimension] = selectedValue;
-    } else if (/dog|canine/iu.test(text)) {
-        vector[dogDimension] = selectedValue;
-    } else {
-        vector[otherDimension] = selectedValue;
-    }
+    vector[embeddingDimensionsByPattern[patternIndex] ?? otherDimension] = selectedValue;
 
     return vector;
 };
 
-const embeddingServer = createServer((request, response) => {
+const embeddingFetch = async (request: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const endpoint = request instanceof Request ? request.url : request.toString();
+
+    if (!endpoint.endsWith("/embeddings")) return originalFetch(request, init);
+
     embeddingState.requests += 1;
 
-    if (embeddingState.fail) {
-        response.writeHead(httpStatus.internalServerError).end();
+    if (embeddingState.fail) return new Response(null, { status: httpStatus.internalServerError });
 
-        return;
-    }
+    const parsed = embeddingRequest(JSON.parse(typeof init?.body === "string" ? init.body : ""));
+    const input = parsed instanceof type.errors ? "" : (parsed.input ?? "");
 
-    const body: string[] = [];
-
-    request.setEncoding("utf8");
-    request.on("data", (chunk: string) => body.push(chunk));
-    request.on("end", () => {
-        let input = "";
-
-        try {
-            const parsed: unknown = JSON.parse(body.join(""));
-
-            const hasInput = typeof parsed === "object" && parsed !== null && "input" in parsed;
-
-            if (hasInput) {
-                const { input: value } = parsed;
-
-                if (typeof value === "string") {
-                    input = value;
-                }
+    return Response.json({
+        data: [
+            {
+                embedding: fakeEmbedding(input, embeddingState.dimensions)
             }
-        } catch {
-            response.writeHead(httpStatus.badRequest).end();
-
-            return;
-        }
-
-        response.writeHead(httpStatus.ok, {
-            "content-type": "application/json"
-        });
-
-        response.end(
-            JSON.stringify({
-                data: [
-                    {
-                        embedding: fakeEmbedding(input, embeddingState.dimensions)
-                    }
-                ]
-            })
-        );
+        ]
     });
-});
+};
+
+globalThis.fetch = embeddingFetch;
+process.env["EMBEDDING_API_KEY"] = "test-key";
+process.env["EMBEDDING_BASE_URL"] = "http://embedding.test";
+process.env["EMBEDDING_MODEL"] = "test-model";
 
 const getDatabase = setupTestDatabase([semanticUserId, otherSemanticUserId]);
 
@@ -120,13 +95,10 @@ const saveSemanticBookmark = async ({ content, owner, path, tags = [], title }: 
 
     if (!saved) throw new Error("テスト用ブックマークを保存できませんでした。");
 
-    const embedding = await embed(
-        embeddingInput({ content, description: saved.description, tags, title: saved.title }),
-        owner
-    );
+    const vector = await embed(embeddingInput({ content, description: saved.description, tags, title }), owner);
 
-    if (embedding) {
-        await updateBookmarkEmbedding(saved.id, embedding, owner);
+    if (vector) {
+        await updateBookmarkEmbedding(saved.id, vector, owner);
     }
 
     return saved.id;
@@ -146,36 +118,13 @@ const bookmarkTitles = async (query: string): Promise<string[]> =>
     (await searchBookmarks(query)).map((bookmark) => bookmark.title);
 
 const embeddingOf = async (id: string): Promise<number[] | null> => {
-    const [row] = await getDatabase()
-        .select({ embedding: bookmarks.embedding })
-        .from(bookmarks)
-        .where(eq(bookmarks.id, id));
+    const [row] = await getDatabase().select().from(bookmarks).where(eq(bookmarks.id, id));
 
     return row?.embedding ?? null;
 };
 
-beforeAll(async () => {
-    await new Promise<void>((resolve) => {
-        embeddingServer.listen(ephemeralPort, "127.0.0.1", resolve);
-    });
-
-    const address = embeddingServer.address();
-
-    if (!address || typeof address === "string") throw new Error("テスト用埋め込みサーバーが起動していません。");
-
-    process.env["EMBEDDING_API_KEY"] = "test-key";
-    process.env["EMBEDDING_BASE_URL"] = `http://127.0.0.1:${String(address.port)}`;
-    process.env["EMBEDDING_MODEL"] = "test-model";
-});
-
-afterAll(async () => {
-    embeddingServer.closeAllConnections();
-
-    await new Promise<void>((resolve) => {
-        embeddingServer.close(() => {
-            resolve();
-        });
-    });
+afterAll((): void => {
+    globalThis.fetch = originalFetch;
 });
 
 export {

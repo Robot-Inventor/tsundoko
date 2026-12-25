@@ -4,16 +4,10 @@ import type { ReactNode } from "react";
 import { TagIcon } from "lucide-react";
 import { useTagListContext } from "../hooks/useTagEditorActions";
 
-interface ReaderTagsProps {
-    tags: string[];
-}
-
-const ReaderTags = ({ tags }: ReaderTagsProps): ReactNode => {
+const ReaderTags = ({ tags }: { tags: string[] }): ReactNode => {
     const { tags: tagList } = useTagListContext();
 
-    if (!tags.length) {
-        return null;
-    }
+    if (!tags.length) return null;
 
     const colorByKey = new Map(tagList.map((tag) => [tagNameKey(tag.name), tag.color]));
 

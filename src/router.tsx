@@ -21,7 +21,6 @@ const routeTree = rootRoute.addChildren([
 const isReaderPath = (pathname: string): boolean => pathname.startsWith("/reader/");
 
 const router = createRouter({
-    // Browser back/forward cannot pass viewTransition per navigation.
     defaultViewTransition: {
         types: (changeInfo) => {
             const fromReader = changeInfo.fromLocation ? isReaderPath(changeInfo.fromLocation.pathname) : null;
@@ -50,10 +49,8 @@ const router = createRouter({
     stringifySearch
 });
 
-// onLoad is the first point after the old view has been captured.
 router.subscribe("onLoad", revertReaderSurfaceCapture);
 
-// Scroll events arrive too late for the new capture; onRendered runs after scroll restoration.
 router.subscribe("onRendered", syncReaderScrolledMark);
 
 setUnauthorizedHandler(() => {

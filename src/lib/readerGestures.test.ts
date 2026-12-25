@@ -1,5 +1,5 @@
 import { type ReleaseAction, resolveAxis, resolveRelease, shouldClaimNativePull } from "./readerGestures";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 const width = 400;
 const height = 800;
@@ -12,75 +12,43 @@ const noOffset = 0;
 const clearDrag = 30;
 const oppositeDrift = 4;
 const smallDrag = 6;
+const horizontal = "horizontal";
 
-const horizontalRelease = (offsetX: number): ReleaseAction =>
+const release = (axis: "horizontal" | "vertical", offset: number): ReleaseAction =>
     resolveRelease({
-        axis: "horizontal",
+        axis,
         height,
-        offsetX,
-        offsetY: noOffset,
+        offsetX: axis === horizontal ? offset : noOffset,
+        offsetY: axis === horizontal ? noOffset : offset,
         width
     });
 
-const verticalRelease = (offsetY: number): ReleaseAction =>
-    resolveRelease({
-        axis: "vertical",
-        height,
-        offsetX: noOffset,
-        offsetY,
-        width
-    });
-
-describe("resolveAxis", () => {
-    it("claims a clearly horizontal drag as the neighbor gesture", () => {
-        expect(resolveAxis(-clearDrag, oppositeDrift, false)).toBe("horizontal");
-    });
-
-    it("claims a downward drag as the close gesture only at the very top", () => {
-        expect(resolveAxis(oppositeDrift, clearDrag, true)).toBe("vertical");
-        expect(resolveAxis(oppositeDrift, clearDrag, false)).toBeNull();
-    });
-
-    it("leaves small movements to the browser so taps keep working", () => {
-        expect(resolveAxis(smallDrag, smallDrag, true)).toBeNull();
-    });
-
-    it("leaves an upward drag to the native reader scroll", () => {
-        expect(resolveAxis(oppositeDrift, -clearDrag, true)).toBeNull();
-    });
+it.each([
+    ["claims a clearly horizontal drag as the neighbor gesture", [-clearDrag, oppositeDrift, false, horizontal]],
+    ["claims a downward drag as close only at the top", [oppositeDrift, clearDrag, true, "vertical"]],
+    ["rejects a downward drag away from the top", [oppositeDrift, clearDrag, false, null]],
+    ["leaves small movements to the browser so taps keep working", [smallDrag, smallDrag, true, null]],
+    ["leaves an upward drag to the native reader scroll", [oppositeDrift, -clearDrag, true, null]]
+] as const)("resolveAxis %s", (_name, [offsetX, offsetY, atScrollTop, expected]) => {
+    expect(resolveAxis(offsetX, offsetY, atScrollTop)).toBe(expected);
 });
 
-describe("resolveRelease", () => {
-    it("commits to the next article past a quarter of the width", () => {
-        expect(horizontalRelease(-commitOffset - onePixel)).toBe("next");
-        expect(horizontalRelease(-commitOffset)).toBe("next");
-    });
-
-    it("commits to the previous article on the other side", () => {
-        expect(horizontalRelease(commitOffset)).toBe("prev");
-    });
-
-    it("returns a short drag to rest", () => {
-        expect(horizontalRelease(commitOffset - onePixel)).toBe("rest");
-    });
-
-    it("closes the reader past a fifth of the viewport height", () => {
-        expect(verticalRelease(closeOffset)).toBe("close");
-        expect(verticalRelease(closeOffset - onePixel)).toBe("rest");
-    });
+it.each([
+    ["commits next past a quarter of the width", [horizontal, -commitOffset - onePixel, "next"]],
+    ["commits next at a quarter of the width", [horizontal, -commitOffset, "next"]],
+    ["commits prev on the other side", [horizontal, commitOffset, "prev"]],
+    ["returns a short drag to rest", [horizontal, commitOffset - onePixel, "rest"]],
+    ["closes past a fifth of the viewport height", ["vertical", closeOffset, "close"]],
+    ["rests below a fifth of the viewport height", ["vertical", closeOffset - onePixel, "rest"]]
+] as const)("resolveRelease %s", (_name, [axis, offset, expected]) => {
+    expect(release(axis, offset)).toBe(expected);
 });
 
-describe("shouldClaimNativePull", () => {
-    it("claims a dominant downward drag at the scroll top", () => {
-        expect(shouldClaimNativePull(oppositeDrift, clearDrag, true)).toBe(true);
-    });
-
-    it("leaves the gesture alone away from the scroll top", () => {
-        expect(shouldClaimNativePull(oppositeDrift, clearDrag, false)).toBe(false);
-    });
-
-    it("leaves horizontal and upward drags to the browser", () => {
-        expect(shouldClaimNativePull(clearDrag, oppositeDrift, true)).toBe(false);
-        expect(shouldClaimNativePull(oppositeDrift, -clearDrag, true)).toBe(false);
-    });
+it.each([
+    ["claims a dominant downward drag at the scroll top", [oppositeDrift, clearDrag, true, true]],
+    ["leaves the gesture alone away from the scroll top", [oppositeDrift, clearDrag, false, false]],
+    ["leaves horizontal drags to the browser", [clearDrag, oppositeDrift, true, false]],
+    ["leaves upward drags to the browser", [oppositeDrift, -clearDrag, true, false]]
+] as const)("shouldClaimNativePull %s", (_name, [offsetX, offsetY, atScrollTop, expected]) => {
+    expect(shouldClaimNativePull(offsetX, offsetY, atScrollTop)).toBe(expected);
 });

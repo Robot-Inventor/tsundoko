@@ -2,19 +2,17 @@ import { type RateLimitResult, bookmarkWriteLimiter } from "../lib/serverNetwork
 import { deleteBookmark, setBookmarkArchived } from "../db/bookmarks";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
-const textContent = (text: string): CallToolResult => ({
-    content: [
-        {
-            text,
-            type: "text"
-        }
-    ]
+const textItem = (text: string): { text: string; type: "text" } => ({
+    text,
+    type: "text"
 });
 
-const textResult = (value: unknown): CallToolResult => textContent(JSON.stringify(value));
+const textResult = (value: unknown): CallToolResult => ({
+    content: [textItem(JSON.stringify(value))]
+});
 
 const errorResult = (message: string): CallToolResult => ({
-    ...textContent(message),
+    content: [textItem(message)],
     isError: true
 });
 

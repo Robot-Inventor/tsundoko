@@ -10,11 +10,9 @@ const accountApi = new Hono<AuthEnv>()
     .get("/api/me", async (context) => {
         const account = await readAccount(context.get("userId"), context.get("sessionStartedAt"));
 
-        if (!account) {
-            return context.json(apiError("auth.accountNotFound"), httpStatus.notFound);
-        }
-
-        return context.json(account, httpStatus.ok);
+        return account
+            ? context.json(account, httpStatus.ok)
+            : context.json(apiError("auth.accountNotFound"), httpStatus.notFound);
     })
     .route("/", accountPreferencesApi)
     .route("/", avatarApi)

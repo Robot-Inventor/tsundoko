@@ -5,9 +5,7 @@ import { initReactI18next } from "react-i18next";
 import ja from "../locales/ja.json";
 import { type } from "arktype";
 
-const localeValues = ["ja", "en"] as const;
-
-const localeSchema = type.enumerated(...localeValues);
+const localeSchema = type.enumerated("ja", "en");
 
 type Locale = typeof localeSchema.infer;
 
@@ -17,16 +15,12 @@ const localeStorageKey = "locale";
 const isLocale = (value: unknown): value is Locale => localeSchema.allows(value);
 
 const detectLocale = (): Locale => {
-    if (typeof window === "undefined") {
-        return "en";
-    }
+    if (typeof window === "undefined") return "en";
 
     try {
         const saved = window.localStorage.getItem(localeStorageKey);
 
-        if (isLocale(saved)) {
-            return saved;
-        }
+        if (isLocale(saved)) return saved;
     } catch {
         // Storage may be unavailable; the cookie still records the choice.
     }
@@ -56,20 +50,16 @@ const calendarDateFormatters = {
     ja: new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium", timeZone: "UTC" })
 } as const satisfies Record<Locale, Intl.DateTimeFormat>;
 
-const isCalendarDate = (date: Date): boolean =>
-    date.getTime() === Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-
 const formatDateTime = (locale: Locale, isoDate: string | null, emptyLabel: string): string =>
     isoDate ? dateTimeFormatters[locale].format(new Date(isoDate)) : emptyLabel;
 
 const formatPublishedAt = (locale: Locale, isoDate: string | null, emptyLabel: string): string => {
-    if (!isoDate) {
-        return emptyLabel;
-    }
+    if (!isoDate) return emptyLabel;
 
     const date = new Date(isoDate);
+    const isCalendarDate = date.getTime() === Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 
-    return isCalendarDate(date) ? calendarDateFormatters[locale].format(date) : dateTimeFormatters[locale].format(date);
+    return isCalendarDate ? calendarDateFormatters[locale].format(date) : dateTimeFormatters[locale].format(date);
 };
 
 const apiErrorBody = type({
@@ -96,9 +86,7 @@ const authErrorMessage = (
     error: { code?: string | undefined; message?: string | undefined },
     fallback: ErrorCode
 ): string => {
-    if (error.code && isErrorCode(error.code)) {
-        return errorMessage(error.code);
-    }
+    if (error.code && isErrorCode(error.code)) return errorMessage(error.code);
 
     return error.message?.length ? error.message : errorMessage(fallback);
 };
@@ -106,12 +94,9 @@ const authErrorMessage = (
 const xHandle = /^X ?[（(]@(?<handle>[^)）]+)[)）]$/u;
 
 const formatSiteName = (siteName: string, locale: Locale): string => {
-    const matched = xHandle.exec(siteName);
-    const handle = matched?.groups?.["handle"];
+    const handle = xHandle.exec(siteName)?.groups?.["handle"];
 
-    if (!handle) {
-        return siteName;
-    }
+    if (!handle) return siteName;
 
     return locale === "ja" ? `X（@${handle}）` : `X (@${handle})`;
 };

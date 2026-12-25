@@ -14,18 +14,7 @@ const failureKeys = {
     save: "errors.tagRule.saveFailed"
 } as const;
 
-// 保存に成功した後の適用失敗は「保存できなかった」ではなく「適用できなかった」と伝える。
-const applyFailureKeys = {
-    ...failureKeys,
-    save: "errors.tagRule.applyFailed"
-} as const;
-
-interface TagRuleSettingsDialogProps {
-    onClose: () => void;
-    tag: TagSummary;
-}
-
-const TagRuleSettingsDialog = ({ onClose, tag }: TagRuleSettingsDialogProps): ReactNode => {
+const TagRuleSettingsDialog = ({ onClose, tag }: { onClose: () => void; tag: TagSummary }): ReactNode => {
     const { apply, rules: rulesQuery, save } = useTagRules(tag.id);
     const [rules, setRules] = useState<TagRuleCondition[] | null>(null);
     const [error, setError] = useState("");
@@ -35,19 +24,6 @@ const TagRuleSettingsDialog = ({ onClose, tag }: TagRuleSettingsDialogProps): Re
     const busy = pending !== null;
     const current = rules ?? rulesQuery.data ?? [];
     const loaded = Boolean(rules ?? rulesQuery.data);
-
-    const resetFeedback = (): void => {
-        setAppliedCount(null);
-        setError("");
-    };
-
-    const renderLoading = (): ReactNode => {
-        if (rulesQuery.isError) {
-            return <FormError>{translate("errors.tagRule.loadFailed")}</FormError>;
-        }
-
-        return <p className="text-sm text-muted-foreground">{translate("tag.ruleLoading")}</p>;
-    };
 
     const commit = async (withApply: boolean): Promise<void> => {
         setPending(withApply ? "apply" : "save");
@@ -77,7 +53,8 @@ const TagRuleSettingsDialog = ({ onClose, tag }: TagRuleSettingsDialogProps): Re
         setPending(null);
 
         if ("failure" in result) {
-            setError(translate(applyFailureKeys[result.failure]));
+            // 保存に成功した後の適用失敗は「保存できなかった」ではなく「適用できなかった」と伝える。
+            setError(translate(result.failure === "save" ? "errors.tagRule.applyFailed" : failureKeys[result.failure]));
 
             return;
         }
@@ -89,9 +66,7 @@ const TagRuleSettingsDialog = ({ onClose, tag }: TagRuleSettingsDialogProps): Re
         <Dialog
             onOpenChange={(open) => {
                 // 保存中・適用中は結果を見せ切るため、閉じる操作を受け付けない。
-                if (open || pending !== null) {
-                    return;
-                }
+                if (open || pending !== null) return;
 
                 onClose();
             }}
@@ -101,7 +76,7 @@ const TagRuleSettingsDialog = ({ onClose, tag }: TagRuleSettingsDialogProps): Re
                 <DialogHeader>
                     <DialogTitle>{translate("tag.rulesTitle", { name: tag.name })}</DialogTitle>
                 </DialogHeader>
-                {loaded ? (
+                {loaded && (
                     <TagRulesForm
                         appliedCount={appliedCount}
                         busy={busy}
@@ -109,12 +84,19 @@ const TagRuleSettingsDialog = ({ onClose, tag }: TagRuleSettingsDialogProps): Re
                         current={current}
                         error={error}
                         onClose={onClose}
-                        resetFeedback={resetFeedback}
+                        resetFeedback={() => {
+                            setAppliedCount(null);
+                            setError("");
+                        }}
                         setRules={setRules}
                     />
-                ) : (
-                    renderLoading()
                 )}
+                {!loaded &&
+                    (rulesQuery.isError ? (
+                        <FormError>{translate("errors.tagRule.loadFailed")}</FormError>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">{translate("tag.ruleLoading")}</p>
+                    ))}
             </DialogContent>
         </Dialog>
     );

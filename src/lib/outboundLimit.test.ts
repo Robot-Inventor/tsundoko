@@ -1,77 +1,55 @@
 import { RateLimiterRes, createGate } from "./serverNetwork";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 const twoSlots = 2;
 const oneSlot = 1;
 
-interface Deferred<T> {
-    promise: Promise<T>;
-    resolve: (value: T) => void;
-}
-
-const deferred = <T>(): Deferred<T> => {
+const deferred = <T>(): [Promise<T>, (value: T) => void] => {
     let resolve: (value: T) => void = (): null => null;
     const promise = new Promise<T>((done) => {
         resolve = done;
     });
 
-    return {
-        promise,
-        resolve
-    };
+    return [promise, resolve];
 };
 
-const holdSlot = async (
-    gate: <T>(key: string, task: () => Promise<T>) => Promise<T>,
-    key: string
-): Promise<{ release: () => void; running: Promise<null> }> => {
-    const started = deferred<null>();
-    const release = deferred<null>();
-    const running: Promise<null> = gate(key, async (): Promise<null> => {
-        started.resolve(null);
-        await release.promise;
+type Gate = <T>(key: string, task: () => Promise<T>) => Promise<T>;
+
+const withHeldSlot = async (
+    maxConcurrent: number,
+    maxPerKey: number,
+    verify: (gate: Gate) => Promise<void>
+): Promise<void> => {
+    const gate = createGate(maxConcurrent, maxPerKey);
+    const [started, markStarted] = deferred<null>();
+    const [release, markReleased] = deferred<null>();
+    const running = gate("user-a", async (): Promise<null> => {
+        markStarted(null);
+        await release;
 
         return null;
     });
 
-    await started.promise;
-
-    return {
-        release: (): void => {
-            release.resolve(null);
-        },
-        running
-    };
+    await started;
+    await verify(gate);
+    markReleased(null);
+    await running;
 };
 
-describe("createGate", () => {
-    it("rejects a task from the same key while its slot is held", async () => {
-        const gate = createGate(twoSlots, oneSlot);
-        const { release, running } = await holdSlot(gate, "user-a");
+it("createGate rejects a task from the same key while its slot is held", async () => {
+    await withHeldSlot(twoSlots, oneSlot, (gate) =>
+        expect(gate("user-a", (): Promise<null> => Promise.resolve(null))).rejects.toBeInstanceOf(RateLimiterRes)
+    );
+});
 
-        await expect(gate("user-a", (): Promise<null> => Promise.resolve(null))).rejects.toBeInstanceOf(RateLimiterRes);
+it("createGate admits another key while the global pool has room", async () => {
+    await withHeldSlot(twoSlots, oneSlot, (gate) =>
+        expect(gate("user-b", (): Promise<string> => Promise.resolve("ok"))).resolves.toBe("ok")
+    );
+});
 
-        release();
-        await running;
-    });
-
-    it("admits another key while the global pool has room", async () => {
-        const gate = createGate(twoSlots, oneSlot);
-        const { release, running } = await holdSlot(gate, "user-a");
-
-        await expect(gate("user-b", (): Promise<string> => Promise.resolve("ok"))).resolves.toBe("ok");
-
-        release();
-        await running;
-    });
-
-    it("rejects a task once the global pool is full", async () => {
-        const gate = createGate(oneSlot, twoSlots);
-        const { release, running } = await holdSlot(gate, "user-a");
-
-        await expect(gate("user-b", (): Promise<null> => Promise.resolve(null))).rejects.toBeInstanceOf(RateLimiterRes);
-
-        release();
-        await running;
-    });
+it("createGate rejects a task once the global pool is full", async () => {
+    await withHeldSlot(oneSlot, twoSlots, (gate) =>
+        expect(gate("user-b", (): Promise<null> => Promise.resolve(null))).rejects.toBeInstanceOf(RateLimiterRes)
+    );
 });

@@ -18,16 +18,12 @@ const ReaderListPreview = ({ context }: { context: ReaderListContext }): ReactNo
     useLayoutEffect(() => {
         const preview = previewRef.current;
 
-        if (!preview) {
-            return;
-        }
+        if (!preview) return;
 
         const grid = preview.querySelector("ul");
         const content = preview.firstElementChild;
 
-        if (!(grid && content instanceof HTMLElement)) {
-            return;
-        }
+        if (!(grid && content instanceof HTMLElement)) return;
 
         const { bottom: headerBottom = listTop } = document.querySelector("header")?.getBoundingClientRect() ?? {};
         const previewTop = preview.getBoundingClientRect().top;

@@ -10,15 +10,6 @@ import type { ReactNode } from "react";
 import { isReaderTransitionSource } from "../lib/readerGestures";
 
 const thumbnailClass = "aspect-video h-full w-full bg-muted object-cover";
-interface BookmarkCardProps {
-    archived: boolean;
-    bookmark: Bookmark;
-    eager: boolean;
-    onEdit: () => void;
-    readerMode: boolean;
-    showPublishedDate: boolean;
-    showReadingTime: boolean;
-}
 
 const BookmarkCard = ({
     archived,
@@ -28,7 +19,15 @@ const BookmarkCard = ({
     readerMode,
     showPublishedDate,
     showReadingTime
-}: BookmarkCardProps): ReactNode => (
+}: {
+    archived: boolean;
+    bookmark: Bookmark;
+    eager: boolean;
+    onEdit: () => void;
+    readerMode: boolean;
+    showPublishedDate: boolean;
+    showReadingTime: boolean;
+}): ReactNode => (
     <Card className={cardLayoutClass} data-reader-card-source={isReaderTransitionSource(bookmark.id) ? "" : null}>
         <div className={thumbnailLayoutClass} data-reader-card-thumb="">
             <BookmarkThumbnail bookmark={bookmark} className={thumbnailClass} eager={eager} />

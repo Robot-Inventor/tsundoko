@@ -38,6 +38,7 @@ const mcpApi = new Hono().all("/api/mcp", async (context) => {
     };
 
     const response = await mcpHandler.fetch(request, { authInfo });
+
     response.headers.set("Cache-Control", "no-store");
 
     return response;

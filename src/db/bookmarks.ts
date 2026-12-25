@@ -1,20 +1,17 @@
-import {
-    type BookmarkRow,
-    type SaveBookmarkInput,
-    bookmarkListItemColumns,
-    toBookmarkInsert,
-    toSavedBookmark
-} from "./bookmarkRows";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import * as bookmarkRows from "./bookmarkRows";
+import { type SQL, and, eq, isNull, sql } from "drizzle-orm";
 import { attachTags, getBookmarkTags } from "./bookmarkTags";
 import { deleteFavicon, deleteThumbnail } from "../lib/imageCache";
 import type { SavedBookmark } from "../lib/bookmark";
-import { applyTagRulesToBookmark } from "./tagRules";
+import { applyTagRulesToBookmark as applyRules } from "./tagRules";
 import { bookmarks } from "./schema";
 import { db } from "./index";
 import { listBookmarks } from "./bookmarkList";
 
 const noMatches = 0;
+const existenceCheckLimit = 1;
+
+const owned = (id: string, userId: string): SQL | undefined => and(eq(bookmarks.id, id), eq(bookmarks.userId, userId));
 
 const bookmarkExists = async (url: string, userId: string): Promise<boolean> =>
     (await db.$count(bookmarks, and(eq(bookmarks.url, url), eq(bookmarks.userId, userId)))) > noMatches;
@@ -22,12 +19,10 @@ const bookmarkExists = async (url: string, userId: string): Promise<boolean> =>
 const hostnamePattern = (hostname: string): string =>
     `^https?://${hostname.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&")}([/:?#]|$)`;
 
-const existenceCheckLimit = 1;
-
 const getBookmarkImageUrls = async (
     id: string,
     userId: string
-): Promise<Pick<BookmarkRow, "faviconUrl" | "thumbnailUrl" | "url"> | null> => {
+): Promise<Pick<bookmarkRows.BookmarkRow, "faviconUrl" | "thumbnailUrl" | "url"> | null> => {
     const [row] = await db
         .select({
             faviconUrl: bookmarks.faviconUrl,
@@ -35,93 +30,66 @@ const getBookmarkImageUrls = async (
             url: bookmarks.url
         })
         .from(bookmarks)
-        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)));
+        .where(owned(id, userId));
 
     return row ?? null;
 };
 
-const saveBookmark = async ({
-    preview,
-    tagNames = [],
-    url,
-    userId,
-    xPost
-}: SaveBookmarkInput): Promise<SavedBookmark | null> => {
-    const id = crypto.randomUUID();
-    const bookmark = toBookmarkInsert({ preview, url, xPost });
+const saveBookmark = (input: bookmarkRows.SaveBookmarkInput): Promise<SavedBookmark | null> =>
+    db.transaction(async (tx) => {
+        const { preview, tagNames = [], url: targetUrl, userId, xPost } = input;
+        const id = crypto.randomUUID();
+        const bookmark = bookmarkRows.toBookmarkInsert({ preview, url: targetUrl, xPost });
 
-    const saved = await db.transaction(async (tx) => {
         const [row] = await tx
             .insert(bookmarks)
             .values({ ...bookmark, id, userId })
             .onConflictDoNothing({ target: [bookmarks.userId, bookmarks.url] })
-            .returning(bookmarkListItemColumns);
+            .returning(bookmarkRows.bookmarkListItemColumns);
 
-        if (!row) {
-            return null;
-        }
+        if (!row) return null;
 
-        const names = await attachTags(tx, {
-            bookmarkId: row.id,
-            names: tagNames,
-            userId
-        });
+        const names = await attachTags(tx, { bookmarkId: row.id, names: tagNames, userId });
 
         // 手動タグは壊さず、ルールに一致したタグを追記する。
-        const automaticNames = await applyTagRulesToBookmark(tx, {
+        const { content, title, url } = bookmark;
+        const automaticNames = await applyRules(tx, {
             bookmarkId: row.id,
-            content: bookmark.content,
+            content,
             reservedNames: names,
-            title: bookmark.title,
-            url: bookmark.url,
+            title,
+            url,
             userId
         });
 
-        return {
-            names: [...names, ...automaticNames],
-            row
-        };
+        return bookmarkRows.toSavedBookmark(row, [...names, ...automaticNames]);
     });
-
-    return saved ? toSavedBookmark(saved.row, saved.names) : null;
-};
 
 const updateBookmarkEmbedding = async (id: string, embedding: number[], userId: string): Promise<void> => {
     await db
         .update(bookmarks)
         .set({ embedding })
-        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId), isNull(bookmarks.embedding)));
+        .where(and(owned(id, userId), isNull(bookmarks.embedding)));
 };
 
-const setBookmarkArchived = async (
-    id: string,
-    archivedAt: Date | null,
-    userId: string
-): Promise<SavedBookmark | null> => {
+const setBookmarkArchived = async (id: string, date: Date | null, userId: string): Promise<SavedBookmark | null> => {
     const [row] = await db
         .update(bookmarks)
-        .set({ archivedAt })
-        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
-        .returning(bookmarkListItemColumns);
+        .set({ archivedAt: date })
+        .where(owned(id, userId))
+        .returning(bookmarkRows.bookmarkListItemColumns);
 
-    if (!row) {
-        return null;
-    }
+    if (!row) return null;
 
-    const namesByBookmark = await getBookmarkTags([row.id], userId);
+    const tags = await getBookmarkTags([row.id], userId);
 
-    return toSavedBookmark(row, namesByBookmark.get(row.id) ?? []);
+    return bookmarkRows.toSavedBookmark(row, tags.get(row.id) ?? []);
 };
 
 const deleteBookmark = async (id: string, userId: string): Promise<boolean> => {
-    const [row] = await db
-        .delete(bookmarks)
-        .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
-        .returning({ url: bookmarks.url });
+    const [row] = await db.delete(bookmarks).where(owned(id, userId)).returning({ url: bookmarks.url });
 
-    if (!row) {
-        return false;
-    }
+    if (!row) return false;
 
     await deleteThumbnail(id);
 

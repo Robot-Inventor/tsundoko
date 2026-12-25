@@ -5,6 +5,8 @@ import { resolveRelativeUrls, withKnownImageDimensions } from "../lib/readerImag
 import type { CodeOptions } from "@pierre/words/react";
 import { createHighlightsPlugin } from "@pierre/words/highlights";
 
+const unlabelledCode = '.reader-markdown [data-markdown="code-block"] code:not([class]) > [data-markdown="code-lines"]';
+
 const grammarHighlighter = createHighlightsPlugin({
     defaultColor: false,
     themes: {
@@ -24,8 +26,6 @@ const readerCodePlugins = {
         }
     }
 } as const;
-
-const unlabelledCode = '.reader-markdown [data-markdown="code-block"] code:not([class]) > [data-markdown="code-lines"]';
 
 const highlightCode = async (blocks: NodeListOf<Element>, signal: AbortSignal): Promise<void> => {
     const lexer = await import("gpu-lexer").catch(() => null);
@@ -68,9 +68,7 @@ const useReaderCodeHighlighting = (content: string | null): RefObject<HTMLElemen
         if (!article) return;
 
         for (const token of article.querySelectorAll<HTMLElement>(".reader-markdown [data-reader-theme]")) {
-            const declarations = token.dataset["readerTheme"]?.split(";") ?? [];
-
-            for (const declaration of declarations) {
+            for (const declaration of token.dataset["readerTheme"]?.split(";") ?? []) {
                 const [property, value] = declaration.split(":");
 
                 if (property?.startsWith("--hls-") && value) {
@@ -80,6 +78,7 @@ const useReaderCodeHighlighting = (content: string | null): RefObject<HTMLElemen
         }
 
         const blocks = article.querySelectorAll(unlabelledCode);
+
         if (!("gpu" in navigator) || !blocks.length) return;
 
         const controller = new AbortController();

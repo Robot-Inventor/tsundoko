@@ -1,36 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { loginRedirectTarget } from "./share";
 
-describe("loginRedirectTarget", () => {
-    it.each([
-        ["/", "/"],
-        ["/?q=cats", "/?q=cats"],
-        ["/archive", "/archive"],
-        ["/settings", "/settings"],
-        ["/share", "/share"],
-        ["/tags/news?q=cat", "/tags/news?q=cat"]
-    ])("accepts an in-app URL %s", (value, expected) => {
-        expect(loginRedirectTarget(value)).toBe(expected);
-    });
-
-    it("forces confirmation when a share target carries content across sign-in", () => {
-        expect(loginRedirectTarget("/share?url=https%3A%2F%2Fexample.com%2Fa")).toBe(
-            "/share?url=https%3A%2F%2Fexample.com%2Fa&confirm=1"
-        );
-
-        expect(loginRedirectTarget("/share?confirm=1&url=https%3A%2F%2Fexample.com")).toBe(
-            "/share?confirm=1&url=https%3A%2F%2Fexample.com"
-        );
-    });
-
-    it.each(["https://evil.example/", "//evil.example/", "/\\evil.example/", "/login", "/unknown", "/%73hare?url=x"])(
-        "rejects an out-of-app URL %s",
-        (value) => {
-            expect(loginRedirectTarget(value)).toBeNull();
-        }
-    );
-
-    it("rejects a null target", () => {
-        expect(loginRedirectTarget(null)).toBeNull();
-    });
+it.each([
+    ["/", "/"],
+    ["/?q=cats", "/?q=cats"],
+    ["/archive", "/archive"],
+    ["/settings", "/settings"],
+    ["/share", "/share"],
+    ["/tags/news?q=cat", "/tags/news?q=cat"],
+    ["/share?url=https%3A%2F%2Fexample.com%2Fa", "/share?url=https%3A%2F%2Fexample.com%2Fa&confirm=1"],
+    ["/share?confirm=1&url=https%3A%2F%2Fexample.com", "/share?confirm=1&url=https%3A%2F%2Fexample.com"],
+    ["https://evil.example/", null],
+    ["//evil.example/", null],
+    ["/\\evil.example/", null],
+    ["/login", null],
+    ["/unknown", null],
+    ["/%73hare?url=x", null],
+    [null, null]
+])("loginRedirectTarget maps %s", (input, expected) => {
+    expect(loginRedirectTarget(input)).toBe(expected);
 });

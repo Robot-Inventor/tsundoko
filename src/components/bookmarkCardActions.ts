@@ -46,9 +46,7 @@ const shareBookmark = async (bookmark: Bookmark): Promise<void> => {
             url: bookmark.url
         });
     } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
-            return;
-        }
+        if (error instanceof Error && error.name === "AbortError") return;
 
         notifyError(i18n.t("bookmark.shareFailed"));
     }

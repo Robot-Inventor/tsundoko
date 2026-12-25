@@ -1,16 +1,7 @@
-import {
-    index,
-    integer,
-    pgEnum,
-    pgTable,
-    primaryKey,
-    text,
-    timestamp,
-    uniqueIndex,
-    uuid,
-    vector
-} from "drizzle-orm/pg-core";
+import * as pg from "drizzle-orm/pg-core";
 import { user } from "./auth-schema";
+
+const { index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, vector } = pg;
 
 const embeddingDimensions = 1536;
 

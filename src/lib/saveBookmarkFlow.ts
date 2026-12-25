@@ -8,16 +8,10 @@ type SaveBookmarkOutcome =
     | { bookmark: SavedBookmark; status: "created" }
     | { status: "duplicate" | "invalidUrl" | "saveFailed" };
 
-interface SaveBookmarkRequest {
-    tags: string[];
-    url: string;
-    userId: string;
-}
-
 const saveInitialEmbedding = async (
     saved: SavedBookmark,
     { preview }: FetchedPreview,
-    { tags, userId }: SaveBookmarkRequest
+    { tags, userId }: { tags: string[]; userId: string }
 ): Promise<void> => {
     const embedding = await embed(
         embeddingInput({
@@ -34,24 +28,20 @@ const saveInitialEmbedding = async (
     }
 };
 
-const saveBookmarkFromUrl = async (request: SaveBookmarkRequest): Promise<SaveBookmarkOutcome> => {
+const saveBookmarkFromUrl = async (request: {
+    tags: string[];
+    url: string;
+    userId: string;
+}): Promise<SaveBookmarkOutcome> => {
     const { tags, url, userId } = request;
     const parsed = parseBookmarkUrl(url);
 
-    if (!parsed) {
-        return {
-            status: "invalidUrl"
-        };
-    }
+    if (!parsed) return { status: "invalidUrl" };
 
     const submittedUrl = normalizeBookmarkUrl(parsed);
 
     try {
-        if (await bookmarkExists(submittedUrl, userId)) {
-            return {
-                status: "duplicate"
-            };
-        }
+        if (await bookmarkExists(submittedUrl, userId)) return { status: "duplicate" };
     } catch {
         return {
             status: "saveFailed"
@@ -68,11 +58,7 @@ const saveBookmarkFromUrl = async (request: SaveBookmarkRequest): Promise<SaveBo
             userId
         });
 
-        if (!saved) {
-            return {
-                status: "duplicate"
-            };
-        }
+        if (!saved) return { status: "duplicate" };
 
         // 埋め込みAPIと画像の取得は秒単位でかかるため、保存応答を待たせずバックグラウンドで完了させる。
         void Promise.all([

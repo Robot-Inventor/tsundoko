@@ -9,38 +9,33 @@ const requestTimeoutMs = 3000;
 const maxContentLength = 6000;
 const maxEmbeddingInputLength = 8000;
 
-const embeddingResponse = type({
-    data: type({ embedding: "number[]" }).array()
-});
+const embeddingResponse = type({ data: type({ embedding: "number[]" }).array() });
 
 const embeddingsEnabled = Boolean(env.EMBEDDING_API_KEY);
 
-interface EmbeddingSource {
+const embeddingInput = ({
+    content,
+    description,
+    tags = [],
+    title
+}: {
     content: string | null;
     description: string | null;
     tags?: string[];
     title: string;
-}
-
-const embeddingInput = ({ content, description, tags = [], title }: EmbeddingSource): string => {
-    const contentPrefix = content?.slice(textStart, maxContentLength);
-
-    return [title, description, contentPrefix, tags.length ? `Tags: ${tags.join(", ")}` : null]
+}): string =>
+    [title, description, content?.slice(textStart, maxContentLength), tags.length ? `Tags: ${tags.join(", ")}` : null]
         .filter((part) => part?.trim())
         .join("\n");
-};
 
 const embed = async (text: string, key: string): Promise<number[] | null> => {
     const apiKey = env.EMBEDDING_API_KEY;
 
-    if (!apiKey) {
-        return null;
-    }
+    if (!apiKey) return null;
 
     try {
-        const endpoint = `${env.EMBEDDING_BASE_URL.replace(/\/+$/u, "")}/embeddings`;
         const response = await runOutbound(key, () =>
-            fetch(endpoint, {
+            fetch(`${env.EMBEDDING_BASE_URL.replace(/\/+$/u, "")}/embeddings`, {
                 body: JSON.stringify({
                     input: text.slice(textStart, maxEmbeddingInputLength),
                     model: env.EMBEDDING_MODEL
@@ -64,9 +59,7 @@ const embed = async (text: string, key: string): Promise<number[] | null> => {
 
         const parsed = embeddingResponse(await response.json());
 
-        if (parsed instanceof type.errors) {
-            return null;
-        }
+        if (parsed instanceof type.errors) return null;
 
         const vector = parsed.data[0]?.embedding;
 

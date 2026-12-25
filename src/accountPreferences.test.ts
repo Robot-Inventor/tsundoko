@@ -21,8 +21,6 @@ describe("parseAccountPreferences", () => {
             error: "auth.invalidSwipeAction"
         });
 
-        expect(parseAccountPreferences(null)).toEqual({
-            error: "auth.invalidSortBy"
-        });
+        expect(parseAccountPreferences(null)).toEqual({ error: "auth.invalidSortBy" });
     });
 });

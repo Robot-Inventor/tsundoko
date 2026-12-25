@@ -1,17 +1,22 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { getPreview } from "./preview";
+import { type PreviewData, getPreview } from "./preview";
+import { afterEach, expect, it, vi } from "vitest";
 
-const shiftJisTitle = Buffer.from("g0GDdINIgVuDX4OTg1iCxot7lnuWzoLGg1KBW4NogsmCwoKigsQ=", "base64");
-const shiftJisParagraph = Buffer.from(
-    "g0GDdINIgVuDX4OTg1iCxoKigqSNbIKmgqmCvYLwgrKRtpJtgr6C64KkgqmBQpBsgqqKwourgvCURpJtgrWCxIKigq2OZJFngt2CyYLCgqKCxI1sgqaCxILdguaCpIFC",
-    "base64"
+const encoded = (value: string): Buffer => Buffer.from(value, "base64");
+const html = (content: string): Uint8Array<ArrayBuffer> => Uint8Array.from(Buffer.from(content));
+
+const shiftJisTitle = encoded("g0GDdINIgVuDX4OTg1iCxot7lnuWzoLGg1KBW4NogsmCwoKigsQ=");
+const shiftJisParagraph = encoded(
+    "g0GDdINIgVuDX4OTg1iCxoKigqSNbIKmgqmCvYLwgrKRtpJtgr6C64KkgqmBQpBsgqqKwourgvCURpJtgrWCxIKigq2OZJFngt2CyYLCgqKCxI1sgqaCxILdguaCpIFC"
 );
 
-const eucJpTitle = Buffer.from("paKl1aWpobylwKXzpbmkyLXcy9zM0KTIpbOhvKXJpMukxKSkpMY=", "base64");
-const eucJpParagraph = Buffer.from(
-    "paKl1aWpobylwKXzpbmkyKSkpKa5zaSopKukv6TypLTCuMPOpMCk7aSmpKuho7/NpKy0xLatpPLHp8POpLekxqSkpK+7xcHIpN+ky6TEpKSkxrnNpKikxqTfpOikpqGj",
-    "base64"
+const eucJpTitle = encoded("paKl1aWpobylwKXzpbmkyLXcy9zM0KTIpbOhvKXJpMukxKSkpMY=");
+const eucJpParagraph = encoded(
+    "paKl1aWpobylwKXzpbmkyKSkpKa5zaSopKukv6TypLTCuMPOpMCk7aSmpKuho7/NpKy0xLatpPLHp8POpLekxqSkpK+7xcHIpN+ky6TEpKSkxrnNpKikxqTfpOikpqGj"
 );
+
+const utf8Title = "アフォーダンスと宮本茂とコードについて";
+const utf8Paragraph =
+    "アフォーダンスという考えかたをご存知だろうか。人が環境を認知していく仕組みについて考えてみよう。";
 
 const articleHtml = (title: Buffer, paragraph: Buffer): Uint8Array<ArrayBuffer> =>
     Uint8Array.from(
@@ -24,112 +29,51 @@ const articleHtml = (title: Buffer, paragraph: Buffer): Uint8Array<ArrayBuffer> 
         ])
     );
 
+const htmlResponse = (body: Uint8Array<ArrayBuffer>, contentType: string): Response =>
+    new Response(body, { headers: new Headers({ "content-type": contentType }) });
+
+const previewFrom = async (body: Uint8Array<ArrayBuffer>, contentType: string): Promise<PreviewData> => {
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(() => Promise.resolve(htmlResponse(body, contentType)))
+    );
+
+    const { preview } = await getPreview(new URL("http://93.184.216.34/article"));
+
+    return preview;
+};
+
 afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe("getPreview without charset declarations", () => {
-    it.each([
-        {
-            encoding: "Shift_JIS",
-            paragraph: shiftJisParagraph,
-            title: shiftJisTitle
-        },
-        {
-            encoding: "EUC-JP",
-            paragraph: eucJpParagraph,
-            title: eucJpTitle
-        },
-        {
-            encoding: "UTF-8",
-            paragraph: Buffer.from(
-                "アフォーダンスという考えかたをご存知だろうか。人が環境を認知していく仕組みについて考えてみよう。"
-            ),
-            title: Buffer.from("アフォーダンスと宮本茂とコードについて")
-        }
-    ])(
-        "reads the title and article from $encoding HTML without a charset declaration",
-        async ({ paragraph, title }) => {
-            vi.stubGlobal(
-                "fetch",
-                vi.fn(() =>
-                    Promise.resolve(
-                        new Response(articleHtml(title, paragraph), {
-                            headers: {
-                                "content-type": "text/html"
-                            }
-                        })
-                    )
-                )
-            );
+it.each([
+    ["Shift_JIS", shiftJisTitle, shiftJisParagraph],
+    ["EUC-JP", eucJpTitle, eucJpParagraph],
+    ["UTF-8", Buffer.from(utf8Title), Buffer.from(utf8Paragraph)]
+])("getPreview decodes %s HTML without a charset declaration", async (encoding, title, paragraph) => {
+    const preview = await previewFrom(articleHtml(title, paragraph), "text/html");
 
-            const { preview } = await getPreview(new URL("http://93.184.216.34/article"));
-
-            expect(preview.title).toBe("アフォーダンスと宮本茂とコードについて");
-            expect(preview.content).toContain("アフォーダンスという考えかたをご存知だろうか。");
-            expect(preview.content).not.toContain("\uFFFD");
-        }
-    );
+    expect(preview.title).toBe(utf8Title);
+    expect(preview.content).toContain("アフォーダンスという考えかたをご存知だろうか。");
+    expect(preview.content).not.toContain("\uFFFD");
 });
 
-describe("getPreview with charset declarations", () => {
-    it.each([
-        {
-            contentType: "text/html; charset=windows-1252",
-            prefix: ""
-        },
-        {
-            contentType: "text/html",
-            prefix: '<meta charset="windows-1252">'
-        },
-        {
-            contentType: "text/html",
-            prefix: '<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">'
-        },
-        {
-            contentType: "text/html; charset=windows-1252",
-            prefix: '<meta charset="utf-8">'
-        }
-    ])("honors charset declarations over detection: $contentType $prefix", async ({ contentType, prefix }) => {
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(() =>
-                Promise.resolve(
-                    new Response(Buffer.from(`<html><head>${prefix}<title>caf\u00e9</title></head></html>`), {
-                        headers: {
-                            "content-type": contentType
-                        }
-                    })
-                )
-            )
-        );
+it.each([
+    ["text/html; charset=windows-1252", ""],
+    ["text/html", '<meta charset="windows-1252">'],
+    ["text/html", '<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">'],
+    ["text/html; charset=windows-1252", '<meta charset="utf-8">']
+])("getPreview honors charset declarations over detection: %s %s", async (contentType, prefix) => {
+    const preview = await previewFrom(html(`<html><head>${prefix}<title>caf\u00e9</title></head></html>`), contentType);
+    expect(preview.title).toBe("caf\u00c3\u00a9");
+});
 
-        const { preview } = await getPreview(new URL("http://93.184.216.34/article"));
+it("getPreview honors a UTF-8 BOM over conflicting HTTP and HTML charsets", async () => {
+    const preview = await previewFrom(
+        html('\uFEFF<html><head><meta charset="windows-1252"><title>日本語</title></head></html>'),
+        "text/html; charset=windows-1252"
+    );
 
-        expect(preview.title).toBe("caf\u00c3\u00a9");
-    });
-
-    it("honors a UTF-8 BOM over conflicting HTTP and HTML charsets", async () => {
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(() =>
-                Promise.resolve(
-                    new Response(
-                        Buffer.from(
-                            '\uFEFF<html><head><meta charset="windows-1252"><title>日本語</title></head></html>'
-                        ),
-                        {
-                            headers: {
-                                "content-type": "text/html; charset=windows-1252"
-                            }
-                        }
-                    )
-                )
-            )
-        );
-
-        const { preview } = await getPreview(new URL("http://93.184.216.34/article"));
-
-        expect(preview.title).toBe("日本語");
-    });
+    expect(preview.title).toBe("日本語");
 });

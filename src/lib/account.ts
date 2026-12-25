@@ -18,22 +18,19 @@ import { getGravatarUrl } from "./imageCache";
 import { getPasskeyEditingDeadline } from "./passkey";
 import { user } from "../db/auth-schema";
 
-interface AccountSummary {
+interface Account {
     avatarUrl: string;
     email: string;
-    name: string;
-}
-
-interface Account extends AccountSummary {
-    passkeyEditableUntil: string;
-    sessionRevocableUntil: string;
-    tokenCreatableUntil: string;
     locale: Locale;
+    name: string;
+    passkeyEditableUntil: string;
     readerMode: boolean;
+    sessionRevocableUntil: string;
     sortByActive: SortBy;
     sortByArchived: SortBy;
     swipeActionLeft: SwipeAction;
     swipeActionRight: SwipeAction;
+    tokenCreatableUntil: string;
 }
 
 const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Account | null> => {
@@ -52,9 +49,7 @@ const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Acco
         .from(user)
         .where(eq(user.id, userId));
 
-    if (!row) {
-        return null;
-    }
+    if (!row) return null;
 
     const sensitiveActionsDeadline = getPasskeyEditingDeadline(sessionStartedAt).toISOString();
 

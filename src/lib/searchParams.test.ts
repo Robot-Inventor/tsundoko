@@ -1,39 +1,30 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { parseSearch, stringifySearch } from "./search";
 
-describe("parseSearch", () => {
-    it("keeps query values as strings instead of coercing numbers and booleans", () => {
-        expect(parseSearch("?confirm=1&page=123&flag=true&url=https://example.com/a")).toEqual({
-            confirm: "1",
-            flag: "true",
-            page: "123",
-            url: "https://example.com/a"
-        });
-    });
-
-    it("keeps the first value of a duplicated key like the server gate does", () => {
-        expect(parseSearch("?confirm=0&confirm=1")).toEqual({ confirm: "0" });
-    });
-
-    it("reads an empty search as no parameters", () => {
-        expect(parseSearch("")).toEqual({});
+it("parseSearch keeps query values as strings instead of coercing numbers and booleans", () => {
+    expect(parseSearch("?confirm=1&page=123&flag=true&url=https://example.com/a")).toEqual({
+        confirm: "1",
+        flag: "true",
+        page: "123",
+        url: "https://example.com/a"
     });
 });
 
-describe("stringifySearch", () => {
-    it("round-trips values without JSON quoting or coercion", () => {
-        const search = {
-            page: "123",
-            text: "a & b"
-        } as const;
+it("parseSearch keeps the first value of a duplicated key like the server gate does", () => {
+    expect(parseSearch("?confirm=0&confirm=1")).toEqual({ confirm: "0" });
+});
 
-        expect(parseSearch(stringifySearch(search))).toEqual(search);
-    });
+it("parseSearch reads an empty search as no parameters", () => {
+    expect(parseSearch("")).toEqual({});
+});
 
-    it("omits absent values and returns an empty string for no parameters", () => {
-        const navigateWithOptionalTag = (initialTag?: string): string => stringifySearch({ tags: initialTag });
+it("stringifySearch round-trips values without JSON quoting or coercion", () => {
+    expect(parseSearch(stringifySearch({ page: "123", text: "a & b" }))).toEqual({ page: "123", text: "a & b" });
+});
 
-        expect(navigateWithOptionalTag()).toBe("");
-        expect(stringifySearch({})).toBe("");
-    });
+it("stringifySearch omits absent values and returns an empty string for no parameters", () => {
+    const navigateWithOptionalTag = (initialTag?: string): string => stringifySearch({ tags: initialTag });
+
+    expect(navigateWithOptionalTag()).toBe("");
+    expect(stringifySearch({})).toBe("");
 });

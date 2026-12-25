@@ -6,10 +6,6 @@ import type { TagSummary } from "../lib/tags";
 import { useTagListContext } from "../hooks/useTagEditorActions";
 import { useTranslation } from "react-i18next";
 
-const homeActiveOptions = {
-    exact: true
-} as const;
-
 interface MainNavigationProps {
     homeLinkRef?: React.Ref<HTMLAnchorElement>;
     onEditTag: (tag: TagSummary) => void;
@@ -31,7 +27,7 @@ const MainNavigation = ({
     return (
         <nav aria-label={translate("common.mainNavigation")} className="space-y-1 px-3 py-2">
             <Link
-                activeOptions={homeActiveOptions}
+                activeOptions={{ exact: true }}
                 className={navLinkClass}
                 onClick={onNavigate}
                 ref={homeLinkRef}

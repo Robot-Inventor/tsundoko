@@ -1,39 +1,18 @@
+import * as tag from "../lib/tagClient";
 import { type AsyncMutation, queryKeys } from "../lib/client";
-import {
-    type TagMutationFailure,
-    type TagMutationResult,
-    type TagRulesApplyResult,
-    type TagRulesUpdateInput,
-    type TagUpdateInput,
-    fetchTagRules,
-    requestTagDelete,
-    requestTagRulesApply,
-    requestTagRulesUpdate,
-    requestTagUpdate,
-    tagClient
-} from "../lib/tagClient";
 import type { TagRuleCondition, TagSummary } from "../lib/tags";
 import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-interface TagListState {
-    tags: TagSummary[];
-}
-
-const fetchTags = async (): Promise<TagSummary[]> => {
-    const response = await tagClient.api.tags.$get();
-
-    if (!response.ok) {
-        throw new Error("Could not load tags.");
-    }
-
-    return (await response.json()).toSorted((left, right) => left.name.localeCompare(right.name));
-};
-
-const useTagList = (): TagListState => {
+const useTagList = (): { tags: TagSummary[] } => {
     const { data: tags } = useQuery({
-        queryFn: fetchTags,
+        queryFn: async (): Promise<TagSummary[]> => {
+            const response = await tag.tagClient.api.tags.$get();
+            if (!response.ok) throw new Error("Could not load tags.");
+
+            return (await response.json()).toSorted((left, right) => left.name.localeCompare(right.name));
+        },
         queryKey: queryKeys.tags
     });
 
@@ -42,68 +21,36 @@ const useTagList = (): TagListState => {
     };
 };
 
-const TagListContext = createContext<TagListState | null>(null);
+const TagListContext = createContext<{ tags: TagSummary[] } | null>(null);
 
-const useTagListContext = (): TagListState => {
+const useTagListContext = (): { tags: TagSummary[] } => {
     const context = useContext(TagListContext);
 
-    if (!context) {
-        throw new Error("useTagListContext requires the tag list context from AppLayout.");
-    }
+    if (!context) throw new Error("useTagListContext requires the tag list context from AppLayout.");
 
     return context;
 };
 
 interface TagRules {
-    apply: AsyncMutation<TagRulesApplyResult, string>;
+    apply: AsyncMutation<tag.TagRulesApplyResult, string>;
     rules: UseQueryResult<TagRuleCondition[]>;
-    save: AsyncMutation<TagMutationResult, TagRulesUpdateInput>;
+    save: AsyncMutation<tag.TagMutationResult, tag.TagRulesUpdateInput>;
 }
 
 const useTagRules = (id: string): TagRules => {
     const queryClient = useQueryClient();
 
-    const onSuccess = async (result: TagMutationResult): Promise<void> => {
-        if ("ok" in result) {
-            await queryClient.invalidateQueries({ queryKey: queryKeys.tags });
-            await queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
-        }
+    const onSuccess = async (result: tag.TagMutationResult): Promise<void> => {
+        if (!("ok" in result)) return;
+
+        await queryClient.invalidateQueries({ queryKey: queryKeys.tags });
+        await queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
     };
 
     return {
-        apply: useMutation({ mutationFn: requestTagRulesApply, onSuccess }),
-        rules: useQuery({ queryFn: () => fetchTagRules(id), queryKey: queryKeys.tagRules(id) }),
-        save: useMutation({ mutationFn: requestTagRulesUpdate, onSuccess })
-    };
-};
-
-interface TagMutations {
-    remove: AsyncMutation<TagMutationResult, string>;
-    update: AsyncMutation<TagMutationResult, TagUpdateInput>;
-}
-
-const useTagMutations = (): TagMutations => {
-    const queryClient = useQueryClient();
-
-    const invalidateTagConsumers = (result: TagMutationResult): void => {
-        if (!("ok" in result)) {
-            return;
-        }
-
-        void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
-        void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
-        void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkContents });
-    };
-
-    return {
-        remove: useMutation({
-            mutationFn: requestTagDelete,
-            onSuccess: invalidateTagConsumers
-        }),
-        update: useMutation({
-            mutationFn: requestTagUpdate,
-            onSuccess: invalidateTagConsumers
-        })
+        apply: useMutation({ mutationFn: tag.requestTagRulesApply, onSuccess }),
+        rules: useQuery({ queryFn: () => tag.fetchTagRules(id), queryKey: queryKeys.tagRules(id) }),
+        save: useMutation({ mutationFn: tag.requestTagRulesUpdate, onSuccess })
     };
 };
 
@@ -113,7 +60,7 @@ const failureKeys = {
     notFound: "errors.tag.notFound",
     rateLimit: "errors.rateLimit",
     save: "errors.tag.saveFailed"
-} as const satisfies Record<TagMutationFailure, string>;
+} as const satisfies Record<tag.TagMutationFailure, string>;
 
 interface TagChange {
     from: string;
@@ -137,32 +84,44 @@ interface TagEditorActions {
     setError: (error: string) => void;
 }
 
-const useTagEditorActions = ({ color, onClose, onDeleted, onSaved, tag }: TagEditorActionParams): TagEditorActions => {
+const useTagEditorActions = (options: TagEditorActionParams): TagEditorActions => {
+    const { color, onClose, onDeleted, onSaved, tag: currentTag } = options;
     const [pending, setPending] = useState<"save" | "delete" | null>(null);
     const [error, setError] = useState("");
-    const tagMutations = useTagMutations();
-    const { t: translate } = useTranslation();
-    const busy = pending !== null;
+    const queryClient = useQueryClient();
+    const invalidate = (result: tag.TagMutationResult): void => {
+        if (!("ok" in result)) return;
 
-    const run = async (
-        kind: "save" | "delete",
-        action: () => Promise<TagMutationResult>,
-        onSuccess: () => void
-    ): Promise<void> => {
-        if (pending !== null) {
-            return;
-        }
+        void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkContents });
+    };
+
+    const removeMutation = useMutation({ mutationFn: tag.requestTagDelete, onSuccess: invalidate });
+    const updateMutation = useMutation({ mutationFn: tag.requestTagUpdate, onSuccess: invalidate });
+    const { t: translate } = useTranslation();
+
+    const run = async (kind: "save" | "delete", nextName = ""): Promise<void> => {
+        if (pending !== null) return;
 
         setPending(kind);
         setError("");
 
         try {
-            const result = await action();
+            const result =
+                kind === "save"
+                    ? await updateMutation.mutateAsync({ color, id: currentTag.id, name: nextName })
+                    : await removeMutation.mutateAsync(currentTag.id);
 
             if ("failure" in result) {
                 setError(translate(failureKeys[result.failure]));
             } else {
-                onSuccess();
+                if (kind === "save") {
+                    onSaved({ from: currentTag.name, to: nextName });
+                } else {
+                    onDeleted(currentTag.name);
+                }
+
                 onClose();
             }
         } catch {
@@ -172,26 +131,11 @@ const useTagEditorActions = ({ color, onClose, onDeleted, onSaved, tag }: TagEdi
         setPending(null);
     };
 
-    const saveTag = (nextName: string): Promise<void> =>
-        run(
-            "save",
-            () => tagMutations.update.mutateAsync({ color, id: tag.id, name: nextName }),
-            () => {
-                onSaved({ from: tag.name, to: nextName });
-            }
-        );
-
-    const deleteTag = (): Promise<void> =>
-        run(
-            "delete",
-            () => tagMutations.remove.mutateAsync(tag.id),
-            () => {
-                onDeleted(tag.name);
-            }
-        );
+    const saveTag = (nextName: string): Promise<void> => run("save", nextName);
+    const deleteTag = (): Promise<void> => run("delete");
 
     return {
-        busy,
+        busy: pending !== null,
         deleteTag,
         error,
         pending,
@@ -200,4 +144,4 @@ const useTagEditorActions = ({ color, onClose, onDeleted, onSaved, tag }: TagEdi
     };
 };
 
-export { type TagChange, TagListContext, useTagEditorActions, useTagList, useTagListContext, useTagRules };
+export { useTagList, TagListContext, useTagListContext, useTagRules, type TagChange, useTagEditorActions };

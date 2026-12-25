@@ -10,6 +10,10 @@ import { useQueryClient } from "@tanstack/react-query";
 
 const longPressDurationMs = 500;
 const moveTolerancePx = 10;
+const swipeActivationPx = 32;
+const pinchZoomThreshold = 1.001;
+const gestureOwnerSelector =
+    'a, button, label, summary, input, textarea, select, [contenteditable], [role="button"], [role="checkbox"], [role="link"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [data-swipe-zone], [data-slot="toast"]';
 
 interface LongPressHandlers {
     onClickCapture: (event: ReactMouseEvent<HTMLElement>) => void;
@@ -28,25 +32,16 @@ const useLongPress = (onLongPress: () => void): LongPressHandlers => {
     const clear = (): void => {
         if (timer.current !== null) {
             clearTimeout(timer.current);
-            timer.current = null;
         }
 
+        timer.current = null;
         origin.current = null;
     };
 
-    useEffect(
-        () => (): void => {
-            if (timer.current !== null) {
-                clearTimeout(timer.current);
-            }
-        },
-        []
-    );
+    useEffect(() => clear, []);
 
     const handleClickCapture = (event: ReactMouseEvent<HTMLElement>): void => {
-        if (!suppressClick.current) {
-            return;
-        }
+        if (!suppressClick.current) return;
 
         event.preventDefault();
         event.stopPropagation();
@@ -60,9 +55,7 @@ const useLongPress = (onLongPress: () => void): LongPressHandlers => {
     };
 
     const handlePointerDown = (event: ReactPointerEvent<HTMLElement>): void => {
-        if (event.pointerType !== "touch" || !event.isPrimary) {
-            return;
-        }
+        if (event.pointerType !== "touch" || !event.isPrimary) return;
 
         suppressClick.current = false;
 
@@ -83,11 +76,7 @@ const useLongPress = (onLongPress: () => void): LongPressHandlers => {
     const handlePointerMove = (event: ReactPointerEvent<HTMLElement>): void => {
         const start = origin.current;
 
-        if (!start) {
-            return;
-        }
-
-        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > moveTolerancePx) {
+        if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > moveTolerancePx) {
             clear();
         }
     };
@@ -109,16 +98,12 @@ const useSwipeActionChange = (account: Account | null): ((field: SwipeActionFiel
     const patchAccount = usePatchAccount();
 
     return (field, value): void => {
-        if (!account || patchAccount.isPending) {
-            return;
-        }
+        if (!account || patchAccount.isPending) return;
 
         const previous = queryClient.getQueryData<Account>(queryKeys.account);
         const next = parseSwipeAction(value, account[field]);
 
-        if (next === account[field]) {
-            return;
-        }
+        if (next === account[field]) return;
 
         queryClient.setQueryData<Account>(queryKeys.account, (current) =>
             current
@@ -136,30 +121,14 @@ const useSwipeActionChange = (account: Account | null): ((field: SwipeActionFiel
     };
 };
 
-const swipeActivationPx = 32;
-
-// Firefox responsive mode can report 1.0000001192092896 at its default scale.
-const pinchZoomThreshold = 1.001;
-
-// Elements that own the pointer stream: controls, bookmark rows and their skeletons, and toasts.
-// Base UI dismisses a toast on a right/down swipe, so the menu must not claim that same gesture.
-const gestureOwnerSelector =
-    'a, button, label, summary, input, textarea, select, [contenteditable], [role="button"], [role="checkbox"], [role="link"], [role="menuitem"], [role="option"], [role="switch"], [role="tab"], [data-swipe-zone], [data-slot="toast"]';
-
-// The touch-action rule that keeps horizontal pans for the gesture also blocks panning a zoomed
-// page. Mark the document while zoomed so CSS can hand the pans back to the browser; the menu
-// button still opens the menu. Zoom lives on the visual viewport, not in a media query.
-const useZoomedPageMarker = (): void => {
+const useSwipeToOpenMenu = ({ enabled, onOpen }: { enabled: boolean; onOpen: () => void }): void => {
     useEffect(() => {
         const viewport = window.visualViewport;
 
-        if (viewport === null) {
-            return;
-        }
+        if (viewport === null) return;
 
-        const root = document.documentElement;
         const syncZoom = (): void => {
-            root.dataset["zoomed"] = viewport.scale > pinchZoomThreshold ? "true" : "false";
+            document.documentElement.dataset["zoomed"] = String(viewport.scale > pinchZoomThreshold);
         };
 
         syncZoom();
@@ -167,20 +136,14 @@ const useZoomedPageMarker = (): void => {
 
         return (): void => {
             viewport.removeEventListener("resize", syncZoom);
-            delete root.dataset["zoomed"];
+            delete document.documentElement.dataset["zoomed"];
         };
     }, []);
-};
-
-const useSwipeToOpenMenu = ({ enabled, onOpen }: { enabled: boolean; onOpen: () => void }): void => {
-    useZoomedPageMarker();
 
     useEffect(() => {
-        if (!enabled) {
-            return;
-        }
+        if (!enabled) return;
 
-        let gesture: { pointerId: number; startX: number; startY: number } | null = null;
+        let gesture: [number, number, number] | null = null;
         const endGesture = (): void => {
             gesture = null;
         };
@@ -194,34 +157,25 @@ const useSwipeToOpenMenu = ({ enabled, onOpen }: { enabled: boolean; onOpen: () 
                 return;
             }
 
-            if (event.pointerType !== touchPointerType || window.matchMedia(desktopLayout).matches) {
+            if (event.pointerType !== touchPointerType || window.matchMedia(desktopLayout).matches) return;
+
+            if (!(target instanceof Element)) return;
+
+            if (target.closest(gestureOwnerSelector) !== null || document.querySelector(openOverlaySelector) !== null) {
                 return;
             }
 
-            if (!(target instanceof Element)) {
-                return;
-            }
-
-            const ownsGesture = target.closest(gestureOwnerSelector) !== null;
-
-            if (ownsGesture || document.querySelector(openOverlaySelector) !== null) {
-                return;
-            }
-
-            gesture = {
-                pointerId: event.pointerId,
-                startX: event.clientX,
-                startY: event.clientY
-            };
+            gesture = [event.pointerId, event.clientX, event.clientY];
         };
 
         const handlePointerMove = (event: PointerEvent): void => {
-            if (gesture === null || event.pointerId !== gesture.pointerId) {
-                return;
-            }
+            if (gesture === null) return;
 
-            const deltaX = event.clientX - gesture.startX;
-            const deltaY = event.clientY - gesture.startY;
+            const [pointerId, startX, startY] = gesture;
+            if (event.pointerId !== pointerId) return;
+
+            const deltaX = event.clientX - startX;
+            const deltaY = event.clientY - startY;
 
             if (Math.abs(deltaY) > swipeActivationPx && Math.abs(deltaY) > Math.abs(deltaX)) {
                 endGesture();
@@ -236,14 +190,11 @@ const useSwipeToOpenMenu = ({ enabled, onOpen }: { enabled: boolean; onOpen: () 
         };
 
         const controller = new AbortController();
-        const options = {
-            signal: controller.signal
-        } as const;
 
-        document.addEventListener("pointerdown", handlePointerDown, options);
-        document.addEventListener("pointermove", handlePointerMove, options);
-        document.addEventListener("pointerup", endGesture, options);
-        document.addEventListener("pointercancel", endGesture, options);
+        document.addEventListener("pointerdown", handlePointerDown, { signal: controller.signal });
+        document.addEventListener("pointermove", handlePointerMove, { signal: controller.signal });
+        document.addEventListener("pointerup", endGesture, { signal: controller.signal });
+        document.addEventListener("pointercancel", endGesture, { signal: controller.signal });
 
         return (): void => {
             controller.abort();

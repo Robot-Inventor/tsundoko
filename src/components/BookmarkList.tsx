@@ -31,7 +31,7 @@ const LoadError = ({ className, onRetry }: { className?: string; onRetry: () => 
     const { t: translate } = useTranslation();
 
     return (
-        <div className={className ? `flex items-center gap-2 ${className}` : "flex items-center gap-2"}>
+        <div className={`flex items-center gap-2${className ? ` ${className}` : ""}`}>
             <p className="text-sm text-muted-foreground" role="alert">
                 {translate("errors.bookmark.loadFailed")}
             </p>
@@ -51,12 +51,16 @@ interface BookmarkListProps extends BookmarkListResult {
     sortBy: SortBy | null;
 }
 
-interface BookmarkListFooterProps extends Pick<
-    BookmarkListResult,
-    "hasNextPage" | "isFetchNextPageError" | "isFetchingNextPage" | "onLoadMore"
-> {
+const matchesSort = (sortBy: SortBy | null, query: string, prefix: string): boolean =>
+    !query && Boolean(sortBy?.startsWith(prefix));
+
+interface BookmarkListFooterProps {
     autoLoad: boolean;
     firstViewCount: number;
+    hasNextPage: boolean;
+    isFetchNextPageError: boolean;
+    isFetchingNextPage: boolean;
+    onLoadMore: () => void;
 }
 
 const BookmarkListFooter = ({
@@ -77,9 +81,7 @@ const BookmarkListFooter = ({
         }
     }, [onLoadMore, shouldLoadMore]);
 
-    if (!hasNextPage) {
-        return null;
-    }
+    if (!hasNextPage) return null;
 
     return (
         <div className="mt-3" ref={footerRef}>
@@ -101,23 +103,22 @@ const BookmarkList = ({
     autoLoad = true,
     bookmarks,
     emptyMessage,
+    hasNextPage,
+    isFetchNextPageError,
+    isFetchingNextPage,
     listLabel,
     loadState,
+    onLoadMore,
     onRetry,
     query,
-    sortBy,
-    ...pagination
+    sortBy
 }: BookmarkListProps): ReactNode => {
     const { t: translate } = useTranslation();
     const { firstViewCount, gridRef } = useViewportItemCount();
-    useReaderListScrollRestoration({
-        ...pagination,
-        loadState
-    });
+    useReaderListScrollRestoration({ hasNextPage, isFetchNextPageError, isFetchingNextPage, loadState, onLoadMore });
 
-    const showPublishedDate = !query && (sortBy === "publishedNewest" || sortBy === "publishedOldest");
-    const showReadingTime = !query && (sortBy === "readingTimeLongest" || sortBy === "readingTimeShortest");
-    const empty = loadState === "ready" && !bookmarks.length;
+    const showPublishedDate = matchesSort(sortBy, query, "published");
+    const showReadingTime = matchesSort(sortBy, query, "readingTime");
 
     if (loadState === "loading" && !bookmarks.length) {
         return (
@@ -130,7 +131,7 @@ const BookmarkList = ({
         );
     }
 
-    if (empty) {
+    if (loadState === "ready" && !bookmarks.length) {
         return (
             <p className="mt-3 text-sm text-muted-foreground">
                 {query ? translate("bookmark.noResults") : emptyMessage}
@@ -163,10 +164,10 @@ const BookmarkList = ({
             <BookmarkListFooter
                 autoLoad={autoLoad}
                 firstViewCount={firstViewCount}
-                hasNextPage={pagination.hasNextPage}
-                isFetchNextPageError={pagination.isFetchNextPageError}
-                isFetchingNextPage={pagination.isFetchingNextPage}
-                onLoadMore={pagination.onLoadMore}
+                hasNextPage={hasNextPage}
+                isFetchNextPageError={isFetchNextPageError}
+                isFetchingNextPage={isFetchingNextPage}
+                onLoadMore={onLoadMore}
             />
         </>
     );

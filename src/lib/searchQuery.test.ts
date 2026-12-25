@@ -1,26 +1,22 @@
 // oxlint-disable id-length -- "q" is the search parameter name defined by the URL.
 
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { parseSearchQuery } from "./search";
 
-describe("parseSearchQuery", () => {
-    it("trims a search term from the URL", () => {
-        expect(parseSearchQuery({ q: "  bookmarks  " })).toEqual({ q: "bookmarks" });
-    });
+const nonStringQuery = 42;
 
-    it("treats a whitespace-only term as no search", () => {
-        expect(parseSearchQuery({ q: "   " })).toEqual({});
-    });
+it.each([
+    ["treats a whitespace-only term as no search", "   "],
+    ["ignores a non-string term", nonStringQuery],
+    ["ignores a repeated term", ["one", "two"]]
+] as const)("%s", (_name, value) => {
+    expect(parseSearchQuery({ q: value })).toEqual({});
+});
 
-    it("treats a missing term as no search", () => {
-        expect(parseSearchQuery({})).toEqual({});
-    });
+it("trims a search term from the URL", () => {
+    expect(parseSearchQuery({ q: "  bookmarks  " })).toEqual({ q: "bookmarks" });
+});
 
-    it("ignores a non-string term", () => {
-        expect(parseSearchQuery({ q: 42 })).toEqual({});
-    });
-
-    it("ignores a repeated term", () => {
-        expect(parseSearchQuery({ q: ["one", "two"] })).toEqual({});
-    });
+it("treats a missing term as no search", () => {
+    expect(parseSearchQuery({})).toEqual({});
 });

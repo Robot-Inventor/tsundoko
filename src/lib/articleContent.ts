@@ -11,41 +11,37 @@ const cjkCharsPerMinute = 653;
 const latinWordsPerMinute = 238;
 const minimumMinutes = 1;
 const noMatches = 0;
+const textStart = 0;
+const maxContentLength = 100_000;
 
 const cjkCharPattern = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/gu;
+
 const wordPattern = /\S+/gu;
+
 const hasLatinLetter = /[A-Za-z\u00c0-\u024f]/u;
 
-const countCjkChars = (content: string): number => content.match(cjkCharPattern)?.length ?? noMatches;
-
-const countLatinWords = (content: string): number =>
-    (content.replace(cjkCharPattern, " ").match(wordPattern) ?? []).filter((token) => hasLatinLetter.test(token))
-        .length;
-
 const calculateReadingTimeMinutes = (content: string): number => {
-    const minutes = countCjkChars(content) / cjkCharsPerMinute + countLatinWords(content) / latinWordsPerMinute;
+    const cjkChars = content.match(cjkCharPattern)?.length ?? noMatches;
+    const latinWords = (content.replace(cjkCharPattern, " ").match(wordPattern) ?? []).filter((token) =>
+        hasLatinLetter.test(token)
+    ).length;
 
-    return Math.max(minimumMinutes, Math.ceil(minutes));
+    return Math.max(minimumMinutes, Math.ceil(cjkChars / cjkCharsPerMinute + latinWords / latinWordsPerMinute));
 };
 
 const readingTimeFromContent = (content: string | null): number | null =>
     content === null ? null : calculateReadingTimeMinutes(content);
 
-const maxContentLength = 100_000;
-const textStart = 0;
-
-const sanitizeSchema: Options = {
-    ...defaultSchema,
-    protocols: {
-        cite: ["http", "https", "mailto"],
-        href: ["http", "https", "mailto"],
-        src: ["http", "https", "mailto"]
-    }
-};
-
 const htmlToMarkdown = unified()
     .use(rehypeParse, { fragment: true })
-    .use(rehypeSanitize, sanitizeSchema)
+    .use(rehypeSanitize, {
+        ...defaultSchema,
+        protocols: {
+            cite: ["http", "https", "mailto"],
+            href: ["http", "https", "mailto"],
+            src: ["http", "https", "mailto"]
+        }
+    } satisfies Options)
     .use(rehypeRemark)
     .use(remarkGfm)
     .use(remarkStringify);
@@ -60,17 +56,11 @@ const extractArticleContent = async (html: string): Promise<string | null> => {
     try {
         const { document } = parseHTML(html);
 
-        if (!isProbablyReaderable(document)) {
-            return null;
-        }
+        if (!isProbablyReaderable(document)) return null;
 
         const article = new Readability(document, { keepClasses: true }).parse();
 
-        if (!article?.content) {
-            return null;
-        }
-
-        return await articleMarkdown(article.content);
+        return article?.content ? await articleMarkdown(article.content) : null;
     } catch {
         return null;
     }

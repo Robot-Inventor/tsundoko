@@ -1,10 +1,10 @@
+import { type SQL, and, eq, exists, isNotNull, or, sql } from "drizzle-orm";
 import { type TagSummary, tagNameKey } from "../lib/tags";
-import { and, eq, exists, isNotNull, or, sql } from "drizzle-orm";
 import { bookmarkTags, tagRules, tags } from "./schema";
 import { db } from "./index";
 
-const listTags = async (userId: string): Promise<TagSummary[]> => {
-    const rows = await db
+const listTags = async (userId: string): Promise<TagSummary[]> =>
+    db
         .select({
             color: tags.color,
             count: sql<number>`count(${bookmarkTags.bookmarkId})::int`,
@@ -24,9 +24,6 @@ const listTags = async (userId: string): Promise<TagSummary[]> => {
         )
         .groupBy(tags.id, tags.name, tags.color);
 
-    return rows;
-};
-
 interface TagUpdate {
     color: string | null;
     id: string;
@@ -42,17 +39,13 @@ interface TagUpdateResult {
 
 class TagRuleMergeError extends Error {}
 
+const ownTag = (id: string, userId: string): SQL | undefined => and(eq(tags.id, id), eq(tags.userId, userId));
+
 const updateTag = async ({ color, id, name, userId }: TagUpdate): Promise<TagUpdateResult | null> =>
     db.transaction(async (tx) => {
-        const [source] = await tx
-            .select({ id: tags.id })
-            .from(tags)
-            .where(and(eq(tags.id, id), eq(tags.userId, userId)))
-            .for("update");
+        const [source] = await tx.select({ id: tags.id }).from(tags).where(ownTag(id, userId)).for("update");
 
-        if (!source) {
-            return null;
-        }
+        if (!source) return null;
 
         const normalizedName = tagNameKey(name);
         const [target] = await tx
@@ -98,10 +91,7 @@ const updateTag = async ({ color, id, name, userId }: TagUpdate): Promise<TagUpd
     });
 
 const deleteTag = async (id: string, userId: string): Promise<boolean> => {
-    const [deleted] = await db
-        .delete(tags)
-        .where(and(eq(tags.id, id), eq(tags.userId, userId)))
-        .returning({ id: tags.id });
+    const [deleted] = await db.delete(tags).where(ownTag(id, userId)).returning({ id: tags.id });
 
     return Boolean(deleted);
 };

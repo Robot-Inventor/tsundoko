@@ -37,8 +37,7 @@ const shareSearch = (search: Record<string, unknown>): ShareSearch => {
 
 const shareRoute = createRoute({
     beforeLoad: async ({ abortController, search }): Promise<void> => {
-        const hasContent = Boolean(Object.keys(search).length);
-        if (hasContent) {
+        if (Object.keys(search).length) {
             clearPendingShare();
         }
 
@@ -65,10 +64,10 @@ const shareRoute = createRoute({
         const trustedLaunch = takeTrustedShareLaunch();
 
         if (Object.keys(deps).length) {
-            const internalShare = isInternalShare(location.state);
-
             return {
-                requiresConfirmation: internalShare ? false : requiresShareConfirmation(deps, trustedLaunch),
+                requiresConfirmation: isInternalShare(location.state)
+                    ? false
+                    : requiresShareConfirmation(deps, trustedLaunch),
                 urls: extractSharedUrls(deps).map((url) => url.href)
             };
         }

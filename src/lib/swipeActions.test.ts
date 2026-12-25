@@ -1,32 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { resolveSwipeAction } from "./swipeActions";
 
 const rest = 0;
 const swipeLeft = -50;
 const swipeRight = 50;
 
-const actions = {
-    left: "delete",
-    right: "archive"
-} as const;
-
-describe("resolveSwipeAction", () => {
-    it("returns null at rest", () => {
-        expect(resolveSwipeAction(rest, false, actions)).toBeNull();
-    });
-
-    it("deletes on a leftward swipe and archives on a rightward swipe", () => {
-        expect(resolveSwipeAction(swipeLeft, false, actions)).toBe("delete");
-        expect(resolveSwipeAction(swipeRight, false, actions)).toBe("archive");
-    });
-
-    it("unarchives when swiping toward archive on an archived bookmark", () => {
-        expect(resolveSwipeAction(swipeRight, true, actions)).toBe("unarchive");
-        expect(resolveSwipeAction(swipeLeft, true, actions)).toBe("delete");
-    });
-
-    it("opens the editor when either side is set to edit", () => {
-        expect(resolveSwipeAction(swipeLeft, false, { ...actions, left: "edit" })).toBe("edit");
-        expect(resolveSwipeAction(swipeRight, false, { ...actions, right: "edit" })).toBe("edit");
-    });
+it.each([
+    ["returns null at rest", [rest, false, "delete", "archive", null]],
+    ["deletes on a leftward swipe", [swipeLeft, false, "delete", "archive", "delete"]],
+    ["archives on a rightward swipe", [swipeRight, false, "delete", "archive", "archive"]],
+    ["unarchives when archived and swiping toward archive", [swipeRight, true, "delete", "archive", "unarchive"]],
+    ["deletes when archived and swiping toward delete", [swipeLeft, true, "delete", "archive", "delete"]],
+    ["opens the editor when the left side is edit", [swipeLeft, false, "edit", "archive", "edit"]],
+    ["opens the editor when the right side is edit", [swipeRight, false, "delete", "edit", "edit"]]
+] as const)("resolveSwipeAction %s", (_name, [offset, archived, left, right, expected]) => {
+    expect(resolveSwipeAction(offset, archived, { left, right })).toBe(expected);
 });

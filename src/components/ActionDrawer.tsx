@@ -27,18 +27,19 @@ const ActionDrawer = ({ actions, onOpenChange, open, title }: ActionDrawerProps)
         }
     }, [open]);
 
-    const finishClosing = (nextOpen: boolean): void => {
-        if (nextOpen || !deferred.current) {
-            return;
-        }
-
-        const action = deferred.current;
-        deferred.current = null;
-        action();
-    };
-
     return (
-        <Drawer onOpenChange={onOpenChange} onOpenChangeComplete={finishClosing} open={open} showSwipeHandle>
+        <Drawer
+            onOpenChange={onOpenChange}
+            onOpenChangeComplete={(nextOpen) => {
+                if (nextOpen || !deferred.current) return;
+
+                const action = deferred.current;
+                deferred.current = null;
+                action();
+            }}
+            open={open}
+            showSwipeHandle
+        >
             <DrawerContent>
                 <DrawerTitle className="sr-only">{title}</DrawerTitle>
                 <ul className="py-2">

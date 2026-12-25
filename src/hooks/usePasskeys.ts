@@ -11,45 +11,32 @@ import { useValidatedApiQuery } from "./useValidatedApiQuery";
 
 type DeleteResult = { code: string; ok: false } | { ok: true };
 
-interface PasskeyCeremonyResult {
-    error: unknown;
-}
-
-interface RenamePasskeyInput {
-    id: string;
-    name: string;
-}
-
-const useAddPasskey = (): AsyncMutation<PasskeyCeremonyResult, void> =>
+const useAddPasskey = (): AsyncMutation<{ error: unknown }, void> =>
     useInvalidatingMutation(queryKeys.passkeys, () => authClient.passkey.addPasskey());
 
-const useRenamePasskey = (): AsyncMutation<PasskeyCeremonyResult, RenamePasskeyInput> =>
-    useInvalidatingMutation(queryKeys.passkeys, (input: RenamePasskeyInput) => authClient.passkey.updatePasskey(input));
-
-const deletePasskey = async (id: string): Promise<DeleteResult> => {
-    try {
-        const response = await meClient.api.passkeys[":id"].$delete(idParam(id));
-
-        if (response.ok) {
-            return {
-                ok: true
-            };
-        }
-
-        return {
-            code: apiErrorCode(await response.json()),
-            ok: false
-        };
-    } catch {
-        return {
-            code: "",
-            ok: false
-        };
-    }
-};
+const useRenamePasskey = (): AsyncMutation<{ error: unknown }, { id: string; name: string }> =>
+    useInvalidatingMutation(queryKeys.passkeys, (input: { id: string; name: string }) =>
+        authClient.passkey.updatePasskey(input)
+    );
 
 const useDeletePasskey = (): AsyncMutation<DeleteResult, string> =>
-    useInvalidatingMutation(queryKeys.passkeys, deletePasskey);
+    useInvalidatingMutation(queryKeys.passkeys, async (id: string): Promise<DeleteResult> => {
+        try {
+            const response = await meClient.api.passkeys[":id"].$delete(idParam(id));
+
+            if (response.ok) return { ok: true };
+
+            return {
+                code: apiErrorCode(await response.json()),
+                ok: false
+            };
+        } catch {
+            return {
+                code: "",
+                ok: false
+            };
+        }
+    });
 
 const passkeyList = type({
     createdAt: "string | null",
@@ -58,12 +45,7 @@ const passkeyList = type({
     name: "string"
 }).array();
 
-interface UsePasskeysResult {
-    error: string | null;
-    passkeys: PasskeySummary[] | null;
-}
-
-const usePasskeys = (): UsePasskeysResult => {
+const usePasskeys = (): { error: string | null; passkeys: PasskeySummary[] | null } => {
     const { data, error } = useValidatedApiQuery({
         errorCode: "passkey.loadFailed",
         queryKey: queryKeys.passkeys,
@@ -90,8 +72,6 @@ const usePasskeyRegistration = (editableUntil: string): PasskeyRegistration => {
     const addPasskeyMutation = useAddPasskey();
     const { t: translate } = useTranslation();
 
-    const addAllowed = withinWindow && !sessionStale;
-
     const handleError = (failure: PasskeyError): void => {
         if (failure.code === "passkey.reauthenticate") {
             setSessionStale(true);
@@ -115,11 +95,11 @@ const usePasskeyRegistration = (editableUntil: string): PasskeyRegistration => {
     };
 
     return {
-        addAllowed,
+        addAllowed: withinWindow && !sessionStale,
         addPasskey,
         handleError,
         isAdding: addPasskeyMutation.isPending
     };
 };
 
-export { useDeletePasskey, usePasskeyRegistration, usePasskeys, useRenamePasskey };
+export { useRenamePasskey, useDeletePasskey, usePasskeys, usePasskeyRegistration };

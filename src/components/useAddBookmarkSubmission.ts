@@ -34,9 +34,7 @@ const useAddBookmarkSubmission = ({
     const redirectToLogin = useLoginRedirect();
 
     const addBookmark = async (): Promise<void> => {
-        if (addBookmarkMutation.isPending) {
-            return;
-        }
+        if (addBookmarkMutation.isPending) return;
 
         setError("");
         const parsed = parseBookmarkUrl(url);

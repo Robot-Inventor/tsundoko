@@ -1,8 +1,8 @@
 import { type ExpiryOption, expiryOptions, maximumExpiryDays, minimumExpiryDays } from "./tokenExpiry";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { type TokenAction, tokenActions, tokenPermissionLabelKeys } from "../lib/tokenPermissions";
 import { Checkbox } from "./ui/checkbox";
 import { Input } from "./ui/Input";
+import { OptionSelect } from "./OptionSelect";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -88,29 +88,14 @@ const TokenExpiryFields = ({ customDays, expiry, setCustomDays, setExpiry }: Tok
         <div className="space-y-2">
             <p className="text-sm font-medium">{translate("settings.tokenExpiryLabel")}</p>
             <div className="flex flex-wrap items-center gap-2">
-                <Select
+                <OptionSelect
+                    ariaLabel={translate("settings.tokenExpiryLabel")}
+                    className="w-40"
                     items={expiryItems}
-                    onValueChange={(value) => {
-                        const option = expiryOptions.find((candidate) => candidate === value);
-
-                        if (option) {
-                            setExpiry(option);
-                        }
-                    }}
+                    onValueChange={setExpiry}
                     value={expiry}
-                >
-                    <SelectTrigger aria-label={translate("settings.tokenExpiryLabel")} className="w-40">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {expiryItems.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                {expiry === "custom" ? (
+                />
+                {expiry === "custom" && (
                     <Input
                         aria-label={translate("settings.tokenCustomDaysLabel")}
                         className="w-24"
@@ -122,7 +107,7 @@ const TokenExpiryFields = ({ customDays, expiry, setCustomDays, setExpiry }: Tok
                         type="number"
                         value={customDays}
                     />
-                ) : null}
+                )}
             </div>
         </div>
     );

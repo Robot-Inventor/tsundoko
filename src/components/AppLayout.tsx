@@ -20,16 +20,15 @@ const AppLayout = (): ReactNode => {
     const [shownActionsTag, setShownActionsTag] = useState<TagSummary | null>(null);
     const desktopHomeLink = useRef<HTMLAnchorElement>(null);
     const accountState = useLayoutAccount();
-    const openTagActions = (tag: TagSummary): void => {
-        setActionsTag(tag);
-        setShownActionsTag(tag);
-    };
 
     const navigation = {
         desktopHomeLink,
         isBookmarkListPage,
         onEditTag: setEditingTag,
-        onLongPressTag: openTagActions,
+        onLongPressTag: (tag: TagSummary): void => {
+            setActionsTag(tag);
+            setShownActionsTag(tag);
+        },
         onRulesTag: setRulesTag,
         search
     } as const;

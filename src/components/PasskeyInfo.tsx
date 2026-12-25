@@ -15,6 +15,7 @@ interface PasskeyInfoProps {
 const PasskeyInfo = ({ name, onRename, passkey }: PasskeyInfoProps): ReactNode => {
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
+    const unknownDate = translate("common.unknownDate");
 
     return (
         <div className="min-w-0 space-y-1">
@@ -30,14 +31,10 @@ const PasskeyInfo = ({ name, onRename, passkey }: PasskeyInfoProps): ReactNode =
                 </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-                {translate("common.createdAt", {
-                    date: formatDateTime(locale, passkey.createdAt, translate("common.unknownDate"))
-                })}
+                {translate("common.createdAt", { date: formatDateTime(locale, passkey.createdAt, unknownDate) })}
             </p>
             <p className="text-xs text-muted-foreground">
-                {translate("common.lastUsedAt", {
-                    date: formatDateTime(locale, passkey.lastUsedAt, translate("common.unknownDate"))
-                })}
+                {translate("common.lastUsedAt", { date: formatDateTime(locale, passkey.lastUsedAt, unknownDate) })}
             </p>
         </div>
     );

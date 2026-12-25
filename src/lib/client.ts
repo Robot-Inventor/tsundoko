@@ -10,7 +10,9 @@ import { type } from "arktype";
 const staleMinutes = 30;
 const minutesPerHour = 60;
 const hoursPerDay = 24;
+
 const staleTimeMs = staleMinutes * secondsPerMinute * millisecondsPerSecond;
+
 const longCacheTimeMs = hoursPerDay * minutesPerHour * secondsPerMinute * millisecondsPerSecond;
 
 const queryClient = new QueryClient({
@@ -74,16 +76,16 @@ const notifySuccess = (title: string): void => {
 };
 
 const subscribeOnlineStatus = (onChange: (online: boolean) => void): (() => void) => {
+    const controller = new AbortController();
     const handler = (): void => {
         onChange(navigator.onLine);
     };
 
-    window.addEventListener("online", handler);
-    window.addEventListener("offline", handler);
+    window.addEventListener("online", handler, { signal: controller.signal });
+    window.addEventListener("offline", handler, { signal: controller.signal });
 
     return (): void => {
-        window.removeEventListener("online", handler);
-        window.removeEventListener("offline", handler);
+        controller.abort();
     };
 };
 
@@ -123,42 +125,29 @@ const authClient = createAuthClient({
     plugins: [passkeyClient()]
 });
 
-const authStatus = type({
-    needsSetup: "boolean",
-    signupEnabled: "boolean"
-});
+const authStatus = type({ needsSetup: "boolean", signupEnabled: "boolean" });
 
-type AuthStatus = typeof authStatus.infer;
-
-interface AuthState extends AuthStatus {
-    signedIn: boolean;
-}
-
-const loadAuthState = async (): Promise<AuthState> => {
-    const response = await fetch("/api/auth/status");
-
-    if (!response.ok) {
-        throw new Error("Could not load the authentication state.");
-    }
-
-    const status = authStatus(await response.json());
-
-    if (status instanceof type.errors) {
-        throw new Error("Could not load the authentication state.");
-    }
-
-    const session = await authClient.getSession();
-
-    return {
-        needsSetup: status.needsSetup,
-        signedIn: Boolean(session.data?.session),
-        signupEnabled: status.signupEnabled
-    };
-};
+type AuthState = typeof authStatus.infer & { signedIn: boolean };
 
 const getAuthState = (): Promise<AuthState> =>
     queryClient.query({
-        queryFn: loadAuthState,
+        queryFn: async () => {
+            const response = await fetch("/api/auth/status");
+
+            if (!response.ok) throw new Error("Could not load the authentication state.");
+
+            const status = authStatus(await response.json());
+
+            if (status instanceof type.errors) throw new Error("Could not load the authentication state.");
+
+            const session = await authClient.getSession();
+
+            return {
+                needsSetup: status.needsSetup,
+                signedIn: Boolean(session.data?.session),
+                signupEnabled: status.signupEnabled
+            };
+        },
         queryKey: queryKeys.auth
     });
 

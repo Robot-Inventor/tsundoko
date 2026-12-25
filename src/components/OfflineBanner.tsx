@@ -8,11 +8,10 @@ const OfflineBanner = (): ReactNode => {
     const notice = useConnectionNotice();
     const { t: translate } = useTranslation();
 
-    if (notice === null) {
-        return null;
-    }
+    if (notice === null) return null;
 
     const offline = notice.kind === "offline";
+    const Icon = offline ? WifiOffIcon : WifiIcon;
 
     return (
         <div
@@ -26,11 +25,7 @@ const OfflineBanner = (): ReactNode => {
             )}
             role="status"
         >
-            {offline ? (
-                <WifiOffIcon aria-hidden="true" className="size-4 shrink-0" />
-            ) : (
-                <WifiIcon aria-hidden="true" className="size-4 shrink-0" />
-            )}
+            <Icon aria-hidden="true" className="size-4 shrink-0" />
             <span>{translate(offline ? "network.offline" : "network.restored")}</span>
         </div>
     );

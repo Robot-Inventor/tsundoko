@@ -1,10 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
+import { httpStatus } from "./lib/http";
 
-const payloadTooLarge = 413;
-const tooManyRequests = 429;
-const oversizedNameLength = 20_000;
-const oversizedName = "x".repeat(oversizedNameLength);
 const authRequestLimit = 30;
+const oversizedValueLength = 20_000;
+const oversizedValue = "x".repeat(oversizedValueLength);
 
 process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
 process.env.BETTER_AUTH_URL = "http://localhost:3300";
@@ -13,68 +12,49 @@ process.env.DATABASE_URL = "postgresql://user:password@127.0.0.1:5432/test";
 vi.resetModules();
 const { authApi } = await import("./authApi");
 
-describe("signup context endpoint", () => {
-    it("rejects a body larger than the limit before parsing it", async () => {
-        const response = await authApi.request("/api/auth/signup-context", {
-            body: JSON.stringify({ email: "a@example.com", name: oversizedName }),
-            headers: {
-                "content-type": "application/json"
-            },
-            method: "POST"
-        });
-
-        expect(response.status).toBe(payloadTooLarge);
+const postJson = async (path: string, body: object, headers: Record<string, string> = {}): Promise<Response> =>
+    authApi.request(path, {
+        body: JSON.stringify(body),
+        headers: new Headers({ "content-type": "application/json", ...headers }),
+        method: "POST"
     });
+
+it("rejects a body larger than the limit before parsing it", async () => {
+    const response = await postJson("/api/auth/signup-context", { email: "a@example.com", name: oversizedValue });
+
+    expect(response.status).toBe(httpStatus.payloadTooLarge);
 });
 
-describe("unauthenticated auth endpoints", () => {
-    it("shares one per-IP budget between status and signup-context", async () => {
-        const postOversizedSignup = async (ip: string): Promise<Response> =>
-            authApi.request("/api/auth/signup-context", {
-                body: JSON.stringify({ email: "a@example.com", name: oversizedName }),
-                headers: {
-                    "content-type": "application/json",
-                    "x-forwarded-for": ip
-                },
-                method: "POST"
-            });
+it("shares one per-IP budget between status and signup-context", async () => {
+    const postOversizedSignup = (ip: string): Promise<Response> =>
+        postJson(
+            "/api/auth/signup-context",
+            { email: "a@example.com", name: oversizedValue },
+            { "x-forwarded-for": ip }
+        );
 
-        const ip = "203.0.113.20";
-        const withinBudget = await Promise.all(Array.from({ length: authRequestLimit }, () => postOversizedSignup(ip)));
+    const ip = "203.0.113.20";
+    const withinBudget = await Promise.all(Array.from({ length: authRequestLimit }, () => postOversizedSignup(ip)));
 
-        expect(withinBudget.every((response) => response.status === payloadTooLarge)).toBe(true);
-        expect((await postOversizedSignup(ip)).status).toBe(tooManyRequests);
+    expect(withinBudget.every((response) => response.status === httpStatus.payloadTooLarge)).toBe(true);
+    expect((await postOversizedSignup(ip)).status).toBe(httpStatus.tooManyRequests);
 
-        expect((await postOversizedSignup(`198.51.100.5, ${ip}`)).status).toBe(tooManyRequests);
+    expect((await postOversizedSignup(`198.51.100.5, ${ip}`)).status).toBe(httpStatus.tooManyRequests);
 
-        const status = await authApi.request("/api/auth/status", {
-            headers: {
-                "x-forwarded-for": ip
-            }
-        });
+    const status = await authApi.request("/api/auth/status", { headers: [["x-forwarded-for", ip]] });
 
-        expect(status.status).toBe(tooManyRequests);
-        expect(status.headers.get("retry-after")).toBe("60");
-        expect(status.headers.get("cache-control")).toBe("no-store");
-        expect((await postOversizedSignup("203.0.113.21")).status).toBe(payloadTooLarge);
-    });
+    expect(status.status).toBe(httpStatus.tooManyRequests);
+    expect(status.headers.get("retry-after")).toBe("60");
+    expect(status.headers.get("cache-control")).toBe("no-store");
+    expect((await postOversizedSignup("203.0.113.21")).status).toBe(httpStatus.payloadTooLarge);
 });
 
-describe("auth catch-all endpoint", () => {
-    it("rejects a body larger than the limit before forwarding it", async () => {
-        const response = await authApi.request("/api/auth/sign-in/email", {
-            body: JSON.stringify({ email: "a@example.com", password: oversizedName }),
-            headers: {
-                "content-type": "application/json"
-            },
-            method: "POST"
-        });
-
-        expect(response.status).toBe(payloadTooLarge);
-        expect(await response.json()).toMatchObject({
-            error: {
-                code: "auth.tooLong"
-            }
-        });
+it("rejects a body larger than the limit before forwarding it", async () => {
+    const response = await postJson("/api/auth/sign-in/email", {
+        email: "a@example.com",
+        password: oversizedValue
     });
+
+    expect(response.status).toBe(httpStatus.payloadTooLarge);
+    expect(await response.json()).toHaveProperty("error.code", "auth.tooLong");
 });

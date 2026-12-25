@@ -1,21 +1,20 @@
-import { describe, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
 import { httpStatus } from "./lib/http";
 
 const bookmarkId = "00000000-0000-4000-8000-000000000000";
 
-const { proxiedBytes, fetchValidImage, getBookmarkImageUrls } = vi.hoisted(() => {
-    const hostname = "favicon-fallback.example";
-    const pageFaviconUrl = `https://${hostname}/favicon.png`;
-    const bytes = new Uint8Array(Buffer.from("not an image"));
+const { bytes, fetchValidImage, getBookmarkImageUrls } = vi.hoisted(() => {
+    const proxiedBytes = new Uint8Array(Buffer.from("not an image"));
 
     return {
+        bytes: proxiedBytes,
         fetchValidImage: vi.fn((url: string) =>
             Promise.resolve(
                 url.startsWith("https://www.google.com/s2/favicons")
                     ? {
-                          bytes,
+                          bytes: proxiedBytes,
                           mediaType: "image/png"
                       }
                     : null
@@ -23,26 +22,22 @@ const { proxiedBytes, fetchValidImage, getBookmarkImageUrls } = vi.hoisted(() =>
         ),
         getBookmarkImageUrls: vi.fn(() =>
             Promise.resolve({
-                faviconUrl: pageFaviconUrl,
+                faviconUrl: "https://favicon-fallback.example/favicon.png",
                 thumbnailUrl: null,
-                url: `https://${hostname}/page`
+                url: "https://favicon-fallback.example/page"
             })
-        ),
-        proxiedBytes: bytes
+        )
     };
 });
 
-vi.mock("./lib/imageCache", async (importOriginal) => ({
-    ...(await importOriginal()),
-    fetchValidImage
-}));
+vi.mock("./lib/imageCache", async (importOriginal) => ({ ...(await importOriginal()), fetchValidImage }));
 
 vi.mock("./db/bookmarks", () => ({ getBookmarkImageUrls }));
 
 const { imageApi } = await import("./imageApi");
 
-const buildApp = (): Hono<AuthEnv> =>
-    new Hono<AuthEnv>()
+it("serves Google's favicon when the page favicon cannot fill the cache", async () => {
+    const app = new Hono<AuthEnv>()
         .use("*", async (context, next) => {
             context.set("userId", "test-user");
 
@@ -50,12 +45,9 @@ const buildApp = (): Hono<AuthEnv> =>
         })
         .route("/", imageApi);
 
-describe("favicon proxy fallback", () => {
-    it("serves Google's favicon when the page favicon cannot fill the cache", async () => {
-        const response = await buildApp().request(`/api/favicon?id=${bookmarkId}`);
+    const response = await app.request(`/api/favicon?id=${bookmarkId}`);
 
-        expect(response.status).toBe(httpStatus.ok);
-        expect(response.headers.get("content-type")).toBe("image/png");
-        expect(new Uint8Array(await response.arrayBuffer())).toEqual(proxiedBytes);
-    });
+    expect(response.status).toBe(httpStatus.ok);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
 });
