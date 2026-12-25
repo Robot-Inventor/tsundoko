@@ -9,10 +9,6 @@ import { SearchProgress } from "./SearchProgress";
 import type { TagSummary } from "../lib/tags";
 import { useAccountContext } from "../hooks/useAccount";
 
-const Logo = ({ className }: { className: string }): ReactNode => (
-    <img alt="Tsundoko" className={className} height={370} src="/logo.svg" width={1666} />
-);
-
 interface LayoutNavigationProps {
     desktopHomeLink: React.RefObject<HTMLAnchorElement | null>;
     isBookmarkListPage: boolean;
@@ -65,7 +61,7 @@ const AppHeader = ({
                 searchOpen={search.searchOpen}
             >
                 <div className="mb-6 flex items-center justify-between gap-3 ps-6 pe-3">
-                    <Logo className="block h-auto w-1/2" />
+                    <img alt="Tsundoko" className="block h-auto w-1/2" height={370} src="/logo.svg" width={1666} />
                     {account && <MobileAccountMenu account={account} onNavigate={closeMenu} />}
                 </div>
                 <MainNavigation
@@ -75,7 +71,7 @@ const AppHeader = ({
                     onRulesTag={onRulesTag}
                 />
             </MobileMenu>
-            <Logo className="hidden h-auto w-32 md:block" />
+            <img alt="Tsundoko" className="hidden h-auto w-32 md:block" height={370} src="/logo.svg" width={1666} />
             <MobilePageTitle query={search.query} searchOpen={search.searchOpen} />
             <HeaderSearch search={search} visible={isBookmarkListPage} />
             {isBookmarkListPage ? (

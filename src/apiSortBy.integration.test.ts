@@ -30,12 +30,17 @@ const list = async (query: string): Promise<typeof listedBookmarks.infer> => {
     return listedBookmarks.assert(await response.json());
 };
 
-const fixture = (title: string, addedAt: string): typeof bookmarks.$inferInsert => ({
+const bookmark = (
+    title: string,
+    addedAt: string,
+    extra: Partial<typeof bookmarks.$inferInsert> = {}
+): typeof bookmarks.$inferInsert => ({
     addedAt: new Date(addedAt),
     siteName: "example.com",
     title,
     url: `https://example.com/${title}`,
-    userId
+    userId,
+    ...extra
 });
 
 beforeAll(async () => {
@@ -45,18 +50,9 @@ beforeAll(async () => {
     await getDatabase()
         .insert(bookmarks)
         .values([
-            {
-                ...fixture("zebra", "2024-01-01"),
-                publishedAt: new Date("2024-03-01")
-            },
-            {
-                ...fixture("alpha", "2024-02-01"),
-                publishedAt: new Date("2024-02-01")
-            },
-            {
-                ...fixture("middle", "2024-03-01"),
-                publishedAt: new Date("2024-01-01")
-            }
+            bookmark("zebra", "2024-01-01", { publishedAt: new Date("2024-03-01") }),
+            bookmark("alpha", "2024-02-01", { publishedAt: new Date("2024-02-01") }),
+            bookmark("middle", "2024-03-01", { publishedAt: new Date("2024-01-01") })
         ]);
 });
 
@@ -68,7 +64,7 @@ describe("bookmark list sort API", () => {
     ] as const)("orders by %s, falling back to newest for unknown options", async (sortBy, expected) => {
         const page = await list(`sortBy=${sortBy}`);
 
-        expect(page.bookmarks.map((bookmark) => bookmark.title)).toEqual(expected);
+        expect(page.bookmarks.map((item) => item.title)).toEqual(expected);
     });
 
     it("rejects a damaged cursor", async () => {
@@ -83,18 +79,9 @@ describe("bookmark list reading time API", () => {
         await getDatabase()
             .insert(bookmarks)
             .values([
-                {
-                    ...fixture("long", "2024-04-01"),
-                    readingTime: 20
-                },
-                {
-                    ...fixture("short", "2024-05-01"),
-                    readingTime: 2
-                },
-                {
-                    ...fixture("medium", "2024-06-01"),
-                    readingTime: 8
-                }
+                bookmark("long", "2024-04-01", { readingTime: 20 }),
+                bookmark("short", "2024-05-01", { readingTime: 2 }),
+                bookmark("medium", "2024-06-01", { readingTime: 8 })
             ]);
     });
 
@@ -107,18 +94,18 @@ describe("bookmark list reading time API", () => {
     ] as const)("lists titles for %s", async (query, expected) => {
         const page = await list(query);
 
-        expect(page.bookmarks.map((bookmark) => bookmark.title)).toEqual(expected);
+        expect(page.bookmarks.map((item) => item.title)).toEqual(expected);
     });
 
     it("pages through reading-time sorted results with a cursor", async () => {
         const query = "sortBy=readingTimeShortest&limit=3";
         const first = await list(query);
 
-        expect(first.bookmarks.map((bookmark) => bookmark.title)).toEqual(["short", "medium", "long"]);
+        expect(first.bookmarks.map((item) => item.title)).toEqual(["short", "medium", "long"]);
         expect(first.nextCursor).not.toBeNull();
 
         const next = await list(`${query}&cursor=${String(first.nextCursor)}`);
 
-        expect(next.bookmarks.map((bookmark) => bookmark.title)).toEqual(["middle", "alpha", "zebra"]);
+        expect(next.bookmarks.map((item) => item.title)).toEqual(["middle", "alpha", "zebra"]);
     });
 });

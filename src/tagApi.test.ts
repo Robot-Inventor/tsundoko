@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
+import { httpStatus } from "./lib/http";
 
 vi.mock("./spaStatic", () => ({
     serveAppAssets: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),
@@ -8,16 +9,12 @@ vi.mock("./spaStatic", () => ({
     serveShareGate: async (_context: unknown, next: () => Promise<void>): Promise<void> => next()
 }));
 
-const badRequest = 400;
-const payloadTooLarge = 413;
-const unauthorized = 401;
-const oversizedValueLength = 20_000;
 const maxRuleCount = 20;
+const oversizedValueLength = 20_000;
 const maxRuleValueLength = 1000;
 const oversizedRuleCount = 200;
 const requestSizeTestTimeoutMs = 15_000;
-const tagId = "00000000-0000-4000-8000-000000000000";
-const tagUrl = `http://localhost/api/tags/${tagId}`;
+const tagPath = "/api/tags/00000000-0000-4000-8000-000000000000";
 
 process.env.BETTER_AUTH_SECRET = "test-secret-at-least-thirty-two-characters";
 process.env.BETTER_AUTH_URL = "http://localhost:3300";
@@ -27,34 +24,12 @@ vi.resetModules();
 const { default: server } = await import("./server");
 const { tagApi } = await import("./tagApi");
 
-const signedInTagApi = new Hono<AuthEnv>();
-
-signedInTagApi.use("*", async (context, next) => {
-    context.set("userId", "tag-size-limit-user");
-    await next();
-});
-
-signedInTagApi.route("/", tagApi);
-
-const requestTag = async (init: RequestInit): Promise<Response> => server.fetch(new Request(tagUrl, init));
-
-const requestTagUpdate = async (body: string): Promise<Response> =>
-    signedInTagApi.request(`/api/tags/${tagId}`, {
-        body,
-        headers: {
-            "content-type": "application/json"
-        },
-        method: "PATCH"
-    });
-
-const requestTagRules = async (body: string): Promise<Response> =>
-    signedInTagApi.request(`/api/tags/${tagId}/rules`, {
-        body,
-        headers: {
-            "content-type": "application/json"
-        },
-        method: "PUT"
-    });
+const signedInTagApi = new Hono<AuthEnv>()
+    .use("*", async (context, next) => {
+        context.set("userId", "tag-size-limit-user");
+        await next();
+    })
+    .route("/", tagApi);
 
 const buildRule = (operator: string): Record<string, string> => ({
     field: "content",
@@ -63,83 +38,50 @@ const buildRule = (operator: string): Record<string, string> => ({
     value: "x".repeat(maxRuleValueLength)
 });
 
-describe("tag mutation authentication", () => {
-    it("rejects a tag update without a session", async () => {
-        const response = await requestTag({
-            body: JSON.stringify({ color: "#30a46c", name: "Renamed" }),
-            headers: {
-                "content-type": "application/json"
-            },
-            method: "PATCH"
-        });
-
-        expect(response.status).toBe(unauthorized);
+const requestSignedIn = async (path: string, method: string, body: string): Promise<Response> =>
+    signedInTagApi.request(path, {
+        body,
+        headers: [["content-type", "application/json"]],
+        method
     });
 
-    it("rejects a tag deletion without a session", async () => {
-        const response = await requestTag({
-            method: "DELETE"
-        });
+const requestTag = async (init: RequestInit): Promise<Response> =>
+    server.fetch(new Request(`http://localhost${tagPath}`, init));
 
-        expect(response.status).toBe(unauthorized);
+it("rejects a tag update without a session", async () => {
+    const response = await requestTag({
+        body: JSON.stringify({ color: "#30a46c", name: "Renamed" }),
+        headers: [["content-type", "application/json"]],
+        method: "PATCH"
     });
+
+    expect(response.status).toBe(httpStatus.unauthorized);
 });
 
-describe("tag write request size limits", () => {
-    it(
-        "rejects a tag update body larger than the limit before parsing it",
-        async () => {
-            const response = await requestTagUpdate(
-                JSON.stringify({ color: "#30a46c", name: "x".repeat(oversizedValueLength) })
-            );
+it("rejects a tag deletion without a session", async () => {
+    expect((await requestTag({ method: "DELETE" })).status).toBe(httpStatus.unauthorized);
+});
 
-            expect(response.status).toBe(payloadTooLarge);
-            expect(await response.json()).toMatchObject({
-                error: {
-                    code: "tag.tooLong"
-                }
-            });
-        },
-        requestSizeTestTimeoutMs
-    );
+const rulesBody = (count: number, operator: string): string =>
+    JSON.stringify({ rules: Array.from({ length: count }, () => buildRule(operator)) });
 
-    it(
-        "rejects a tag rules body larger than the limit before parsing it",
-        async () => {
-            const response = await requestTagRules(
-                JSON.stringify({
-                    rules: Array.from({ length: oversizedRuleCount }, () => buildRule("notContains"))
-                })
-            );
+const oversizedRules = rulesBody(oversizedRuleCount, "notContains");
+const maxRules = rulesBody(maxRuleCount, "matches");
+const oversizedUpdate = JSON.stringify({ color: "#30a46c", name: "x".repeat(oversizedValueLength) });
 
-            expect(response.status).toBe(payloadTooLarge);
-            expect(await response.json()).toMatchObject({
-                error: {
-                    code: "tagRule.tooLong"
-                }
-            });
-        },
-        requestSizeTestTimeoutMs
-    );
+const updateRequest = (): Promise<Response> => requestSignedIn(tagPath, "PATCH", oversizedUpdate);
+const oversizedRulesRequest = (): Promise<Response> => requestSignedIn(`${tagPath}/rules`, "PUT", oversizedRules);
+const maxRulesRequest = (): Promise<Response> => requestSignedIn(`${tagPath}/rules`, "PUT", maxRules);
 
-    it(
-        "passes the size limit for a tag rules body at the specification maximum",
-        async () => {
-            const response = await requestTagRules(
-                JSON.stringify({
-                    rules: Array.from({ length: maxRuleCount }, () => buildRule("matches"))
-                })
-            );
+it.each([
+    ["rejects an oversized tag update body", updateRequest, httpStatus.payloadTooLarge, "tag.tooLong"],
+    ["rejects an oversized tag rules body", oversizedRulesRequest, httpStatus.payloadTooLarge, "tagRule.tooLong"],
+    ["passes the maximum tag rules body", maxRulesRequest, httpStatus.badRequest, "tagRule.invalid"]
+] as const)("%s", { timeout: requestSizeTestTimeoutMs }, async (...testCase) => {
+    const [_description, request, status, code] = testCase;
+    // The disallowed operator proves the maximum-size body passed the size limit and was parsed.
+    const response = await request();
 
-            // The disallowed operator stops the request at validation before the database,
-            // proving that the body passed the size limit and was fully parsed.
-            expect(response.status).toBe(badRequest);
-            expect(await response.json()).toMatchObject({
-                error: {
-                    code: "tagRule.invalid"
-                }
-            });
-        },
-        requestSizeTestTimeoutMs
-    );
+    expect(response.status).toBe(status);
+    expect(await response.json()).toHaveProperty("error.code", code);
 });

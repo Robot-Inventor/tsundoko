@@ -5,61 +5,6 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { TagEditForm } from "./TagEditForm";
 import { useTranslation } from "react-i18next";
 
-interface TagEditConfirmDialogsProps {
-    deleteOpen: boolean;
-    mergeName: string | null;
-    onCloseDelete: () => void;
-    onCloseMerge: () => void;
-    onConfirmDelete: () => void;
-    onConfirmMerge: (target: string | null) => void;
-    onMergeClosed: () => void;
-    pending: "save" | "delete" | null;
-    tag: TagSummary;
-}
-
-const TagEditConfirmDialogs = ({
-    deleteOpen,
-    mergeName,
-    onCloseDelete,
-    onCloseMerge,
-    onConfirmDelete,
-    onConfirmMerge,
-    onMergeClosed,
-    pending,
-    tag
-}: TagEditConfirmDialogsProps): ReactNode => {
-    const { t: translate } = useTranslation();
-
-    return (
-        <>
-            <ConfirmDialog
-                busy={pending === "delete"}
-                confirmLabel={translate("common.delete")}
-                description={translate("tag.deleteDescription", { name: tag.name })}
-                onCancel={onCloseDelete}
-                onConfirm={onConfirmDelete}
-                open={deleteOpen}
-                title={translate("tag.deleteTitle")}
-                variant="destructive"
-            />
-
-            <ConfirmDialog
-                busy={pending === "save"}
-                confirmLabel={translate("tag.mergeConfirm")}
-                description={translate("tag.mergeDescription", { name: mergeName ?? "" })}
-                onCancel={onCloseMerge}
-                onClosed={onMergeClosed}
-                onConfirm={() => {
-                    onConfirmMerge(mergeName);
-                }}
-                open={mergeName !== null}
-                title={translate("tag.mergeTitle")}
-                variant="default"
-            />
-        </>
-    );
-};
-
 interface TagEditDialogProps {
     onClose: () => void;
     onDeleted: (name: string) => void;
@@ -67,6 +12,7 @@ interface TagEditDialogProps {
     tag: TagSummary;
 }
 
+// oxlint-disable-next-line max-lines-per-function
 const TagEditDialog = ({ onClose, onDeleted, onSaved, tag }: TagEditDialogProps): ReactNode => {
     const [name, setName] = useState(tag.name);
     const [color, setColor] = useState(tag.color);
@@ -137,31 +83,41 @@ const TagEditDialog = ({ onClose, onDeleted, onSaved, tag }: TagEditDialogProps)
                 onSubmit={submit}
             />
 
-            <TagEditConfirmDialogs
-                deleteOpen={deleteOpen}
-                mergeName={mergeName}
-                onCloseDelete={() => {
+            <ConfirmDialog
+                busy={pending === "delete"}
+                confirmLabel={translate("common.delete")}
+                description={translate("tag.deleteDescription", { name: tag.name })}
+                onCancel={() => {
                     setDeleteOpen(false);
                 }}
-                onCloseMerge={() => {
-                    setMergeName(null);
-                }}
-                onConfirmDelete={() => {
+                onConfirm={() => {
                     setDeleteOpen(false);
                     void deleteTag();
                 }}
-                onConfirmMerge={(target) => {
-                    setMergeName(null);
+                open={deleteOpen}
+                title={translate("tag.deleteTitle")}
+                variant="destructive"
+            />
 
-                    if (target) {
-                        void saveTag(target);
-                    }
+            <ConfirmDialog
+                busy={pending === "save"}
+                confirmLabel={translate("tag.mergeConfirm")}
+                description={translate("tag.mergeDescription", { name: mergeName ?? "" })}
+                onCancel={() => {
+                    setMergeName(null);
                 }}
-                onMergeClosed={() => {
+                onClosed={() => {
                     nameInput.current?.focus();
                 }}
-                pending={pending}
-                tag={tag}
+                onConfirm={() => {
+                    setMergeName(null);
+                    if (mergeName) {
+                        void saveTag(mergeName);
+                    }
+                }}
+                open={mergeName !== null}
+                title={translate("tag.mergeTitle")}
+                variant="default"
             />
         </>
     );

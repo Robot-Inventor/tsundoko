@@ -10,32 +10,36 @@ const aboveFoldTextLimit = 2000;
 const imageLoadTimeoutMs = 3000;
 
 const markdownImagePattern = /!\[[^\]]*\]\(\s*(?<url><[^>]+>|(?:[^\s()]|\([^()\s]*\))+)(?:\s+"[^"]*")?\s*\)/gu;
+
 const escapedCharacterPattern = /\\(?<character>[!"#$%&'()*+,\-./:;<=>?@[\]\\^_`{|}~])/gu;
+
 const htmlImagePattern = /<img\b[^>]*\bsrc="(?<url>[^"]+)"/giu;
+
 const imageTagPattern = /<img\b[^>]*>/iu;
+
 const srcAttributePattern = /\bsrc="(?<url>[^"]+)"/iu;
+
 const widthAttributePattern = /\swidth\s*=/iu;
+
 const heightAttributePattern = /\sheight\s*=/iu;
+
 const urlAttributePattern = /\b(?<attr>src|href)="(?<url>[^"]+)"/giu;
 
 const absolutizeReaderUrl = (url: string, baseUrl?: string): string => {
-    if (!baseUrl) {
-        return url;
-    }
+    if (!baseUrl) return url;
 
     return URL.parse(url, baseUrl)?.href ?? url;
 };
-
-const escapeAttributeValue = (value: string): string => value.replaceAll("&", "&amp;");
 
 const resolveRelativeUrls = (html: string, baseUrl?: string): string =>
     html.replace(urlAttributePattern, (_match, attr: string, url: string) => {
         const absolute = absolutizeReaderUrl(url.replaceAll("&amp;", "&"), baseUrl);
 
-        return `${attr}="${escapeAttributeValue(absolute)}"`;
+        return `${attr}="${absolute.replaceAll("&", "&amp;")}"`;
     });
 
 const knownSizes = new Map<string, ReaderImageSize>();
+
 const pendingLoads = new Map<string, Promise<void>>();
 
 const aboveFoldReaderImageUrls = (content: string, baseUrl?: string): string[] => {
@@ -81,9 +85,7 @@ const withImageDimensions = (html: string, sizes: ReadonlyMap<string, ReaderImag
     const hasBothDimensions = widthAttributePattern.test(resolvedHtml) && heightAttributePattern.test(resolvedHtml);
     const shouldKeepOriginal = !imageTagPattern.test(resolvedHtml) || !size || hasBothDimensions;
 
-    if (shouldKeepOriginal) {
-        return resolvedHtml;
-    }
+    if (shouldKeepOriginal) return resolvedHtml;
 
     return resolvedHtml.replace(/<img\b/iu, `<img width="${String(size.width)}" height="${String(size.height)}"`);
 };
@@ -91,25 +93,12 @@ const withImageDimensions = (html: string, sizes: ReadonlyMap<string, ReaderImag
 const withKnownImageDimensions = (html: string, baseUrl?: string): string =>
     withImageDimensions(html, knownSizes, baseUrl);
 
-const recordImageSize = (url: string, image: HTMLImageElement): void => {
-    if (image.naturalWidth && image.naturalHeight) {
-        knownSizes.set(url, {
-            height: image.naturalHeight,
-            width: image.naturalWidth
-        });
-    }
-};
-
 const loadReaderImageSize = (url: string): Promise<void> => {
-    if (knownSizes.has(url)) {
-        return Promise.resolve();
-    }
+    if (knownSizes.has(url)) return Promise.resolve();
 
     const pending = pendingLoads.get(url);
 
-    if (pending) {
-        return pending;
-    }
+    if (pending) return pending;
 
     const load = new Promise<void>((resolve) => {
         const image = new Image();
@@ -127,7 +116,10 @@ const loadReaderImageSize = (url: string): Promise<void> => {
         image.addEventListener(
             "load",
             () => {
-                recordImageSize(url, image);
+                if (image.naturalWidth && image.naturalHeight) {
+                    knownSizes.set(url, { height: image.naturalHeight, width: image.naturalWidth });
+                }
+
                 clearTimeout(timeout);
                 finish();
             },

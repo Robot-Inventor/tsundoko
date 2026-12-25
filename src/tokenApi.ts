@@ -14,15 +14,12 @@ import { db } from "./db";
 import { isSessionFresh } from "./lib/passkey";
 import { type } from "arktype";
 
-interface TokenRow {
-    createdAt: Date;
-    expiresAt: Date | null;
-    id: string;
-    lastRequest: Date | null;
-    name: string | null;
-    permissions: string | null;
-    start: string | null;
-}
+const maxTokenNameLength = 32;
+const maxTokenExpiryDays = 365;
+const defaultTokenExpiryDays = 90;
+const minimumTokenNameLength = 1;
+const minimumTokenExpiryDays = 1;
+const secondsPerDay = 86_400;
 
 const listTokenRows = async (userId: string): Promise<TokenRow[]> =>
     db
@@ -39,21 +36,6 @@ const listTokenRows = async (userId: string): Promise<TokenRow[]> =>
         .where(eq(apikey.referenceId, userId))
         .orderBy(desc(apikey.createdAt));
 
-const deleteTokenRow = async (id: string, userId: string): Promise<string | null> => {
-    const [deleted] = await db
-        .delete(apikey)
-        .where(and(eq(apikey.id, id), eq(apikey.referenceId, userId)))
-        .returning({ id: apikey.id });
-
-    return deleted?.id ?? null;
-};
-
-const maxTokenNameLength = 32;
-const maxTokenExpiryDays = 365;
-const defaultTokenExpiryDays = 90;
-const minimumTokenNameLength = 1;
-const minimumTokenExpiryDays = 1;
-
 const createTokenRequest = type({
     expiresInDays: type("number.integer")
         .atLeast(minimumTokenExpiryDays)
@@ -64,17 +46,20 @@ const createTokenRequest = type({
     permissions: tokenPermissions
 });
 
-type ParsedTokenRequest = typeof createTokenRequest.infer;
+interface TokenRow {
+    createdAt: Date;
+    expiresAt: Date | null;
+    id: string;
+    lastRequest: Date | null;
+    name: string | null;
+    permissions: string | null;
+    start: string | null;
+}
 
-const parseTokenRequest = (body: unknown): ParsedTokenRequest | null => {
-    const parsed = createTokenRequest(body);
-
-    return parsed instanceof type.errors ? null : parsed;
-};
-
-const secondsPerDay = 86_400;
-
-interface TokenResponse {
+const tokenResponse = (
+    row: Omit<TokenRow, "permissions">,
+    permissions: TokenPermissions
+): {
     createdAt: string;
     expiresAt: string | null;
     id: string;
@@ -82,9 +67,7 @@ interface TokenResponse {
     name: string | null;
     permissions: TokenPermissions;
     start: string | null;
-}
-
-const toTokenResponse = (row: Omit<TokenRow, "permissions">, permissions: TokenPermissions): TokenResponse => ({
+} => ({
     createdAt: row.createdAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString() ?? null,
     id: row.id,
@@ -99,20 +82,18 @@ const tokenApi = new Hono<AuthEnv>()
         const rows = await orThrow("token.loadFailed", () => listTokenRows(context.get("userId")));
 
         return context.json(
-            rows.map((row) => toTokenResponse(row, parseStoredTokenPermissions(row.permissions))),
+            rows.map((row) => tokenResponse(row, parseStoredTokenPermissions(row.permissions))),
             httpStatus.ok
         );
     })
     .post("/api/tokens", requestBodyLimit("token.invalid"), async (context) => {
-        // Issuing tokens shares the passkey-editing policy: long-lived credentials may
-        // only be created while the sign-in is fresh.
         if (!isSessionFresh(context.get("sessionStartedAt"))) {
             return context.json(apiError("token.reauthenticate"), httpStatus.forbidden);
         }
 
-        const parsed = parseTokenRequest(await context.req.json().catch(() => null));
+        const parsed = createTokenRequest(await context.req.json().catch(() => null));
 
-        if (parsed === null) {
+        if (parsed instanceof type.errors) {
             return context.json(apiError("token.invalid"), httpStatus.badRequest);
         }
 
@@ -141,7 +122,7 @@ const tokenApi = new Hono<AuthEnv>()
 
         return context.json(
             {
-                ...toTokenResponse(
+                ...tokenResponse(
                     {
                         createdAt: created.createdAt,
                         expiresAt: created.expiresAt ?? null,
@@ -158,8 +139,14 @@ const tokenApi = new Hono<AuthEnv>()
         );
     })
     .delete("/api/tokens/:id", async (context) => {
-        const id = context.req.param("id").trim();
-        const deleted = await orThrow("token.saveFailed", () => deleteTokenRow(id, context.get("userId")));
+        const [deleted] = await orThrow("token.saveFailed", () =>
+            db
+                .delete(apikey)
+                .where(
+                    and(eq(apikey.id, context.req.param("id").trim()), eq(apikey.referenceId, context.get("userId")))
+                )
+                .returning({ id: apikey.id })
+        );
 
         return deleted
             ? context.body(null, httpStatus.noContent)

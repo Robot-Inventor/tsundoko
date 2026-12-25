@@ -10,9 +10,7 @@ const tokenPermissionLabelKeys = {
 
 type TokenAction = (typeof tokenActions)[number];
 
-const tokenPermissions = type({
-    bookmarks: type.enumerated(...tokenActions).array()
-});
+const tokenPermissions = type({ bookmarks: type.enumerated(...tokenActions).array() });
 
 type TokenPermissions = typeof tokenPermissions.infer;
 
@@ -47,9 +45,7 @@ const parseTokenPermissions = (value: unknown): TokenPermissions => {
 };
 
 const parseStoredTokenPermissions = (value: string | null): TokenPermissions => {
-    if (value === null) {
-        return emptyPermissions();
-    }
+    if (value === null) return emptyPermissions();
 
     try {
         return parseTokenPermissions(JSON.parse(value));

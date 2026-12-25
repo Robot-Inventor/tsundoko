@@ -5,19 +5,19 @@ import type {
     ReaderGestureOptions,
     ReaderGestureState
 } from "../lib/readerGestures";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { exitAnimationMs, restingOffsetPx } from "../lib/swipe";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachReaderTouch } from "./readerTouch";
 
-interface ReaderAnimationRefs {
-    callbacks: React.RefObject<ReaderGestureOptions>;
-    containerRef: React.RefObject<HTMLDivElement | null>;
-    currentRef: React.RefObject<HTMLDivElement | null>;
-    gestureRef: React.RefObject<ActiveGesture | null>;
-    offsetRef: React.RefObject<{ x: number; y: number }>;
-    paneRef: React.RefObject<HTMLDivElement | null>;
-    pendingTimerRef: React.RefObject<number | null>;
-    phaseRef: React.RefObject<GesturePhase>;
+interface ReaderGestureRefs {
+    callbacks: RefObject<ReaderGestureOptions>;
+    containerRef: RefObject<HTMLDivElement | null>;
+    currentRef: RefObject<HTMLDivElement | null>;
+    gestureRef: RefObject<ActiveGesture | null>;
+    offsetRef: RefObject<{ x: number; y: number }>;
+    paneRef: RefObject<HTMLDivElement | null>;
+    pendingTimerRef: RefObject<number | null>;
+    phaseRef: RefObject<GesturePhase>;
     setPaneDirection: (value: NeighborDirection | null) => void;
     setPullingDown: (value: boolean) => void;
 }
@@ -38,7 +38,7 @@ const useReaderGestureStyles = ({
     currentRef,
     offsetRef,
     paneRef
-}: Pick<ReaderAnimationRefs, "callbacks" | "containerRef" | "currentRef" | "offsetRef" | "paneRef">): Pick<
+}: Pick<ReaderGestureRefs, "callbacks" | "containerRef" | "currentRef" | "offsetRef" | "paneRef">): Pick<
     ReaderGestureAnimation,
     "applyOffset" | "applyPaneScroll" | "applyTransition"
 > => {
@@ -61,11 +61,9 @@ const useReaderGestureStyles = ({
 
     const applyTransition = useCallback(
         (draggingNow: boolean): void => {
-            const transition = draggingNow ? "none" : `transform ${exitAnimationMs.toString()}ms ease-out`;
-            containerRef.current?.style.setProperty(
-                "--reader-reveal-duration",
-                draggingNow ? "0ms" : `${exitAnimationMs.toString()}ms`
-            );
+            const duration = `${exitAnimationMs.toString()}ms`;
+            const transition = draggingNow ? "none" : `transform ${duration} ease-out`;
+            containerRef.current?.style.setProperty("--reader-reveal-duration", draggingNow ? "0ms" : duration);
 
             if (currentRef.current) {
                 currentRef.current.style.transition = transition;
@@ -78,7 +76,6 @@ const useReaderGestureStyles = ({
         [containerRef, currentRef, paneRef]
     );
 
-    // Counter-shifts the neighbor pane content so the target article shows from its stored offsetRef while the window stays put.
     const applyPaneScroll = useCallback(
         (direction: NeighborDirection): void => {
             const shift = window.scrollY - callbacks.current.getNeighborOffset(direction);
@@ -95,18 +92,20 @@ const useReaderGestureStyles = ({
     };
 };
 
-const useReaderGestureAnimation = ({
-    callbacks,
-    containerRef,
-    currentRef,
-    gestureRef,
-    offsetRef,
-    paneRef,
-    pendingTimerRef,
-    phaseRef,
-    setPaneDirection,
-    setPullingDown
-}: ReaderAnimationRefs): ReaderGestureAnimation => {
+const useReaderGestureAnimation = (options: ReaderGestureRefs): ReaderGestureAnimation => {
+    const {
+        callbacks,
+        containerRef,
+        currentRef,
+        gestureRef,
+        offsetRef,
+        paneRef,
+        pendingTimerRef,
+        phaseRef,
+        setPaneDirection,
+        setPullingDown
+    } = options;
+
     const { applyOffset, applyPaneScroll, applyTransition } = useReaderGestureStyles({
         callbacks,
         containerRef,
@@ -175,14 +174,8 @@ const useReaderGestureAnimation = ({
     ]);
 };
 
-const useReaderGestures = ({
-    getNeighborOffset,
-    hasNext,
-    hasPrev,
-    onClose,
-    onNext,
-    onPrev
-}: ReaderGestureOptions): ReaderGestureState => {
+const useReaderGestures = (options: ReaderGestureOptions): ReaderGestureState => {
+    const { getNeighborOffset, hasNext, hasPrev, onClose, onNext, onPrev } = options;
     const containerRef = useRef<HTMLDivElement>(null);
     const currentRef = useRef<HTMLDivElement>(null);
     const paneRef = useRef<HTMLDivElement>(null);
@@ -196,14 +189,7 @@ const useReaderGestures = ({
     const callbacks = useRef({ getNeighborOffset, hasNext, hasPrev, onClose, onNext, onPrev });
 
     useEffect(() => {
-        callbacks.current = {
-            getNeighborOffset,
-            hasNext,
-            hasPrev,
-            onClose,
-            onNext,
-            onPrev
-        };
+        Object.assign(callbacks.current, { getNeighborOffset, hasNext, hasPrev, onClose, onNext, onPrev });
     });
 
     const { applyOffset, applyPaneScroll, applyTransition, clearPendingTimer, commit, reset, returnToRest } =
@@ -248,7 +234,17 @@ const useReaderGestures = ({
 
             clearPendingTimer();
         };
-    }, [applyOffset, applyPaneScroll, applyTransition, clearPendingTimer, commit, reset, returnToRest]);
+    }, [
+        applyOffset,
+        applyPaneScroll,
+        applyTransition,
+        clearPendingTimer,
+        commit,
+        reset,
+        returnToRest,
+        setPaneDirection,
+        setPullingDown
+    ]);
 
     return {
         containerRef,

@@ -1,51 +1,33 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { isUrlDrag, urlsFromDrop, urlsFromPaste } from "./share";
 
 const hrefs = (urls: URL[]): string[] => urls.map((url) => url.href);
 
-describe("isUrlDrag", () => {
-    it("accepts a dragged tab or link", () => {
-        expect(isUrlDrag(["text/uri-list", "text/plain"])).toBe(true);
-        expect(isUrlDrag(["text/plain"])).toBe(true);
-    });
-
-    it("ignores a drag without a URL payload", () => {
-        expect(isUrlDrag(["Files"])).toBe(false);
-        expect(isUrlDrag([])).toBe(false);
-    });
+it("isUrlDrag accepts a dragged tab or link", () => {
+    expect(isUrlDrag(["text/uri-list", "text/plain"])).toBe(true);
+    expect(isUrlDrag(["text/plain"])).toBe(true);
 });
 
-describe("urlsFromDrop", () => {
-    it("prefers the link list of a dragged tab over the dragged text", () => {
-        expect(
-            hrefs(
-                urlsFromDrop({
-                    text: "https://example.com/visible",
-                    uriList: "https://example.com/a\r\nhttps://example.com/b"
-                })
-            )
-        ).toEqual(["https://example.com/a", "https://example.com/b"]);
-    });
-
-    it("falls back to plain text when the link list is empty", () => {
-        expect(hrefs(urlsFromDrop({ text: "見て: https://example.com/article", uriList: "" }))).toEqual([
-            "https://example.com/article"
-        ]);
-    });
-
-    it("returns nothing when the dropped text has no URL", () => {
-        expect(urlsFromDrop({ text: "リンクのないテキスト", uriList: "" })).toEqual([]);
-    });
+it("isUrlDrag ignores a drag without a URL payload", () => {
+    expect(isUrlDrag(["Files"])).toBe(false);
+    expect(isUrlDrag([])).toBe(false);
 });
 
-describe("urlsFromPaste", () => {
-    it("finds the URL inside pasted prose", () => {
-        expect(hrefs(urlsFromPaste("この記事 https://example.com/article が面白い"))).toEqual([
-            "https://example.com/article"
-        ]);
-    });
+it.each([
+    [
+        "https://example.com/visible",
+        "https://example.com/a\r\nhttps://example.com/b",
+        ["https://example.com/a", "https://example.com/b"]
+    ],
+    ["見て: https://example.com/article", "", ["https://example.com/article"]],
+    ["リンクのないテキスト", "", []]
+])("urlsFromDrop handles dropped content %j %j", (text, uriList, expected) => {
+    expect(hrefs(urlsFromDrop({ text, uriList }))).toEqual(expected);
+});
 
-    it("returns nothing for prose without a URL", () => {
-        expect(urlsFromPaste("ただの文章")).toEqual([]);
-    });
+it.each([
+    ["この記事 https://example.com/article が面白い", ["https://example.com/article"]],
+    ["ただの文章", []]
+])("urlsFromPaste handles pasted prose %j", (text, expected) => {
+    expect(hrefs(urlsFromPaste(text))).toEqual(expected);
 });

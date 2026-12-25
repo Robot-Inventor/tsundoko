@@ -8,11 +8,7 @@ import { useTranslation } from "react-i18next";
 const maxVisibleTags = 3;
 const firstTagIndex = 0;
 
-interface BookmarkCardTagsProps {
-    tags: string[];
-}
-
-const BookmarkCardTags = ({ tags }: BookmarkCardTagsProps): ReactNode => {
+const BookmarkCardTags = ({ tags }: { tags: string[] }): ReactNode => {
     const { tags: tagList } = useTagListContext();
     const { t: translate } = useTranslation();
     const colorByKey = new Map(tagList.map((tag) => [tagNameKey(tag.name), tag.color]));

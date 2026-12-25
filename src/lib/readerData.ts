@@ -10,16 +10,7 @@ import { httpStatus } from "./http";
 
 type ReaderListContext = Omit<BookmarkListKeyFilter, "sortBy">;
 
-interface ReaderListSearch extends ListSearch {
-    scope?: "archived";
-    tag?: string;
-}
-
-interface ReaderListPath {
-    params?: { tag: string };
-    search: ReaderListSearch;
-    to: "/archive" | "/" | "/tags/$tag";
-}
+type ReaderListSearch = ListSearch & { scope?: "archived"; tag?: string };
 
 const parseReaderListSearch = (search: Record<string, unknown>): ReaderListSearch => {
     const tag = typeof search["tag"] === "string" ? search["tag"].trim() : "";
@@ -61,7 +52,9 @@ const serializeReaderListContext = (context: ReaderListContext): ReaderListSearc
     })
 });
 
-const readerListPath = (context: ReaderListContext): ReaderListPath => {
+const readerListPath = (
+    context: ReaderListContext
+): { params?: { tag: string }; search: ReaderListSearch; to: "/archive" | "/" | "/tags/$tag" } => {
     const search = listQuery(context);
 
     if (context.tag) {
@@ -93,18 +86,11 @@ interface ReaderNeighborIds {
     prev: string | null;
 }
 
-type PageFetcher = typeof fetchBookmarks;
-
 const findNeighborIds = (pages: readonly BookmarkPage[], id: string): ReaderNeighborIds => {
     const items = uniqueBookmarks(pages);
     const index = items.findIndex((bookmark) => bookmark.id === id);
 
-    if (index === notFound) {
-        return {
-            next: null,
-            prev: null
-        };
-    }
+    if (index === notFound) return { next: null, prev: null };
 
     return {
         next: items[index + neighborOffset]?.id ?? null,
@@ -118,22 +104,21 @@ const loadReaderNeighbors = async ({
     id,
     queryClient
 }: {
-    fetchPage?: PageFetcher;
+    fetchPage?: typeof fetchBookmarks;
     filter: BookmarkListKeyFilter;
     id: string;
     queryClient: QueryClient;
 }): Promise<ReaderNeighborIds> => {
     const queryKey = queryKeys.bookmarkList(filter);
     const cachedData = queryClient.getQueryData<BookmarkListData>(queryKey);
-    const pages = [...(cachedData?.pages ?? [])];
+    const cachedPages = cachedData?.pages ?? [];
+    const pages = [...cachedPages];
     const pageParams = [...(cachedData?.pageParams ?? [])];
     let ids = findNeighborIds(pages, id);
 
     for (let fetched = lookupStart; ids.next === null && fetched < maxLookupPages; fetched += pageStep) {
         const cursor = pages.at(lastPageIndex)?.nextCursor ?? null;
-        if (cursor === null && pages.length) {
-            break;
-        }
+        if (cursor === null && pages.length) break;
 
         // oxlint-disable-next-line no-await-in-loop -- Each page supplies the cursor for the next.
         pages.push(await fetchPage({ ...filter, cursor }));
@@ -141,10 +126,7 @@ const loadReaderNeighbors = async ({
         ids = findNeighborIds(pages, id);
     }
 
-    if (
-        pages.length !== (cachedData?.pages.length ?? lookupStart) &&
-        queryClient.getQueryData<BookmarkListData>(queryKey) === cachedData
-    ) {
+    if (pages.length !== cachedPages.length && queryClient.getQueryData<BookmarkListData>(queryKey) === cachedData) {
         queryClient.setQueryData(queryKey, { pageParams, pages });
     }
 
@@ -153,28 +135,24 @@ const loadReaderNeighbors = async ({
 
 type ReaderContent = SavedBookmark & { content: string | null };
 
-type ReaderContentQueryOptions = UndefinedInitialDataOptions<
-    ReaderContent | null,
-    Error,
-    ReaderContent | null,
-    readonly ["bookmarks", "content", string]
->;
-
 const loadReaderContent = async (id: string): Promise<ReaderContent | null> => {
     const response = await bookmarkClient.api.bookmarks[":id"].content.$get(idParam(id));
 
-    if (response.status === httpStatus.notFound) {
-        return null;
-    }
+    if (response.status === httpStatus.notFound) return null;
 
-    if (!response.ok) {
-        throw new Error("Could not load reader content.");
-    }
+    if (!response.ok) throw new Error("Could not load reader content.");
 
     return response.json();
 };
 
-const readerContentQuery = (id: string): ReaderContentQueryOptions =>
+const readerContentQuery = (
+    id: string
+): UndefinedInitialDataOptions<
+    ReaderContent | null,
+    Error,
+    ReaderContent | null,
+    readonly ["bookmarks", "content", string]
+> =>
     queryOptions({
         queryFn: () => loadReaderContent(id),
         queryKey: queryKeys.bookmarkContent(id),

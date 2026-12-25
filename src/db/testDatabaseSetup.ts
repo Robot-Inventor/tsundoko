@@ -30,11 +30,11 @@ export default async function setup(project: TestProject): Promise<() => Promise
     };
 
     try {
-        const templateUri = new URL(uri);
-        templateUri.pathname = `/${template}`;
-
         await admin`create database ${admin(template)}`;
         templateCreated = true;
+
+        const templateUri = new URL(uri);
+        templateUri.pathname = `/${template}`;
 
         const client = postgres(templateUri.href);
 

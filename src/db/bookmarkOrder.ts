@@ -3,47 +3,35 @@ import type { BookmarkCursorValues } from "../lib/bookmarkCache";
 import type { SortBy } from "../lib/bookmark";
 import { bookmarks } from "./schema";
 
-const keywordOrderBy = (sortBy: SortBy): SQL[] => {
-    const title = sql`${bookmarks.title} collate "ja-x-icu"`;
+const titleColumn = sql`${bookmarks.title} collate "ja-x-icu"`;
 
-    switch (sortBy) {
-        case "newest":
-            return [desc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "oldest":
-            return [asc(bookmarks.addedAt), asc(bookmarks.id)];
-        case "publishedNewest":
-            return [sql`${bookmarks.publishedAt} desc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "publishedOldest":
-            return [sql`${bookmarks.publishedAt} asc nulls first`, desc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "readingTimeLongest":
-            return [sql`${bookmarks.readingTime} desc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "readingTimeShortest":
-            return [sql`${bookmarks.readingTime} asc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "titleAsc":
-            return [sql`${title} asc`, asc(bookmarks.addedAt), desc(bookmarks.id)];
-        case "titleDesc":
-            return [sql`${title} desc`, asc(bookmarks.addedAt), desc(bookmarks.id)];
-        default:
-            return [desc(bookmarks.addedAt), desc(bookmarks.id)];
-    }
+const keywordOrders: Record<SortBy, SQL[]> = {
+    newest: [desc(bookmarks.addedAt), desc(bookmarks.id)],
+    oldest: [asc(bookmarks.addedAt), asc(bookmarks.id)],
+    publishedNewest: [sql`${bookmarks.publishedAt} desc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)],
+    publishedOldest: [sql`${bookmarks.publishedAt} asc nulls first`, desc(bookmarks.addedAt), desc(bookmarks.id)],
+    readingTimeLongest: [sql`${bookmarks.readingTime} desc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)],
+    readingTimeShortest: [sql`${bookmarks.readingTime} asc nulls last`, desc(bookmarks.addedAt), desc(bookmarks.id)],
+    titleAsc: [sql`${titleColumn} asc`, asc(bookmarks.addedAt), desc(bookmarks.id)],
+    titleDesc: [sql`${titleColumn} desc`, asc(bookmarks.addedAt), desc(bookmarks.id)]
 };
+
+const keywordOrderBy = (sortBy: SortBy): SQL[] =>
+    Object.hasOwn(keywordOrders, sortBy) ? keywordOrders[sortBy] : keywordOrders.newest;
 
 const addedAtAfter = (cursor: BookmarkCursorValues, ascending: boolean): SQL => {
     const addedAt = cursor.addedAt.toISOString();
+    const comparison = ascending ? sql`>` : sql`<`;
 
-    return ascending
-        ? sql`(${bookmarks.addedAt} > ${addedAt} OR (${bookmarks.addedAt} = ${addedAt} AND ${bookmarks.id} > ${cursor.id}))`
-        : sql`(${bookmarks.addedAt} < ${addedAt} OR (${bookmarks.addedAt} = ${addedAt} AND ${bookmarks.id} < ${cursor.id}))`;
+    return sql`(${bookmarks.addedAt} ${comparison} ${addedAt} OR (${bookmarks.addedAt} = ${addedAt} AND ${bookmarks.id} ${comparison} ${cursor.id}))`;
 };
 
 const titleAfter = (cursor: BookmarkCursorValues, ascending: boolean): SQL => {
-    const title = sql`${bookmarks.title} collate "ja-x-icu"`;
     const addedAt = cursor.addedAt.toISOString();
     const tail = sql`(${bookmarks.addedAt} > ${addedAt} OR (${bookmarks.addedAt} = ${addedAt} AND ${bookmarks.id} < ${cursor.id}))`;
+    const comparison = ascending ? sql`>` : sql`<`;
 
-    return ascending
-        ? sql`(${title} > ${cursor.title} OR (${title} = ${cursor.title} AND ${tail}))`
-        : sql`(${title} < ${cursor.title} OR (${title} = ${cursor.title} AND ${tail}))`;
+    return sql`(${titleColumn} ${comparison} ${cursor.title} OR (${titleColumn} = ${cursor.title} AND ${tail}))`;
 };
 
 const publishedAfter = (cursor: BookmarkCursorValues, newestFirst: boolean): SQL => {
@@ -56,47 +44,39 @@ const publishedAfter = (cursor: BookmarkCursorValues, newestFirst: boolean): SQL
     }
 
     const publishedAt = cursor.publishedAt.toISOString();
+    const comparison = newestFirst ? sql`<` : sql`>`;
+    const nullClause = newestFirst ? sql` OR ${bookmarks.publishedAt} IS NULL` : sql``;
 
-    return newestFirst
-        ? sql`(${bookmarks.publishedAt} < ${publishedAt} OR ${bookmarks.publishedAt} IS NULL OR (${bookmarks.publishedAt} = ${publishedAt} AND ${tail}))`
-        : sql`(${bookmarks.publishedAt} > ${publishedAt} OR (${bookmarks.publishedAt} = ${publishedAt} AND ${tail}))`;
+    return sql`(${bookmarks.publishedAt} ${comparison} ${publishedAt}${nullClause} OR (${bookmarks.publishedAt} = ${publishedAt} AND ${tail}))`;
 };
 
 const readingTimeAfter = (cursor: BookmarkCursorValues, longestFirst: boolean): SQL => {
     const tail = addedAtAfter(cursor, false);
 
-    if (cursor.readingTime === null) {
-        return sql`(${bookmarks.readingTime} IS NULL AND ${tail})`;
-    }
+    if (cursor.readingTime === null) return sql`(${bookmarks.readingTime} IS NULL AND ${tail})`;
 
-    return longestFirst
-        ? sql`(${bookmarks.readingTime} < ${cursor.readingTime} OR ${bookmarks.readingTime} IS NULL OR (${bookmarks.readingTime} = ${cursor.readingTime} AND ${tail}))`
-        : sql`(${bookmarks.readingTime} > ${cursor.readingTime} OR ${bookmarks.readingTime} IS NULL OR (${bookmarks.readingTime} = ${cursor.readingTime} AND ${tail}))`;
+    const comparison = longestFirst ? sql`<` : sql`>`;
+
+    return sql`(${bookmarks.readingTime} ${comparison} ${cursor.readingTime} OR ${bookmarks.readingTime} IS NULL OR (${bookmarks.readingTime} = ${cursor.readingTime} AND ${tail}))`;
 };
 
-const afterCursor = (sortBy: SortBy, cursor: BookmarkCursorValues): SQL => {
-    switch (sortBy) {
-        case "oldest":
-            return addedAtAfter(cursor, true);
-        case "publishedNewest":
-            return publishedAfter(cursor, true);
-        case "publishedOldest":
-            return publishedAfter(cursor, false);
-        case "readingTimeLongest":
-            return readingTimeAfter(cursor, true);
-        case "readingTimeShortest":
-            return readingTimeAfter(cursor, false);
-        case "titleAsc":
-            return titleAfter(cursor, true);
-        case "titleDesc":
-            return titleAfter(cursor, false);
-        case "newest":
-        default:
-            return addedAtAfter(cursor, false);
-    }
-};
+const cursorMatchers = {
+    newest: (cursor: BookmarkCursorValues): SQL => addedAtAfter(cursor, false),
+    oldest: (cursor: BookmarkCursorValues): SQL => addedAtAfter(cursor, true),
+    publishedNewest: (cursor: BookmarkCursorValues): SQL => publishedAfter(cursor, true),
+    publishedOldest: (cursor: BookmarkCursorValues): SQL => publishedAfter(cursor, false),
+    readingTimeLongest: (cursor: BookmarkCursorValues): SQL => readingTimeAfter(cursor, true),
+    readingTimeShortest: (cursor: BookmarkCursorValues): SQL => readingTimeAfter(cursor, false),
+    titleAsc: (cursor: BookmarkCursorValues): SQL => titleAfter(cursor, true),
+    titleDesc: (cursor: BookmarkCursorValues): SQL => titleAfter(cursor, false)
+} as const satisfies Record<SortBy, (cursor: BookmarkCursorValues) => SQL>;
 
-const cursorConditions = (sortBy: SortBy, cursor: BookmarkCursorValues | null): SQL[] =>
-    cursor ? [afterCursor(sortBy, cursor)] : [];
+const cursorConditions = (sortBy: SortBy, cursor: BookmarkCursorValues | null): SQL[] => {
+    if (!cursor) return [];
+
+    const matcher = Object.hasOwn(cursorMatchers, sortBy) ? cursorMatchers[sortBy] : cursorMatchers.newest;
+
+    return [matcher(cursor)];
+};
 
 export { cursorConditions, keywordOrderBy };

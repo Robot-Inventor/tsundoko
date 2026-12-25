@@ -1,36 +1,23 @@
-import {
-    type ActiveGesture,
-    type GesturePhase,
-    type NeighborDirection,
-    type ReaderGestureOptions,
-    type ReleaseAction,
-    edgeResistance,
-    insideHorizontalScroller,
-    resolveAxis,
-    resolveRelease,
-    shouldClaimNativePull,
-    touchByIdentifier
-} from "../lib/readerGestures";
+import * as gestures from "../lib/readerGestures";
 import { restingOffsetPx } from "../lib/swipe";
 
-const zoomedPage = "true";
 const singleTouch = 1;
 const firstTouchIndex = 0;
 
 interface ReaderTouchOptions {
     applyOffset: (x: number, y: number) => void;
-    applyPaneScroll: (direction: NeighborDirection) => void;
+    applyPaneScroll: (direction: gestures.NeighborDirection) => void;
     applyTransition: (dragging: boolean) => void;
-    callbacks: React.RefObject<ReaderGestureOptions>;
+    callbacks: React.RefObject<gestures.ReaderGestureOptions>;
     commit: (x: number, y: number, go: () => void) => void;
     container: HTMLDivElement;
-    gesture: React.RefObject<ActiveGesture | null>;
+    gesture: React.RefObject<gestures.ActiveGesture | null>;
     offset: React.RefObject<{ x: number; y: number }>;
     paneRef: React.RefObject<HTMLDivElement | null>;
-    phase: React.RefObject<GesturePhase>;
+    phase: React.RefObject<gestures.GesturePhase>;
     reset: () => void;
     returnToRest: () => void;
-    setPaneDirection: (direction: NeighborDirection) => void;
+    setPaneDirection: (direction: gestures.NeighborDirection) => void;
     setPullingDown: (pulling: boolean) => void;
     suppressClick: React.RefObject<boolean>;
 }
@@ -40,16 +27,14 @@ const onTouchStart = (event: TouchEvent, options: ReaderTouchOptions): void => {
     const armed =
         phase.current === "idle" &&
         event.touches.length === singleTouch &&
-        // Swipes over scrollable content (a code block) scroll it natively instead, giving up
-        // the pull-to-close gesture from inside such content.
-        !insideHorizontalScroller(event.target, container) &&
-        document.documentElement.dataset["zoomed"] !== zoomedPage;
+        !gestures.insideHorizontalScroller(event.target, container) &&
+        document.documentElement.dataset["zoomed"] !== "true";
 
     if (!armed) {
-        if (gesture.current) {
-            gesture.current = null;
-            returnToRest();
-        }
+        if (!gesture.current) return;
+
+        gesture.current = null;
+        returnToRest();
 
         return;
     }
@@ -67,7 +52,11 @@ const onTouchStart = (event: TouchEvent, options: ReaderTouchOptions): void => {
     };
 };
 
-const claimAxis = (current: ActiveGesture, axis: ActiveGesture["axis"], options: ReaderTouchOptions): boolean => {
+const claimAxis = (
+    current: gestures.ActiveGesture,
+    axis: gestures.ActiveGesture["axis"],
+    options: ReaderTouchOptions
+): boolean => {
     if (!axis) return false;
 
     current.axis = axis;
@@ -84,19 +73,23 @@ const claimAxis = (current: ActiveGesture, axis: ActiveGesture["axis"], options:
 const onTouchMove = (event: TouchEvent, options: ReaderTouchOptions): void => {
     const { applyOffset, applyPaneScroll, callbacks, gesture, setPaneDirection } = options;
     const { current } = gesture;
-    const touch = current && touchByIdentifier(event, current.identifier);
+    const touch = current && gestures.touchByIdentifier(event, current.identifier);
 
     if (!current || !touch) return;
 
     const deltaX = touch.clientX - current.startX;
     const deltaY = touch.clientY - current.startY;
-    const atScrollTop = window.scrollY <= restingOffsetPx;
 
-    if (event.cancelable && shouldClaimNativePull(deltaX, deltaY, atScrollTop)) {
+    if (event.cancelable && gestures.shouldClaimNativePull(deltaX, deltaY, window.scrollY <= restingOffsetPx)) {
         event.preventDefault();
     }
 
-    if (current.axis === null && !claimAxis(current, resolveAxis(deltaX, deltaY, atScrollTop), options)) return;
+    if (
+        current.axis === null &&
+        !claimAxis(current, gestures.resolveAxis(deltaX, deltaY, window.scrollY <= restingOffsetPx), options)
+    ) {
+        return;
+    }
 
     if (current.axis === "vertical") {
         if (event.cancelable) {
@@ -108,19 +101,16 @@ const onTouchMove = (event: TouchEvent, options: ReaderTouchOptions): void => {
         return;
     }
 
-    const direction: NeighborDirection = deltaX < restingOffsetPx ? "next" : "prev";
+    const direction = deltaX < restingOffsetPx ? "next" : "prev";
     const hasNeighbor = direction === "next" ? callbacks.current.hasNext : callbacks.current.hasPrev;
 
     applyPaneScroll(direction);
     setPaneDirection(direction);
-    applyOffset(hasNeighbor ? deltaX : deltaX * edgeResistance, restingOffsetPx);
+    applyOffset(hasNeighbor ? deltaX : deltaX * gestures.edgeResistance, restingOffsetPx);
 };
 
-const finishTouch = (
-    action: ReleaseAction,
-    width: number,
-    { callbacks, commit, paneRef, reset, returnToRest }: ReaderTouchOptions
-): void => {
+const finishTouch = (action: gestures.ReleaseAction, width: number, options: ReaderTouchOptions): void => {
+    const { callbacks, commit, paneRef, reset, returnToRest } = options;
     if (action === "close") {
         commit(restingOffsetPx, window.innerHeight, () => {
             callbacks.current.onClose();
@@ -156,11 +146,7 @@ const settle = (event: TouchEvent, cancelled: boolean, options: ReaderTouchOptio
     const { container, gesture, offset, returnToRest } = options;
     const { current } = gesture;
 
-    if (!current) return;
-
-    const touch = touchByIdentifier(event, current.identifier);
-
-    if (!touch) return;
+    if (!current || !gestures.touchByIdentifier(event, current.identifier)) return;
 
     gesture.current = null;
 
@@ -172,9 +158,9 @@ const settle = (event: TouchEvent, cancelled: boolean, options: ReaderTouchOptio
         return;
     }
 
-    const { offsetWidth: width } = container;
+    const width = container.offsetWidth;
     const { x: offsetX, y: offsetY } = offset.current;
-    const action = resolveRelease({ axis: current.axis, height: window.innerHeight, offsetX, offsetY, width });
+    const action = gestures.resolveRelease({ axis: current.axis, height: window.innerHeight, offsetX, offsetY, width });
 
     finishTouch(action, width, options);
 };

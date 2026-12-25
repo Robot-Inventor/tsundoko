@@ -5,11 +5,7 @@ import en from "../locales/en.json";
 import { type } from "arktype";
 import { validator } from "hono/validator";
 
-type ErrorKey = keyof typeof en;
-
-type ErrorCodeOf<K> = K extends `errors.${infer Code}` ? Code : never;
-
-type ErrorCode = ErrorCodeOf<ErrorKey>;
+type ErrorCode = { [K in keyof typeof en]: K extends `errors.${infer Code}` ? Code : never }[keyof typeof en];
 
 const isErrorCode = (value: string): value is ErrorCode => Object.hasOwn(en, `errors.${value}`);
 
@@ -44,10 +40,7 @@ const daysPerYear = 365;
 const secondsPerYear = secondsPerMinute * minutesPerHour * hoursPerDay * daysPerYear;
 
 interface ApiErrorBody {
-    error: {
-        code: ErrorCode;
-        params?: Record<string, string | number> | undefined;
-    };
+    error: { code: ErrorCode; params?: Record<string, string | number> | undefined };
 }
 
 const apiError = (code: ErrorCode, params?: Record<string, string | number>): ApiErrorBody => ({

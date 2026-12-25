@@ -1,9 +1,8 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { bookmarks } from "./schema";
 import { setupTestDatabase } from "./testDatabase";
 
 const userId = "reading-time-backfill-user";
-
 const japaneseChars = 1306;
 const englishWords = 238;
 const expectedFilledRows = 2;
@@ -14,60 +13,41 @@ const noRows = 0;
 
 const getDatabase = setupTestDatabase([userId]);
 
-describe("reading time backfill", () => {
-    beforeAll(async () => {
-        await getDatabase()
-            .insert(bookmarks)
-            .values([
-                {
-                    addedAt: new Date("2024-01-01T00:00:00.000Z"),
-                    content: "あ".repeat(japaneseChars),
-                    siteName: "example.com",
-                    title: "japanese",
-                    url: "https://example.com/backfill-japanese",
-                    userId
-                },
-                {
-                    addedAt: new Date("2024-01-02T00:00:00.000Z"),
-                    content: "word ".repeat(englishWords),
-                    siteName: "example.com",
-                    title: "english",
-                    url: "https://example.com/backfill-english",
-                    userId
-                },
-                {
-                    addedAt: new Date("2024-01-03T00:00:00.000Z"),
-                    content: null,
-                    siteName: "example.com",
-                    title: "noContent",
-                    url: "https://example.com/backfill-no-content",
-                    userId
-                },
-                {
-                    addedAt: new Date("2024-01-04T00:00:00.000Z"),
-                    content: "既に計算済みの本文。",
-                    readingTime: precalculatedMinutes,
-                    siteName: "example.com",
-                    title: "calculated",
-                    url: "https://example.com/backfill-calculated",
-                    userId
-                }
-            ]);
-    });
+const fixture = (title: string, addedAt: string, content: string | null): typeof bookmarks.$inferInsert => ({
+    addedAt: new Date(addedAt),
+    content,
+    siteName: "example.com",
+    title,
+    url: `https://example.com/backfill-${title === "noContent" ? "no-content" : title.toLowerCase()}`,
+    userId
+});
 
-    it("fills only rows that have content but no reading time, and does nothing on the next run", async () => {
-        const { backfillReadingTimes } = await import("./backfill");
+beforeAll(async () => {
+    await getDatabase()
+        .insert(bookmarks)
+        .values([
+            fixture("japanese", "2024-01-01T00:00:00.000Z", "あ".repeat(japaneseChars)),
+            fixture("english", "2024-01-02T00:00:00.000Z", "word ".repeat(englishWords)),
+            fixture("noContent", "2024-01-03T00:00:00.000Z", null),
+            {
+                ...fixture("calculated", "2024-01-04T00:00:00.000Z", "既に計算済みの本文。"),
+                readingTime: precalculatedMinutes
+            }
+        ]);
+});
 
-        expect(await backfillReadingTimes()).toBe(expectedFilledRows);
+it("fills only rows that have content but no reading time, and does nothing on the next run", async () => {
+    const { backfillReadingTimes } = await import("./backfill");
 
-        const rows = await getDatabase().select().from(bookmarks);
-        const readingTimeByTitle = new Map(rows.map((row) => [row.title, row.readingTime]));
+    expect(await backfillReadingTimes()).toBe(expectedFilledRows);
 
-        expect(readingTimeByTitle.get("japanese")).toBe(japaneseMinutes);
-        expect(readingTimeByTitle.get("english")).toBe(englishMinutes);
-        expect(readingTimeByTitle.get("noContent")).toBeNull();
-        expect(readingTimeByTitle.get("calculated")).toBe(precalculatedMinutes);
+    const rows = await getDatabase().select().from(bookmarks);
+    const readingTimeByTitle = new Map(rows.map((row) => [row.title, row.readingTime]));
 
-        expect(await backfillReadingTimes()).toBe(noRows);
-    });
+    expect(readingTimeByTitle.get("japanese")).toBe(japaneseMinutes);
+    expect(readingTimeByTitle.get("english")).toBe(englishMinutes);
+    expect(readingTimeByTitle.get("noContent")).toBeNull();
+    expect(readingTimeByTitle.get("calculated")).toBe(precalculatedMinutes);
+
+    expect(await backfillReadingTimes()).toBe(noRows);
 });

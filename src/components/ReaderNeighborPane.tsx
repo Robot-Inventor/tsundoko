@@ -4,11 +4,6 @@ import { ReaderArticle } from "./ReaderArticle";
 import type { ReaderContent } from "../lib/readerData";
 import { Skeleton } from "./ui/skeleton";
 
-const panePosition: Record<NeighborDirection, string> = {
-    next: "left-[calc(100%+1.5ic)]",
-    prev: "right-[calc(100%+1.5ic)]"
-};
-
 interface ReaderNeighborPaneProps {
     content: ReaderContent | null | undefined;
     direction: NeighborDirection;
@@ -22,7 +17,7 @@ interface ReaderNeighborPaneProps {
 const ReaderNeighborPane = ({ content, direction, minHeight, paneRef }: ReaderNeighborPaneProps): ReactNode => (
     <div
         aria-hidden="true"
-        className={`absolute inset-y-0 w-full overflow-hidden bg-background pt-4 [transform:translateX(var(--reader-slide,0px))_translateY(var(--reader-scroll,0px))] md:pt-6 ${panePosition[direction]}`}
+        className={`absolute inset-y-0 w-full overflow-hidden bg-background pt-4 [transform:translateX(var(--reader-slide,0px))_translateY(var(--reader-scroll,0px))] md:pt-6 ${direction === "next" ? "left-[calc(100%+1.5ic)]" : "right-[calc(100%+1.5ic)]"}`}
         inert
         ref={paneRef}
         style={{ minHeight }}

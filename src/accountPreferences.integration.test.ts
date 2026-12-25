@@ -1,11 +1,10 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
+import { httpStatus } from "./lib/http";
 import { setupTestDatabase } from "./db/testDatabase";
 
 const userId = "settings-user";
-const noContent = 204;
-const badRequest = 400;
 
 setupTestDatabase([userId]);
 
@@ -22,74 +21,43 @@ beforeAll(async () => {
     app.route("/", accountApi);
 });
 
-const jsonPatch = (body: object): RequestInit => ({
-    body: JSON.stringify(body),
-    headers: {
-        "content-type": "application/json"
-    },
-    method: "PATCH"
+const patch = async (body: object): Promise<Response> =>
+    app.request("/api/me", {
+        body: JSON.stringify(body),
+        headers: [["content-type", "application/json"]],
+        method: "PATCH"
+    });
+
+const me = async (): Promise<unknown> => (await app.request("/api/me")).json();
+
+it("saves each scope's sort option and returns them from GET /api/me", async () => {
+    const saved = await patch({ sortByActive: "readingTimeShortest", sortByArchived: "titleAsc" });
+
+    expect(saved.status).toBe(httpStatus.noContent);
+    expect(await me()).toMatchObject({ sortByActive: "readingTimeShortest", sortByArchived: "titleAsc" });
 });
 
-describe("account sort settings API", () => {
-    it("saves each scope's sort option and returns them from GET /api/me", async () => {
-        const saved = await app.request(
-            "/api/me",
-            jsonPatch({ sortByActive: "readingTimeShortest", sortByArchived: "titleAsc" })
-        );
+it("rejects an unknown sort option", async () => {
+    const response = await patch({ sortByActive: "unknown" });
 
-        expect(saved.status).toBe(noContent);
-
-        const response = await app.request("/api/me");
-
-        expect(await response.json()).toMatchObject({
-            sortByActive: "readingTimeShortest",
-            sortByArchived: "titleAsc"
-        });
-    });
-
-    it("rejects an unknown sort option", async () => {
-        const response = await app.request("/api/me", jsonPatch({ sortByActive: "unknown" }));
-
-        expect(response.status).toBe(badRequest);
-        expect(await response.json()).toMatchObject({
-            error: {
-                code: "auth.invalidSortBy"
-            }
-        });
-    });
+    expect(response.status).toBe(httpStatus.badRequest);
+    expect(await response.json()).toHaveProperty("error.code", "auth.invalidSortBy");
 });
 
-describe("account swipe action settings API", () => {
-    it("returns the default actions for a new account", async () => {
-        const response = await app.request("/api/me");
+it("returns the default actions for a new account", async () => {
+    expect(await me()).toMatchObject({ swipeActionLeft: "delete", swipeActionRight: "archive" });
+});
 
-        expect(await response.json()).toMatchObject({
-            swipeActionLeft: "delete",
-            swipeActionRight: "archive"
-        });
-    });
+it("saves each side's action, allowing the same one on both sides", async () => {
+    const saved = await patch({ swipeActionLeft: "edit", swipeActionRight: "edit" });
 
-    it("saves each side's action, allowing the same one on both sides", async () => {
-        const saved = await app.request("/api/me", jsonPatch({ swipeActionLeft: "edit", swipeActionRight: "edit" }));
+    expect(saved.status).toBe(httpStatus.noContent);
+    expect(await me()).toMatchObject({ swipeActionLeft: "edit", swipeActionRight: "edit" });
+});
 
-        expect(saved.status).toBe(noContent);
+it("rejects an unknown swipe action", async () => {
+    const response = await patch({ swipeActionLeft: "open" });
 
-        const response = await app.request("/api/me");
-
-        expect(await response.json()).toMatchObject({
-            swipeActionLeft: "edit",
-            swipeActionRight: "edit"
-        });
-    });
-
-    it("rejects an unknown swipe action", async () => {
-        const response = await app.request("/api/me", jsonPatch({ swipeActionLeft: "open" }));
-
-        expect(response.status).toBe(badRequest);
-        expect(await response.json()).toMatchObject({
-            error: {
-                code: "auth.invalidSwipeAction"
-            }
-        });
-    });
+    expect(response.status).toBe(httpStatus.badRequest);
+    expect(await response.json()).toHaveProperty("error.code", "auth.invalidSwipeAction");
 });

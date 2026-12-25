@@ -1,53 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { extractPublishedDate } from "./preview";
 
-describe("extractPublishedDate", () => {
-    it("prefers the OGP article time over JSON-LD and the date fallback", () => {
-        const date = extractPublishedDate({
-            articlePublishedTime: "2024-01-15T10:30:00Z",
-            jsonLD: [
-                {
-                    datePublished: "2020-01-01"
-                }
-            ],
-            ogDate: "2019-01-01"
-        });
+it.each([
+    ["prefers OGP time", ["2024-01-15T10:30:00Z", "2020-01-01", "2019-01-01"], "2024-01-15T10:30:00.000Z"],
+    ["falls back to JSON-LD datePublished", ["", "2023-06-07", "2019-01-01"], "2023-06-07T00:00:00.000Z"],
+    ["uses the scraper date fallback last", ["", "", "2021-02-03"], "2021-02-03T00:00:00.000Z"]
+] as const)("extractPublishedDate %s", (_name, [articlePublishedTime, jsonLdDate, ogDate], expected) => {
+    const jsonLD = jsonLdDate
+        ? [
+              {
+                  "@graph": [
+                      {
+                          datePublished: jsonLdDate
+                      }
+                  ]
+              }
+          ]
+        : [];
 
-        expect(date?.toISOString()).toBe("2024-01-15T10:30:00.000Z");
-    });
+    expect(extractPublishedDate({ articlePublishedTime, jsonLD, ogDate })?.toISOString()).toBe(expected);
+});
 
-    it("falls back to JSON-LD datePublished when OGP has no date", () => {
-        const date = extractPublishedDate({
-            jsonLD: [
-                {
-                    "@graph": [
-                        {
-                            datePublished: "2023-06-07"
-                        }
-                    ]
-                }
-            ],
-            ogDate: "2019-01-01"
-        });
-
-        expect(date?.toISOString()).toBe("2023-06-07T00:00:00.000Z");
-    });
-
-    it("uses the scraper's date fallback last", () => {
-        const date = extractPublishedDate({
-            ogDate: "2021-02-03"
-        });
-
-        expect(date?.toISOString()).toBe("2021-02-03T00:00:00.000Z");
-    });
-
-    it("returns null for missing or unparseable dates", () => {
-        expect(extractPublishedDate({})).toBeNull();
-        expect(
-            extractPublishedDate({
-                articlePublishedTime: "not a date",
-                ogDate: "  "
-            })
-        ).toBeNull();
-    });
+it("extractPublishedDate returns null for missing or unparseable dates", () => {
+    expect(extractPublishedDate({})).toBeNull();
+    expect(extractPublishedDate({ articlePublishedTime: "not a date", ogDate: "  " })).toBeNull();
 });

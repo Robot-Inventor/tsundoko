@@ -7,8 +7,6 @@ import { TagInput } from "./TagInput";
 import { maxBookmarkUrlLength } from "../lib/bookmark";
 import { useTranslation } from "react-i18next";
 
-const errorId = "add-bookmark-error";
-
 interface AddBookmarkFormProps {
     addBookmark: () => Promise<void>;
     close: () => void;
@@ -52,7 +50,7 @@ const AddBookmarkForm = ({
                 }}
             >
                 <Input
-                    aria-describedby={error ? errorId : ""}
+                    aria-describedby={error ? "add-bookmark-error" : ""}
                     aria-invalid={Boolean(error)}
                     aria-label={translate("bookmark.urlLabel")}
                     autoCapitalize="none"
@@ -73,7 +71,7 @@ const AddBookmarkForm = ({
                     value={url}
                 />
                 <TagInput disabled={pending} onChange={setTagNames} value={tagNames} />
-                <FormError className="wrap-anywhere" id={errorId}>
+                <FormError className="wrap-anywhere" id="add-bookmark-error">
                     {error}
                 </FormError>
                 <p aria-live="polite" className="sr-only">

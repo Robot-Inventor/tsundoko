@@ -12,29 +12,25 @@ const maxConcurrentAvatarDecodes = 2;
 const maxConcurrentAvatarDecodesPerUser = 1;
 
 const runAvatarDecode = createGate(maxConcurrentAvatarDecodes, maxConcurrentAvatarDecodesPerUser);
-const avatarRequestLimit = 10;
-const avatarRateLimit = createRateLimit({ limit: avatarRequestLimit });
+const avatarRateLimit = createRateLimit({ limit: 10 });
 const avatarBusy = Symbol("avatarBusy");
 
 const decodeAvatar = async (
     userId: string,
     bytes: Uint8Array<ArrayBuffer>
 ): Promise<string | null | typeof avatarBusy> =>
-    await runAvatarDecode(userId, () => renderAvatar(bytes).catch(() => null)).catch(
-        (error: unknown): string | null | typeof avatarBusy => {
-            if (error instanceof RateLimiterRes) return avatarBusy;
+    runAvatarDecode(userId, () => renderAvatar(bytes).catch(() => null)).catch((error: unknown) => {
+        if (error instanceof RateLimiterRes) return avatarBusy;
 
-            throw error;
-        }
-    );
+        throw error;
+    });
 
-const maxAvatarBytes = 5_242_880;
 const avatarApi = new Hono<AuthEnv>()
     .post(
         "/api/me/avatar",
         avatarRateLimit,
         bodyLimit({
-            maxSize: maxAvatarBytes,
+            maxSize: 5_242_880,
             onError: (context) => context.json(apiError("auth.avatarTooLarge"), httpStatus.payloadTooLarge)
         }),
         async (context) => {

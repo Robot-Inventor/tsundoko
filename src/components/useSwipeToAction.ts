@@ -5,11 +5,6 @@ import { useRef, useState } from "react";
 import type { Bookmark } from "../lib/bookmark";
 import { useBookmarkActions } from "../hooks/useBookmarkActions";
 
-interface SwipeConfig extends SwipeActions {
-    onEdit: () => void;
-    onLongPress: () => void;
-}
-
 interface SwipeGesture {
     action: SwipeTarget | null;
     anchor: "left" | "right";
@@ -27,7 +22,7 @@ interface SwipeGesture {
 const useSwipeToAction = (
     archived: boolean,
     bookmark: Bookmark,
-    { left, onEdit, onLongPress, right }: SwipeConfig
+    { left, onEdit, onLongPress, right }: SwipeActions & { onEdit: () => void; onLongPress: () => void }
 ): SwipeGesture => {
     const { requestAction } = useBookmarkActions();
     const [offsetPx, setOffsetPx] = useState(restingOffsetPx);
@@ -92,12 +87,6 @@ const useSwipeToAction = (
         }, exitAnimationMs);
     };
 
-    const handlePointerCancel = (): void => {
-        if (releaseGesture()) {
-            resetToResting(resolveSwipeAction(offsetPx, archived, { left, right }));
-        }
-    };
-
     return {
         action: exitAction ?? returnAction ?? resolveSwipeAction(offsetPx, archived, { left, right }),
         anchor: dragSide,
@@ -106,7 +95,11 @@ const useSwipeToAction = (
         iconVisible,
         offsetPx,
         onContentClickCapture,
-        onPointerCancel: handlePointerCancel,
+        onPointerCancel: (): void => {
+            if (releaseGesture()) {
+                resetToResting(resolveSwipeAction(offsetPx, archived, { left, right }));
+            }
+        },
         onPointerDown,
         onPointerEnd: handlePointerEnd,
         onPointerMove

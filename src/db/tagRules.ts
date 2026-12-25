@@ -1,11 +1,5 @@
-import {
-    type TagRuleCondition,
-    type TagRuleInput,
-    evaluateTagRules,
-    maxTagsPerBookmark,
-    tagNameKey
-} from "../lib/tags";
-import { and, asc, count, eq, gt, inArray } from "drizzle-orm";
+import * as lib from "../lib/tags";
+import { type SQL, and, asc, count, eq, gt, inArray } from "drizzle-orm";
 import { bookmarkTags, bookmarks, tagRules, tags } from "./schema";
 import { db } from "./index";
 
@@ -15,17 +9,14 @@ const batchSize = 500;
 const zero = 0;
 const lastIndex = -1;
 
-const listTagRules = async (tagId: string, userId: string): Promise<TagRuleCondition[] | null> => {
-    const [tag] = await db
-        .select({ id: tags.id })
-        .from(tags)
-        .where(and(eq(tags.id, tagId), eq(tags.userId, userId)));
+const ownTag = (tagId: string, userId: string): SQL | undefined => and(eq(tags.id, tagId), eq(tags.userId, userId));
 
-    if (!tag) {
-        return null;
-    }
+const listTagRules = async (tagId: string, userId: string): Promise<lib.TagRuleCondition[] | null> => {
+    const [tag] = await db.select({ id: tags.id }).from(tags).where(ownTag(tagId, userId));
 
-    const rows = await db
+    if (!tag) return null;
+
+    return db
         .select({
             field: tagRules.field,
             logic: tagRules.logic,
@@ -35,36 +26,24 @@ const listTagRules = async (tagId: string, userId: string): Promise<TagRuleCondi
         .from(tagRules)
         .where(eq(tagRules.tagId, tagId))
         .orderBy(asc(tagRules.position));
-
-    return rows;
 };
 
-const replaceTagRules = async (
-    tagId: string,
-    userId: string,
-    conditions: readonly TagRuleCondition[]
-): Promise<boolean> =>
+const replaceTagRules = async (id: string, userId: string, rules: readonly lib.TagRuleCondition[]): Promise<boolean> =>
     db.transaction(async (tx) => {
-        const [tag] = await tx
-            .select({ id: tags.id })
-            .from(tags)
-            .where(and(eq(tags.id, tagId), eq(tags.userId, userId)))
-            .for("update");
+        const [tag] = await tx.select({ id: tags.id }).from(tags).where(ownTag(id, userId)).for("update");
 
-        if (!tag) {
-            return false;
-        }
+        if (!tag) return false;
 
-        await tx.delete(tagRules).where(eq(tagRules.tagId, tagId));
+        await tx.delete(tagRules).where(eq(tagRules.tagId, id));
 
-        if (conditions.length) {
+        if (rules.length) {
             await tx.insert(tagRules).values(
-                conditions.map((condition, position) => ({
+                rules.map((condition, position) => ({
                     ...condition,
                     // 先頭条件の接続詞は意味を持たないため、常に「かつ」として保存する。
                     logic: position ? condition.logic : ("and" as const),
                     position,
-                    tagId
+                    tagId: id
                 }))
             );
         }
@@ -80,11 +59,9 @@ const linkTag = async (tagId: string, bookmarkIds: string[]): Promise<number> =>
         .groupBy(bookmarkTags.bookmarkId);
 
     const totals = new Map(counts.map(({ bookmarkId, total }) => [bookmarkId, total]));
-    const eligible = bookmarkIds.filter((id) => (totals.get(id) ?? zero) < maxTagsPerBookmark);
+    const eligible = bookmarkIds.filter((id) => (totals.get(id) ?? zero) < lib.maxTagsPerBookmark);
 
-    if (!eligible.length) {
-        return zero;
-    }
+    if (!eligible.length) return zero;
 
     const added = await db
         .insert(bookmarkTags)
@@ -98,13 +75,9 @@ const linkTag = async (tagId: string, bookmarkIds: string[]): Promise<number> =>
 const applyTagRules = async (tagId: string, userId: string): Promise<number | null> => {
     const conditions = await listTagRules(tagId, userId);
 
-    if (!conditions) {
-        return null;
-    }
+    if (!conditions) return null;
 
-    if (!conditions.length) {
-        return zero;
-    }
+    if (!conditions.length) return zero;
 
     let tagged = zero;
     let cursor: string | null = null;
@@ -123,11 +96,7 @@ const applyTagRules = async (tagId: string, userId: string): Promise<number | nu
             .orderBy(asc(bookmarks.id))
             .limit(batchSize);
 
-        if (!rows.length) {
-            break;
-        }
-
-        const matched = rows.filter((row) => evaluateTagRules(conditions, row)).map((row) => row.id);
+        const matched = rows.filter((row) => lib.evaluateTagRules(conditions, row)).map((row) => row.id);
 
         if (matched.length) {
             // oxlint-disable-next-line no-await-in-loop -- バッチ処理の中でリンクを逐次反映する。
@@ -136,15 +105,13 @@ const applyTagRules = async (tagId: string, userId: string): Promise<number | nu
 
         cursor = rows.at(lastIndex)?.id ?? null;
 
-        if (rows.length < batchSize) {
-            break;
-        }
+        if (rows.length < batchSize) break;
     }
 
     return tagged;
 };
 
-interface ApplyToBookmarkInput extends TagRuleInput {
+interface ApplyToBookmarkInput extends lib.TagRuleInput {
     bookmarkId: string;
     reservedNames: readonly string[];
     userId: string;
@@ -169,13 +136,12 @@ const applyTagRulesToBookmark = async (client: RuleClient, input: ApplyToBookmar
         .orderBy(asc(tags.id), asc(tagRules.position))
         .for("key share", { of: tags });
 
-    const byTag = Map.groupBy(rows, (row) => row.tagId);
-    const reservedKeys = new Set(reservedNames.map(tagNameKey));
-    const room = Math.max(maxTagsPerBookmark - reservedKeys.size, zero);
-    const matched = [...byTag.entries()]
-        .filter(([, conditions]) => evaluateTagRules(conditions, input))
+    const reservedKeys = new Set(reservedNames.map(lib.tagNameKey));
+    const room = Math.max(lib.maxTagsPerBookmark - reservedKeys.size, zero);
+    const matched = [...Map.groupBy(rows, (row) => row.tagId)]
+        .filter(([, conditions]) => lib.evaluateTagRules(conditions, input))
         .map(([tagId, conditions]) => ({ name: conditions[0]?.name ?? "", tagId }))
-        .filter(({ name }) => !reservedKeys.has(tagNameKey(name)))
+        .filter(({ name }) => !reservedKeys.has(lib.tagNameKey(name)))
         .slice(zero, room);
 
     if (matched.length) {

@@ -1,21 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import type { McpAuthOutcome } from "./tokenAuth";
 import { apikey } from "../db/auth-schema";
 import { eq } from "drizzle-orm";
+import { httpStatus } from "../lib/http";
 import { setupTestDatabase } from "../db/testDatabase";
 
 const userId = "user-a";
-const unauthorizedStatus = 401;
-const forbiddenStatus = 403;
 const tokenLimit = 120;
-const requestId = 1;
-const okStatus = 200;
 
 setupTestDatabase([userId]);
 
-const createToken = async (): Promise<string> => {
+const createToken = async (): Promise<{ id: string; key: string }> => {
     const { auth } = await import("../lib/auth");
-    const created = await auth.api.createApiKey({
+
+    return auth.api.createApiKey({
         body: {
             name: "test",
             permissions: {
@@ -24,137 +22,71 @@ const createToken = async (): Promise<string> => {
             userId
         }
     });
-
-    return created.key;
 };
 
-describe("MCP token authentication", () => {
-    it("authenticates a valid bearer token", async () => {
-        const { authenticateMcpToken } = await import("./tokenAuth");
-        const token = await createToken();
-        const outcome = await authenticateMcpToken(
-            new Request("http://localhost:3300/api/mcp", {
-                headers: {
-                    authorization: `Bearer ${token}`
-                }
-            })
-        );
+const authenticate = async (token: string): Promise<McpAuthOutcome> =>
+    (await import("./tokenAuth")).authenticateMcpToken(
+        new Request("http://localhost:3300/api/mcp", { headers: [["authorization", `Bearer ${token}`]] })
+    );
 
-        expect(outcome).toMatchObject({
-            identity: {
-                permissions: {
-                    bookmarks: ["read"]
-                },
-                userId
+it("authenticates a valid bearer token", async () => {
+    const { key } = await createToken();
+
+    expect(await authenticate(key)).toMatchObject({
+        identity: {
+            permissions: {
+                bookmarks: ["read"]
             },
-            status: "authenticated"
-        });
-    });
-
-    it("rejects an unknown token", async () => {
-        const { authenticateMcpToken } = await import("./tokenAuth");
-        const outcome = await authenticateMcpToken(
-            new Request("http://localhost:3300/api/mcp", {
-                headers: {
-                    authorization: "Bearer unknown"
-                }
-            })
-        );
-
-        expect(outcome.status).toBe("unauthorized");
-    });
-
-    it("limits one token to 120 authenticated requests per minute", async () => {
-        const { authenticateMcpToken } = await import("./tokenAuth");
-        const token = await createToken();
-        const request = (): Promise<McpAuthOutcome> =>
-            authenticateMcpToken(
-                new Request("http://localhost:3300/api/mcp", {
-                    headers: {
-                        authorization: `Bearer ${token}`
-                    }
-                })
-            );
-
-        const outcomes = await Promise.all(Array.from({ length: tokenLimit }, async () => request()));
-
-        expect(outcomes.every((outcome) => outcome.status === "authenticated")).toBe(true);
-        expect((await request()).status).toBe("rateLimited");
-    });
-
-    it("stops accepting a revoked token", async () => {
-        const { db } = await import("../db");
-        const token = await createToken();
-        const { auth } = await import("../lib/auth");
-        const verified = await auth.api.verifyApiKey({
-            body: {
-                key: token
-            }
-        });
-
-        if (!verified.key) {
-            throw new Error("Token was not created.");
-        }
-
-        await db.delete(apikey).where(eq(apikey.id, verified.key.id));
-
-        const { authenticateMcpToken } = await import("./tokenAuth");
-        const outcome = await authenticateMcpToken(
-            new Request("http://localhost:3300/api/mcp", {
-                headers: {
-                    authorization: `Bearer ${token}`
-                }
-            })
-        );
-
-        expect(outcome.status).toBe("unauthorized");
+            userId
+        },
+        status: "authenticated"
     });
 });
 
-describe("MCP endpoint", () => {
-    it("serves an authenticated request and marks it no-store", async () => {
-        const { mcpApi } = await import("../mcpApi");
-        const token = await createToken();
-        const response = await mcpApi.request("/api/mcp", {
-            body: JSON.stringify({
-                id: requestId,
-                jsonrpc: "2.0",
-                method: "tools/list"
-            }),
-            headers: {
-                accept: "application/json, text/event-stream",
-                authorization: `Bearer ${token}`,
-                "content-type": "application/json",
-                host: "localhost:3300"
-            },
-            method: "POST"
-        });
-
-        expect(response.status).toBe(okStatus);
-        expect(response.headers.get("cache-control")).toBe("no-store");
-    });
+it("rejects an unknown token", async () => {
+    expect((await authenticate("unknown")).status).toBe("unauthorized");
 });
 
-describe("MCP endpoint guards", () => {
-    it("rejects a request without a token", async () => {
-        const { mcpApi } = await import("../mcpApi");
-        const response = await mcpApi.request("/api/mcp", {
-            headers: {
-                host: "localhost:3300"
-            }
-        });
+it("limits one token to 120 authenticated requests per minute", async () => {
+    const { key } = await createToken();
+    const outcomes = await Promise.all(Array.from({ length: tokenLimit }, () => authenticate(key)));
 
-        expect(response.status).toBe(unauthorizedStatus);
+    expect(outcomes.every((outcome) => outcome.status === "authenticated")).toBe(true);
+    expect((await authenticate(key)).status).toBe("rateLimited");
+});
+
+it("stops accepting a revoked token", async () => {
+    const { id, key } = await createToken();
+    const { db } = await import("../db");
+    await db.delete(apikey).where(eq(apikey.id, id));
+
+    expect((await authenticate(key)).status).toBe("unauthorized");
+});
+
+it("serves an authenticated request and marks it no-store", async () => {
+    const { mcpApi } = await import("../mcpApi");
+    const { key } = await createToken();
+    const response = await mcpApi.request("/api/mcp", {
+        body: `{"id":1,"jsonrpc":"2.0","method":"tools/list"}`,
+        headers: [
+            ["accept", "application/json, text/event-stream"],
+            ["authorization", `Bearer ${key}`],
+            ["content-type", "application/json"],
+            ["host", "localhost:3300"]
+        ],
+        method: "POST"
     });
 
-    it("rejects an unexpected host", async () => {
-        const { mcpApi } = await import("../mcpApi");
-        const response = await mcpApi.request("/api/mcp", {
-            headers: {
-                host: "evil.example"
-            }
-        });
+    expect(response.status).toBe(httpStatus.ok);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+});
 
-        expect(response.status).toBe(forbiddenStatus);
-    });
+it.each([
+    ["rejects a request without a token", "localhost:3300", httpStatus.unauthorized],
+    ["rejects an unexpected host", "evil.example", httpStatus.forbidden]
+] as const)("%s", async (_description, host, status) => {
+    const { mcpApi } = await import("../mcpApi");
+    const response = await mcpApi.request("/api/mcp", { headers: [["host", host]] });
+
+    expect(response.status).toBe(status);
 });

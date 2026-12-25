@@ -9,75 +9,36 @@ import { Button } from "./ui/button";
 import { useCreateToken } from "../hooks/useTokenMutations";
 import { useTranslation } from "react-i18next";
 
-const defaultCustomDays = "30";
-
-const expiryDays = (option: ExpiryOption, customDays: string): number | null => {
-    if (option === "never") {
-        return null;
-    }
-
-    return Number(option === "custom" ? customDays : option);
-};
-
-const invalidExpiryDays = (days: number | null): boolean =>
-    days !== null && (!Number.isInteger(days) || days < minimumExpiryDays || days > maximumExpiryDays);
-
-interface TokenCreationState {
-    actions: TokenAction[];
-    customDays: string;
-    daysInvalid: boolean;
-    error: string | null;
-    expiry: ExpiryOption;
-    name: string;
-    reset: () => void;
-    saving: boolean;
-    setCustomDays: (value: string) => void;
-    setExpiry: (value: ExpiryOption) => void;
-    setName: (value: string) => void;
-    submit: () => Promise<void>;
-    toggleAction: (action: TokenAction, checked: boolean) => void;
+interface CreateTokenDialogProps {
+    onClose: () => void;
+    onCreated: (token: CreatedApiToken) => void;
+    open: boolean;
 }
 
-const useTokenCreation = ({
-    onClose,
-    onCreated
-}: Pick<CreateTokenDialogProps, "onClose" | "onCreated">): TokenCreationState => {
+const CreateTokenDialog = ({ onClose, onCreated, open }: CreateTokenDialogProps): ReactNode => {
     const [name, setName] = useState("");
     const [actions, setActions] = useState<TokenAction[]>(["read"]);
     const [expiry, setExpiry] = useState<ExpiryOption>(defaultExpiry);
-    const [customDays, setCustomDays] = useState(defaultCustomDays);
+    const [customDays, setCustomDays] = useState("30");
     const [error, setError] = useState<string | null>(null);
     const createTokenMutation = useCreateToken();
     const { t: translate } = useTranslation();
 
-    const days = expiryDays(expiry, customDays);
-    const daysInvalid = invalidExpiryDays(days);
+    const days = expiry === "never" ? null : Number(expiry === "custom" ? customDays : expiry);
+    const invalid = days !== null && (!Number.isInteger(days) || days < minimumExpiryDays || days > maximumExpiryDays);
 
-    const toggleAction = (action: TokenAction, checked: boolean): void => {
-        setActions((previous) => {
-            const remaining = previous.filter((selectedAction) => selectedAction !== action);
-
-            return checked ? [...remaining, action] : remaining;
-        });
-    };
-
-    const reset = (): void => {
+    const close = (): void => {
         setName("");
         setActions(["read"]);
         setExpiry(defaultExpiry);
-        setCustomDays(defaultCustomDays);
+        setCustomDays("30");
         setError(null);
+        onClose();
     };
 
     const submit = async (): Promise<void> => {
-        if (!actions.length) {
-            setError(translate("settings.tokenPermissionsRequired"));
-
-            return;
-        }
-
-        if (daysInvalid) {
-            setError(translate("settings.tokenInvalidDays"));
+        if (!actions.length || invalid) {
+            setError(translate(actions.length ? "settings.tokenInvalidDays" : "settings.tokenPermissionsRequired"));
 
             return;
         }
@@ -87,8 +48,7 @@ const useTokenCreation = ({
         try {
             const permissions = normalizeTokenPermissions(actions);
             onCreated(await createTokenMutation.mutateAsync({ expiresInDays: days, name: name.trim(), permissions }));
-            onClose();
-            reset();
+            close();
         } catch (failure) {
             setError(
                 failure instanceof TokenRequestError && failure.code === "token.reauthenticate"
@@ -98,59 +58,11 @@ const useTokenCreation = ({
         }
     };
 
-    return {
-        actions,
-        customDays,
-        daysInvalid,
-        error,
-        expiry,
-        name,
-        reset,
-        saving: createTokenMutation.isPending,
-        setCustomDays,
-        setExpiry,
-        setName,
-        submit,
-        toggleAction
-    };
-};
-
-interface CreateTokenDialogProps {
-    onClose: () => void;
-    onCreated: (token: CreatedApiToken) => void;
-    open: boolean;
-}
-
-const CreateTokenDialog = ({ onClose, onCreated, open }: CreateTokenDialogProps): ReactNode => {
-    const {
-        actions,
-        customDays,
-        daysInvalid,
-        error,
-        expiry,
-        name,
-        reset,
-        saving,
-        setCustomDays,
-        setExpiry,
-        setName,
-        submit,
-        toggleAction
-    } = useTokenCreation({ onClose, onCreated });
-
-    const { t: translate } = useTranslation();
-
-    const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>): void => {
-        event.preventDefault();
-        void submit();
-    };
-
     return (
         <Dialog
             onOpenChange={(nextOpen) => {
                 if (!nextOpen) {
-                    reset();
-                    onClose();
+                    close();
                 }
             }}
             open={open}
@@ -160,9 +72,24 @@ const CreateTokenDialog = ({ onClose, onCreated, open }: CreateTokenDialogProps)
                     <DialogTitle>{translate("settings.tokenCreate")}</DialogTitle>
                     <DialogDescription>{translate("settings.tokenDescription")}</DialogDescription>
                 </DialogHeader>
-                <form className="space-y-4" onSubmit={handleSubmit}>
+                <form
+                    className="space-y-4"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        void submit();
+                    }}
+                >
                     <TokenNameField name={name} setName={setName} />
-                    <TokenPermissionFields actions={actions} toggleAction={toggleAction} />
+                    <TokenPermissionFields
+                        actions={actions}
+                        toggleAction={(action, checked) => {
+                            setActions((previous) => {
+                                const remaining = previous.filter((selected) => selected !== action);
+
+                                return checked ? [...remaining, action] : remaining;
+                            });
+                        }}
+                    />
                     <TokenExpiryFields
                         customDays={customDays}
                         expiry={expiry}
@@ -175,17 +102,10 @@ const CreateTokenDialog = ({ onClose, onCreated, open }: CreateTokenDialogProps)
                         </p>
                     ) : null}
                     <DialogFooter>
-                        <Button
-                            onClick={() => {
-                                reset();
-                                onClose();
-                            }}
-                            type="button"
-                            variant="outline"
-                        >
+                        <Button onClick={close} type="button" variant="outline">
                             {translate("common.cancel")}
                         </Button>
-                        <Button disabled={saving || name.trim() === "" || daysInvalid} type="submit">
+                        <Button disabled={createTokenMutation.isPending || name.trim() === "" || invalid} type="submit">
                             {translate("settings.tokenCreate")}
                         </Button>
                     </DialogFooter>
@@ -199,9 +119,7 @@ const CreatedTokenDialog = ({ onClose, token }: { onClose: () => void; token: Cr
     const { t: translate } = useTranslation();
 
     const copy = async (): Promise<void> => {
-        if (!token) {
-            return;
-        }
+        if (!token) return;
 
         try {
             await navigator.clipboard.writeText(token.token);

@@ -12,22 +12,14 @@ interface AttachTagsInput {
 }
 
 const attachTags = async (client: TagClient, { bookmarkId, names, userId }: AttachTagsInput): Promise<string[]> => {
-    if (!names.length) {
-        return [];
-    }
+    if (!names.length) return [];
 
     const trimmed = names.map(trimTagName);
     const keys = Array.from(new Set(trimmed.map(tagNameKey)));
 
     await client
         .insert(tags)
-        .values(
-            trimmed.map((name) => ({
-                name,
-                normalizedName: tagNameKey(name),
-                userId
-            }))
-        )
+        .values(trimmed.map((name) => ({ name, normalizedName: tagNameKey(name), userId })))
         .onConflictDoNothing({ target: [tags.userId, tags.normalizedName] });
 
     const created = await client
@@ -53,9 +45,7 @@ const attachTags = async (client: TagClient, { bookmarkId, names, userId }: Atta
 };
 
 const getBookmarkTags = async (ids: string[], userId: string): Promise<Map<string, string[]>> => {
-    if (!ids.length) {
-        return new Map();
-    }
+    if (!ids.length) return new Map();
 
     const rows = await db
         .select({ bookmarkId: bookmarkTags.bookmarkId, name: tags.name })
@@ -64,12 +54,9 @@ const getBookmarkTags = async (ids: string[], userId: string): Promise<Map<strin
         .where(and(eq(tags.userId, userId), inArray(bookmarkTags.bookmarkId, ids)))
         .orderBy(tags.name);
 
-    return new Map(
-        [...Map.groupBy(rows, (row) => row.bookmarkId)].map(([bookmarkId, entries]) => [
-            bookmarkId,
-            entries.map((entry) => entry.name)
-        ])
-    );
+    const grouped = Map.groupBy(rows, (row) => row.bookmarkId);
+
+    return new Map([...grouped].map(([bookmarkId, entries]) => [bookmarkId, entries.map((entry) => entry.name)]));
 };
 
 const bookmarkHasTag = (userId: string, condition: SQL): SQL =>
@@ -88,9 +75,7 @@ const tagFilterCondition = (tag: string, userId: string): SQL | undefined => {
 };
 
 const textSearchCondition = (pattern: string | null, userId: string): SQL | undefined => {
-    if (!pattern) {
-        return sql`true`;
-    }
+    if (!pattern) return sql`true`;
 
     return or(
         ilike(bookmarks.title, pattern),

@@ -38,19 +38,19 @@ interface TagRulesUpdateInput {
 
 const tag = tagClient.api.tags[":id"];
 
+const failureFor = (status: number): TagMutationFailure => failureByStatus[status] ?? "save";
+
 const send = async (request: () => Promise<Response>): Promise<TagMutationResult> => {
     try {
         const response = await request();
 
-        if (!response.ok) {
-            return {
-                failure: failureByStatus[response.status] ?? "save"
-            };
-        }
-
-        return {
-            ok: true
-        };
+        return response.ok
+            ? {
+                  ok: true
+              }
+            : {
+                  failure: failureFor(response.status)
+              };
     } catch {
         return {
             failure: "save"
@@ -66,9 +66,7 @@ const requestTagDelete = (id: string): Promise<TagMutationResult> => send(() => 
 const fetchTagRules = async (id: string): Promise<TagRuleCondition[]> => {
     const response = await tag.rules.$get(idParam(id));
 
-    if (!response.ok) {
-        throw new Error("Failed to load tag rules");
-    }
+    if (!response.ok) throw new Error("Failed to load tag rules");
 
     return response.json();
 };
@@ -80,11 +78,7 @@ const requestTagRulesApply = async (id: string): Promise<TagRulesApplyResult> =>
     try {
         const response = await tag.rules.apply.$post(idParam(id));
 
-        if (!response.ok) {
-            return {
-                failure: failureByStatus[response.status] ?? "save"
-            };
-        }
+        if (!response.ok) return { failure: failureFor(response.status) };
 
         return {
             ok: true,
@@ -133,17 +127,13 @@ interface CreateTokenRequest {
 const request = async (input: string, init?: RequestInit): Promise<unknown> => {
     const response = await fetch(input, init);
 
-    if (!response.ok) {
-        throw new TokenRequestError(apiErrorCode(await response.json().catch(() => null)));
-    }
+    if (!response.ok) throw new TokenRequestError(apiErrorCode(await response.json().catch(() => null)));
 
     return response.status === httpStatus.noContent ? null : response.json();
 };
 
 const parseOrThrow = <TParsed>(parsed: TParsed | type.errors, message: string): TParsed => {
-    if (parsed instanceof type.errors) {
-        throw new Error(message);
-    }
+    if (parsed instanceof type.errors) throw new Error(message);
 
     return parsed;
 };

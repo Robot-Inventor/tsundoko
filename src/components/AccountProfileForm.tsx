@@ -9,13 +9,7 @@ import { errorMessage } from "../lib/i18n";
 import { notifySuccess } from "../lib/client";
 import { useTranslation } from "react-i18next";
 
-const avatarAccept = "image/png,image/jpeg,image/webp";
-
-interface AccountAvatarFormProps {
-    account: Account;
-}
-
-const AccountAvatarForm = ({ account }: AccountAvatarFormProps): ReactNode => {
+const AccountAvatarForm = ({ account }: { account: Account }): ReactNode => {
     const updateAvatar = useUpdateAvatar();
     const fileInput = useRef<HTMLInputElement>(null);
     const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -39,9 +33,7 @@ const AccountAvatarForm = ({ account }: AccountAvatarFormProps): ReactNode => {
                 <div className="flex flex-wrap gap-2">
                     <Button
                         disabled={updateAvatar.isPending}
-                        onClick={() => {
-                            fileInput.current?.click();
-                        }}
+                        onClick={() => fileInput.current?.click()}
                         size="sm"
                         variant="outline"
                     >
@@ -61,7 +53,7 @@ const AccountAvatarForm = ({ account }: AccountAvatarFormProps): ReactNode => {
                     ) : null}
                 </div>
                 <input
-                    accept={avatarAccept}
+                    accept="image/png,image/jpeg,image/webp"
                     aria-label={translate("settings.avatarInputLabel")}
                     className="sr-only"
                     onChange={(event) => {
@@ -88,11 +80,7 @@ const AccountAvatarForm = ({ account }: AccountAvatarFormProps): ReactNode => {
     );
 };
 
-interface AccountNameFormProps {
-    account: Account;
-}
-
-const AccountNameForm = ({ account }: AccountNameFormProps): ReactNode => {
+const AccountNameForm = ({ account }: { account: Account }): ReactNode => {
     const updateName = useUpdateAccountName();
     const [nameEdit, setNameEdit] = useState<string | null>(null);
     const [nameError, setNameError] = useState<string | null>(null);

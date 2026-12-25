@@ -17,24 +17,15 @@ const sortLabels = {
     titleDesc: "bookmark.sortTitleDesc"
 } as const satisfies Record<SortBy, string>;
 
-interface BookmarkSortMenuProps {
-    scope: BookmarkScope;
-}
-
-const BookmarkSortMenu = ({ scope }: BookmarkSortMenuProps): ReactNode => {
+const BookmarkSortMenu = ({ scope }: { scope: BookmarkScope }): ReactNode => {
     const { account } = useAccountContext();
     const patchAccount = usePatchAccount();
     const { t: translate } = useTranslation();
 
-    const sortBy =
-        scope === "active" ? (account?.sortByActive ?? defaultSortBy) : (account?.sortByArchived ?? defaultSortBy);
-
     const change = (value: string): void => {
         const next = sortByValues.find((candidate) => candidate === value);
 
-        if (!next) {
-            return;
-        }
+        if (!next) return;
 
         const field = scope === "active" ? "sortByActive" : "sortByArchived";
 
@@ -50,7 +41,7 @@ const BookmarkSortMenu = ({ scope }: BookmarkSortMenuProps): ReactNode => {
             onChange={change}
             options={sortByValues.map((value) => ({ label: translate(sortLabels[value]), value }))}
             triggerLabel={translate("bookmark.sortButton")}
-            value={sortBy}
+            value={(scope === "active" ? account?.sortByActive : account?.sortByArchived) ?? defaultSortBy}
         />
     );
 };

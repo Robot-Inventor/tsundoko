@@ -17,13 +17,14 @@ import { type } from "arktype";
 import { validator } from "hono/validator";
 
 const tagId = type("string.uuid");
+const minimumRuleValueLength = 1;
+const maxEscapedCharacterBytes = 6;
+const jsonStructureSlackBytes = 4096;
 
 const tagUpdateRequest = type({
     color: "string | null",
     name: "string"
 });
-
-const minimumRuleValueLength = 1;
 
 const tagRuleCondition = type({
     field: type.enumerated(...tagRuleFields),
@@ -40,8 +41,6 @@ const tagRulesUpdateRequest = type({
 
 // 条件の値はJSONエスケープで1文字最大6バイトに膨らむため、既定の16KiBでは
 // 20条件×1000文字の正当な入力を拒否する可能性がある。JSON構造分の余裕を加えて逆算する。
-const maxEscapedCharacterBytes = 6;
-const jsonStructureSlackBytes = 4096;
 const maxTagRulesRequestBytes =
     maxTagRulesPerTag * maxTagRuleValueLength * maxEscapedCharacterBytes + jsonStructureSlackBytes;
 
@@ -63,7 +62,6 @@ const tagRulesPayload = validator("json", (value, context) => {
     }
 
     return {
-        // 先頭条件の接続詞は意味を持たないため、常に「かつ」として扱う。
         rules: parsed.rules.map((rule, index) =>
             index
                 ? rule
@@ -85,13 +83,9 @@ const tagUpdatePayload = validator("json", (value, context) => {
     const [name] = normalizeTagNames([parsed.name]) ?? [];
     const color = parsed.color?.toLowerCase() ?? null;
 
-    if (!name) {
-        return context.json(apiError("tag.invalidName"), httpStatus.badRequest);
-    }
+    if (!name) return context.json(apiError("tag.invalidName"), httpStatus.badRequest);
 
-    if (!isValidTagColor(color)) {
-        return context.json(apiError("tag.invalidColor"), httpStatus.badRequest);
-    }
+    if (!isValidTagColor(color)) return context.json(apiError("tag.invalidColor"), httpStatus.badRequest);
 
     return {
         color,
@@ -124,11 +118,9 @@ const tagApi = new Hono<{ Variables: { userId: string } }>()
                     ? context.body(null, httpStatus.noContent)
                     : context.json(apiError("tag.notFound"), httpStatus.notFound);
             } catch (error) {
-                if (error instanceof TagRuleMergeError) {
-                    return context.json(apiError("tagRule.mergeBlocked"), httpStatus.conflict);
-                }
-
-                return context.json(apiError("tag.saveFailed"), httpStatus.internalServerError);
+                return error instanceof TagRuleMergeError
+                    ? context.json(apiError("tagRule.mergeBlocked"), httpStatus.conflict)
+                    : context.json(apiError("tag.saveFailed"), httpStatus.internalServerError);
             }
         }
     )

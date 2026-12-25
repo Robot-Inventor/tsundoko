@@ -1,19 +1,18 @@
 import { type SortBy, defaultSortBy } from "../lib/bookmark";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { bookmarks } from "./schema";
 import { setupTestDatabase } from "./testDatabase";
 
 const userId = "published-sort-user";
+const defaultOrder = ["sameDate", "undated", "middle", "alpha", "zebra"] as const;
 
 const getDatabase = setupTestDatabase([userId]);
 
-interface SortFixture {
-    addedAt: string;
-    publishedAt: string | null;
-    title: string;
-}
-
-const sortBookmark = ({ addedAt, publishedAt, title }: SortFixture): Omit<typeof bookmarks.$inferInsert, "id"> => ({
+const sortBookmark = (
+    title: string,
+    addedAt: string,
+    publishedAt: string | null
+): Omit<typeof bookmarks.$inferInsert, "id"> => ({
     addedAt: new Date(addedAt),
     publishedAt: publishedAt ? new Date(publishedAt) : null,
     siteName: "example.com",
@@ -29,60 +28,31 @@ const sortedTitles = async (sortBy: SortBy, query = ""): Promise<string[]> => {
     return listed.map((bookmark) => bookmark.title);
 };
 
-describe("bookmark sorting", () => {
-    beforeAll(async () => {
-        await getDatabase()
-            .insert(bookmarks)
-            .values([
-                sortBookmark({
-                    addedAt: "2024-01-01",
-                    publishedAt: "2024-03-01",
-                    title: "zebra"
-                }),
-                sortBookmark({
-                    addedAt: "2024-02-01",
-                    publishedAt: "2024-02-01",
-                    title: "alpha"
-                }),
-                sortBookmark({
-                    addedAt: "2024-03-01",
-                    publishedAt: "2024-01-01",
-                    title: "middle"
-                }),
-                sortBookmark({
-                    addedAt: "2024-04-01",
-                    publishedAt: null,
-                    title: "undated"
-                }),
-                sortBookmark({
-                    addedAt: "2024-05-01",
-                    publishedAt: "2024-02-01",
-                    title: "sameDate"
-                })
-            ]);
-    });
-
-    it("orders the list by every sort option", async () => {
-        expect(await sortedTitles("newest")).toEqual(["sameDate", "undated", "middle", "alpha", "zebra"]);
-        expect(await sortedTitles("oldest")).toEqual(["zebra", "alpha", "middle", "undated", "sameDate"]);
-        expect(await sortedTitles("titleAsc")).toEqual(["alpha", "middle", "sameDate", "undated", "zebra"]);
-        expect(await sortedTitles("titleDesc")).toEqual(["zebra", "undated", "sameDate", "middle", "alpha"]);
-    });
-
-    it("treats an undated bookmark as the oldest one and breaks ties by added date", async () => {
-        expect(await sortedTitles("publishedNewest")).toEqual(["zebra", "sameDate", "alpha", "middle", "undated"]);
-        expect(await sortedTitles("publishedOldest")).toEqual(["undated", "middle", "sameDate", "alpha", "zebra"]);
-    });
-
-    it("keeps search results in the default relevance order", async () => {
-        expect(await sortedTitles("titleAsc", "example.com")).toEqual([
-            "sameDate",
-            "undated",
-            "middle",
-            "alpha",
-            "zebra"
+beforeAll(async () => {
+    await getDatabase()
+        .insert(bookmarks)
+        .values([
+            sortBookmark("zebra", "2024-01-01", "2024-03-01"),
+            sortBookmark("alpha", "2024-02-01", "2024-02-01"),
+            sortBookmark("middle", "2024-03-01", "2024-01-01"),
+            sortBookmark("undated", "2024-04-01", null),
+            sortBookmark("sameDate", "2024-05-01", "2024-02-01")
         ]);
+});
 
-        expect(await sortedTitles(defaultSortBy)).toEqual(["sameDate", "undated", "middle", "alpha", "zebra"]);
-    });
+it("orders the list by every sort option", async () => {
+    expect(await sortedTitles("newest")).toEqual(["sameDate", "undated", "middle", "alpha", "zebra"]);
+    expect(await sortedTitles("oldest")).toEqual(["zebra", "alpha", "middle", "undated", "sameDate"]);
+    expect(await sortedTitles("titleAsc")).toEqual(["alpha", "middle", "sameDate", "undated", "zebra"]);
+    expect(await sortedTitles("titleDesc")).toEqual(["zebra", "undated", "sameDate", "middle", "alpha"]);
+});
+
+it("treats an undated bookmark as the oldest one and breaks ties by added date", async () => {
+    expect(await sortedTitles("publishedNewest")).toEqual(["zebra", "sameDate", "alpha", "middle", "undated"]);
+    expect(await sortedTitles("publishedOldest")).toEqual(["undated", "middle", "sameDate", "alpha", "zebra"]);
+});
+
+it("keeps search results in the default relevance order", async () => {
+    expect(await sortedTitles("titleAsc", "example.com")).toEqual(defaultOrder);
+    expect(await sortedTitles(defaultSortBy)).toEqual(defaultOrder);
 });

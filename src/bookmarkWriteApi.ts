@@ -14,29 +14,6 @@ const previewRequest = type("string.json.parse").to({
     url: bookmarkUrl
 });
 
-const parseBookmarkCreation = (
-    body: string
-): { tags: string[]; url: URL } | { error: "bookmark.invalidUrl" | "tag.invalid" } => {
-    const input = previewRequest(body);
-
-    if (input instanceof type.errors) {
-        return {
-            error: "bookmark.invalidUrl"
-        };
-    }
-
-    const tags = normalizeTagNames(input.tags ?? []);
-
-    return tags
-        ? {
-              tags,
-              url: input.url
-          }
-        : {
-              error: "tag.invalid"
-          };
-};
-
 const bookmarkCreateApi = new Hono<{ Variables: { userId: string } }>().post(
     "/api/bookmarks",
     bookmarkWriteRateLimit,
@@ -46,12 +23,18 @@ const bookmarkCreateApi = new Hono<{ Variables: { userId: string } }>().post(
             return context.json(apiError("bookmark.invalidJson"), httpStatus.unsupportedMediaType);
         }
 
-        const input = parseBookmarkCreation(await context.req.text());
+        const input = previewRequest(await context.req.text());
 
-        if ("error" in input) return context.json(apiError(input.error), httpStatus.badRequest);
+        if (input instanceof type.errors) {
+            return context.json(apiError("bookmark.invalidUrl"), httpStatus.badRequest);
+        }
+
+        const tags = normalizeTagNames(input.tags ?? []);
+
+        if (!tags) return context.json(apiError("tag.invalid"), httpStatus.badRequest);
 
         const outcome = await saveBookmarkFromUrl({
-            tags: input.tags,
+            tags,
             url: input.url.href,
             userId: context.get("userId")
         });
@@ -110,8 +93,9 @@ const bookmarkMutationApi = new Hono<{ Variables: { userId: string } }>()
         }
     )
     .delete("/api/bookmarks/:id", bookmarkWriteRateLimit, bookmarkIdParam, async (context) => {
-        const { id } = context.req.valid("param");
-        const deleted = await orThrow("bookmark.saveFailed", () => deleteBookmark(id, context.get("userId")));
+        const deleted = await orThrow("bookmark.saveFailed", () =>
+            deleteBookmark(context.req.valid("param").id, context.get("userId"))
+        );
 
         return deleted
             ? context.body(null, httpStatus.noContent)

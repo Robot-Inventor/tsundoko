@@ -7,7 +7,6 @@ import { cn } from "../lib/utils";
 import { useTranslation } from "react-i18next";
 
 const fallbackPickerColor = "#0091ff";
-const hexInputId = "tag-color-hex";
 
 interface TagColorFieldProps {
     color: string | null;
@@ -21,9 +20,7 @@ const TagColorField = ({ color, disabled, onChange }: TagColorFieldProps): React
     const selectedColor = color?.toLowerCase() ?? null;
 
     const selectColor = (next: string | null): void => {
-        if (disabled) {
-            return;
-        }
+        if (disabled) return;
 
         setHexInput(next ?? "");
         onChange(next);
@@ -71,12 +68,12 @@ const TagColorField = ({ color, disabled, onChange }: TagColorFieldProps): React
                 style={{ height: "9rem", width: "100%" }}
             />
             <div className="space-y-1 pt-1">
-                <label className="block text-sm font-medium" htmlFor={hexInputId}>
+                <label className="block text-sm font-medium" htmlFor="tag-color-hex">
                     {translate("tag.hexLabel")}
                 </label>
                 <Input
                     className="font-mono"
-                    id={hexInputId}
+                    id="tag-color-hex"
                     maxLength={7}
                     onBlur={() => {
                         if (!isTagColor(hexInput)) {

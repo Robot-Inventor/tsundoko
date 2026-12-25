@@ -10,16 +10,7 @@ import { tokenApi } from "./tokenApi";
 
 const app = new Hono<AuthEnv & SecurityEnv>();
 
-const protectedTrees = [
-    "/api/bookmarks",
-    "/api/tags",
-    "/api/me",
-    "/api/passkeys",
-    "/api/sessions",
-    "/api/tokens"
-] as const;
-
-for (const path of protectedTrees) {
+for (const path of ["/api/bookmarks", "/api/tags", "/api/me", "/api/passkeys", "/api/sessions", "/api/tokens"]) {
     app.use(path, requireAuth, noStore);
     app.use(`${path}/*`, requireAuth, noStore);
 }

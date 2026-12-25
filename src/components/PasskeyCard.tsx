@@ -24,24 +24,16 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCard
     const { t: translate } = useTranslation();
     const name = formatPasskeyName(passkey.name, locale, translate("passkey.defaultName"));
 
-    const openRename = (): void => {
-        setRenaming(true);
-    };
-
-    const removePasskey = async (): Promise<void> => {
-        const result = await deletePasskey.mutateAsync(passkey.id);
-
-        if (!result.ok) {
-            onError({ code: result.code, message: "" });
-        }
-
-        setDeleting(false);
-    };
-
     return (
         <div className="flex flex-wrap items-start justify-between gap-3 py-4">
-            <PasskeyInfo name={name} onRename={openRename} passkey={passkey} />
-            {canDelete ? (
+            <PasskeyInfo
+                name={name}
+                onRename={() => {
+                    setRenaming(true);
+                }}
+                passkey={passkey}
+            />
+            {canDelete && (
                 <Button
                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                     disabled={!deleteAllowed}
@@ -53,7 +45,7 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCard
                 >
                     {translate("common.delete")}
                 </Button>
-            ) : null}
+            )}
             <PasskeyRenameDialog
                 onClose={() => {
                     setRenaming(false);
@@ -70,7 +62,13 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCard
                     setDeleting(false);
                 }}
                 onConfirm={() => {
-                    void removePasskey();
+                    void deletePasskey.mutateAsync(passkey.id).then((result) => {
+                        if (!result.ok) {
+                            onError({ code: result.code, message: "" });
+                        }
+
+                        setDeleting(false);
+                    });
                 }}
                 open={deleting}
                 title={translate("passkey.deleteTitle")}

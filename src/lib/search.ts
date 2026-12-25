@@ -103,13 +103,11 @@ const getPage = (pathname: string): Page => pagePrefixes.find(([prefix]) => path
 const tagPathPrefix = "/tags/";
 
 const getTagParam = (pathname: string): string | null => {
-    if (!pathname.startsWith(tagPathPrefix)) {
-        return null;
-    }
+    if (!pathname.startsWith(tagPathPrefix)) return null;
 
     const tag = decodeURIComponent(pathname.slice(tagPathPrefix.length).replace(/\/+$/u, ""));
 
-    return tag === "" ? null : tag;
+    return tag || null;
 };
 
 const getSearchLabel = (pathname: string): string => {
@@ -123,21 +121,20 @@ const getPageTitle = (label: string, translate: TFunction): string => translate(
 const minimumItemCount = 1;
 const unmeasurableRowHeight = 0;
 
-interface FirstViewMetrics {
+const countFirstViewItems = ({
+    columns,
+    gridTop,
+    rowHeight,
+    viewportHeight
+}: {
     columns: number;
     gridTop: number;
     rowHeight: number;
     viewportHeight: number;
-}
+}): number => {
+    if (columns < minimumItemCount || rowHeight <= unmeasurableRowHeight) return minimumItemCount;
 
-const countFirstViewItems = ({ columns, gridTop, rowHeight, viewportHeight }: FirstViewMetrics): number => {
-    if (columns < minimumItemCount || rowHeight <= unmeasurableRowHeight) {
-        return minimumItemCount;
-    }
-
-    const visibleHeight = Math.max(viewportHeight - gridTop, rowHeight);
-
-    return columns * Math.ceil(visibleHeight / rowHeight);
+    return columns * Math.ceil(Math.max(viewportHeight - gridTop, rowHeight) / rowHeight);
 };
 
 export {

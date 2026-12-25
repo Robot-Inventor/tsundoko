@@ -3,12 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/utils";
 import { useTranslation } from "react-i18next";
 
-interface SearchProgressProps {
-    loading: boolean;
-    searching: boolean;
-}
-
-const SearchProgress = ({ loading, searching }: SearchProgressProps): ReactNode => {
+const SearchProgress = ({ loading, searching }: { loading: boolean; searching: boolean }): ReactNode => {
     const { t: translate } = useTranslation();
     const visible = loading || searching;
     const label = translate(searching ? "common.searching" : "common.loading");

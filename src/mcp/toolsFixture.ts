@@ -6,27 +6,23 @@ const requestId = 1;
 const userId = "user-a";
 const otherUserId = "user-b";
 const pagerUserId = "user-pages";
-const toolResponse = type({
-    "error?": {
-        message: "string"
-    },
-    "result?": {
-        "content?": type({
-            text: "string"
-        }).array()
-    }
-});
 
-const searchResultItem = type({
-    id: "string",
-    title: "string"
-});
+const toolError = type({ message: "string" });
+const toolResult = type({ "content?": type({ text: "string" }).array() });
+const toolResponse = type({ "error?": toolError, "result?": toolResult });
+
+type ToolResponse = typeof toolResponse.infer;
+type ToolArgs = Record<string, unknown>;
+
+const searchResultItem = type({ id: "string", title: "string" });
 
 const searchResultPage = type({
     bookmarks: searchResultItem.array(),
     nextCursor: "string | null",
     related: searchResultItem.array()
 });
+
+type SearchResultPage = typeof searchResultPage.infer;
 
 setupTestDatabase([userId, otherUserId, pagerUserId]);
 
@@ -38,9 +34,9 @@ const authInfo = (scopes: string[], ownerId = userId): AuthInfo => ({
 
 const callTool = async (
     name: string,
-    args: Record<string, unknown>,
+    args: ToolArgs,
     { ownerId = userId, scopes }: { ownerId?: string; scopes: string[] }
-): Promise<typeof toolResponse.infer> => {
+): Promise<ToolResponse> => {
     const { mcpHandler } = await import("./server");
     const response = await mcpHandler.fetch(
         new Request("http://localhost:3300/api/mcp", {
@@ -63,11 +59,7 @@ const callTool = async (
     );
 
     const text = await response.text();
-    const data = text
-        .split("\n")
-        .find((line) => line.startsWith("data: "))
-        ?.slice("data: ".length);
-
+    const data = /^data: (?<data>.*)$/mu.exec(text)?.groups?.["data"];
     const parsed = toolResponse(JSON.parse(data ?? text));
 
     if (parsed instanceof type.errors) throw new Error("Unexpected MCP response.");
@@ -75,11 +67,7 @@ const callTool = async (
     return parsed;
 };
 
-const searchResult = async (
-    scopes: string[],
-    args: Record<string, unknown> = {},
-    ownerId = userId
-): Promise<typeof searchResultPage.infer> => {
+const searchResult = async (scopes: string[], args: ToolArgs = {}, ownerId = userId): Promise<SearchResultPage> => {
     const body = await callTool("search_bookmarks", args, { ownerId, scopes });
     const text = body.result?.content?.[0]?.text;
     const parsed = searchResultPage(text ? JSON.parse(text) : "");
@@ -89,24 +77,15 @@ const searchResult = async (
     return parsed;
 };
 
+const readScopes: string[] = ["bookmarks:read"];
+
 const collectSearchIds = async (pageSize: number): Promise<string[]> => {
     const ids: string[] = [];
     let cursor: string | null = null;
 
     do {
         // oxlint-disable-next-line no-await-in-loop -- Each page cursor comes from the previous response.
-        const page = await searchResult(
-            ["bookmarks:read"],
-            cursor
-                ? {
-                      cursor,
-                      limit: pageSize
-                  }
-                : {
-                      limit: pageSize
-                  },
-            pagerUserId
-        );
+        const page = await searchResult(readScopes, { cursor: cursor ?? "", limit: pageSize }, pagerUserId);
 
         ids.push(...page.bookmarks.map((bookmark) => bookmark.id));
         cursor = page.nextCursor;
@@ -115,4 +94,4 @@ const collectSearchIds = async (pageSize: number): Promise<string[]> => {
     return ids;
 };
 
-export { callTool, collectSearchIds, otherUserId, pagerUserId, searchResult, userId };
+export { callTool, collectSearchIds, otherUserId, pagerUserId, searchResult, type ToolResponse, userId };

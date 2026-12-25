@@ -10,8 +10,7 @@ const accountPreferencesApi = new Hono<AuthEnv>().patch(
     "/api/me",
     requestBodyLimit("auth.tooLong"),
     async (context) => {
-        const body: unknown = await context.req.json().catch(() => null);
-        const parsed = parseAccountPreferences(body);
+        const parsed = parseAccountPreferences(await context.req.json().catch(() => null));
 
         if ("error" in parsed) return context.json(apiError(parsed.error), httpStatus.badRequest);
 

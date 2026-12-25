@@ -24,28 +24,19 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
         onOpenChange(true);
     }, [onOpenChange]);
 
-    const handleOpenChange = (nextOpen: boolean): void => {
-        if (nextOpen) {
-            setOpenedBySwipe(false);
-        }
-
-        onOpenChange(nextOpen);
-    };
-
-    const resolveFinalFocus = (closeType: string): HTMLElement | boolean | null => {
-        const staysMobile = !window.matchMedia(desktopLayout).matches;
-        const suppressReturnFocus = openedBySwipe && closeType !== "keyboard" && staysMobile;
-
-        return suppressReturnFocus ? false : finalFocus(closeType);
-    };
-
-    useSwipeToOpenMenu({
-        enabled: !open && !searchOpen,
-        onOpen: openBySwipe
-    });
+    useSwipeToOpenMenu({ enabled: !open && !searchOpen, onOpen: openBySwipe });
 
     return (
-        <Sheet onOpenChange={handleOpenChange} open={open}>
+        <Sheet
+            onOpenChange={(nextOpen) => {
+                if (nextOpen) {
+                    setOpenedBySwipe(false);
+                }
+
+                onOpenChange(nextOpen);
+            }}
+            open={open}
+        >
             <SheetTrigger
                 aria-label={translate("common.openMenu")}
                 render=<Button
@@ -60,7 +51,15 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
             >
                 <MenuIcon aria-hidden="true" />
             </SheetTrigger>
-            <SheetContent className="pt-[calc(2rem_+_env(safe-area-inset-top))]" finalFocus={resolveFinalFocus}>
+            <SheetContent
+                className="pt-[calc(2rem_+_env(safe-area-inset-top))]"
+                finalFocus={(closeType) => {
+                    const staysMobile = !window.matchMedia(desktopLayout).matches;
+                    const suppressReturnFocus = openedBySwipe && closeType !== "keyboard" && staysMobile;
+
+                    return suppressReturnFocus ? false : finalFocus(closeType);
+                }}
+            >
                 <SheetTitle>{translate("common.menu")}</SheetTitle>
                 {children}
             </SheetContent>

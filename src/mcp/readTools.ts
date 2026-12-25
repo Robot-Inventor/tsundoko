@@ -56,9 +56,11 @@ const getBookmark = withRateLimit(bookmarkListLimiter, async (userId, id: string
     if (body === null || body.length <= contentCharacterLimit) return textResult(bookmark);
 
     const notice = `\n\n[Content truncated at ${String(contentCharacterLimit)} characters.]`;
-    const truncated = body.slice(textStart, contentCharacterLimit - notice.length);
 
-    return textResult({ ...bookmark, content: `${truncated}${notice}` });
+    return textResult({
+        ...bookmark,
+        content: `${body.slice(textStart, contentCharacterLimit - notice.length)}${notice}`
+    });
 });
 
 const listTagsForTool = withRateLimit(tagListLimiter, async (userId) => textResult(await listTags(userId)));

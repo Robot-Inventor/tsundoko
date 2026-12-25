@@ -21,15 +21,11 @@ const useValidatedApiQuery = <TData>({
             const response = await request();
             const invalid = new Error(errorMessage(errorCode));
 
-            if (!response.ok) {
-                throw invalid;
-            }
+            if (!response.ok) throw invalid;
 
             const parsed = schema(await response.json());
 
-            if (parsed instanceof type.errors) {
-                throw invalid;
-            }
+            if (parsed instanceof type.errors) throw invalid;
 
             return parsed;
         },

@@ -4,19 +4,12 @@ import type { Locale } from "../lib/i18n";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-interface LocaleContextValue {
-    locale: Locale;
-    setLocale: (locale: Locale) => void;
-}
+const LocaleContext = createContext<{ locale: Locale; setLocale: (locale: Locale) => void } | null>(null);
 
-const LocaleContext = createContext<LocaleContextValue | null>(null);
-
-const useLocale = (): LocaleContextValue => {
+const useLocale = (): { locale: Locale; setLocale: (locale: Locale) => void } => {
     const value = useContext(LocaleContext);
 
-    if (!value) {
-        throw new Error("LocaleProvider is missing");
-    }
+    if (!value) throw new Error("LocaleProvider is missing");
 
     return value;
 };
@@ -32,4 +25,4 @@ const useDocumentLocale = (): void => {
     }, [locale, pathname, translate]);
 };
 
-export { LocaleContext, useDocumentLocale, useLocale };
+export { LocaleContext, useLocale, useDocumentLocale };

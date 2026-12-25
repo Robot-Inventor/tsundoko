@@ -14,8 +14,6 @@ import { ReaderTags } from "./ReaderTags";
 import { embedFromUrl } from "../lib/bookmark";
 import { useTranslation } from "react-i18next";
 
-const openInNewTab = (html: string): string => html.replace("<a ", '<a rel="noopener noreferrer" target="_blank" ');
-
 interface ReaderArticleProps {
     bookmark: ReaderContent;
     headingRef?: React.Ref<HTMLHeadingElement>;
@@ -32,25 +30,19 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
     useLayoutEffect(() => {
         const article = articleRef.current;
 
-        if (!article) {
-            return;
-        }
-
-        const hideBrokenImage = (target: EventTarget | null): void => {
-            if (target instanceof HTMLImageElement) {
-                target.style.setProperty("display", "none");
-            }
-        };
+        if (!article) return;
 
         const onError = (event: ErrorEvent): void => {
-            hideBrokenImage(event.target);
+            if (event.target instanceof HTMLImageElement) {
+                event.target.style.setProperty("display", "none");
+            }
         };
 
         article.addEventListener("error", onError, true);
 
         for (const image of article.querySelectorAll("img")) {
             if (image.complete && !image.naturalWidth) {
-                hideBrokenImage(image);
+                image.style.setProperty("display", "none");
             }
         }
 
@@ -63,7 +55,11 @@ const ReaderArticle = ({ bookmark, headingRef, showRelated = false }: ReaderArti
         () =>
             ({
                 // oxlint-disable-next-line id-length
-                a: (html: string): string => openInNewTab(resolveRelativeUrls(html, bookmark.url)),
+                a: (html: string): string =>
+                    resolveRelativeUrls(html, bookmark.url).replace(
+                        "<a ",
+                        '<a rel="noopener noreferrer" target="_blank" '
+                    ),
                 img: (html: string): string => withKnownImageDimensions(html, bookmark.url)
             }) as const,
         [bookmark.url]

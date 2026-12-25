@@ -5,10 +5,9 @@ import type { DBTransactionAdapter } from "@better-auth/core/db/adapter";
 import { env } from "../env";
 import { type } from "arktype";
 
-const invalidSignupCode = "auth.signupExpired";
-const setupGuardIdentifier = "initial-signup-guard";
-const uniqueViolationCode = "23505";
 const registrationBody = type({ createSession: "boolean" });
+
+const uniqueViolationCode = "23505";
 
 const guardExpiresAt = new Date("9999-12-31T00:00:00.000Z");
 
@@ -23,7 +22,7 @@ const requireSignup = (request: Request | undefined): SignupInfo => {
     const signup = readSignupTokenFromRequest(request);
 
     if (!signup) {
-        failSignup("BAD_REQUEST", invalidSignupCode);
+        failSignup("BAD_REQUEST", "auth.signupExpired");
     }
 
     return signup;
@@ -85,7 +84,7 @@ const createSignupUser = async (
                 data: {
                     createdAt: new Date(),
                     expiresAt: guardExpiresAt,
-                    identifier: setupGuardIdentifier,
+                    identifier: "initial-signup-guard",
                     updatedAt: new Date(),
                     value: userId
                 },

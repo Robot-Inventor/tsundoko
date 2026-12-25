@@ -17,12 +17,7 @@ const readingTimeLabelKeys = {
     short: "bookmark.filterReadingTimeShort"
 } as const;
 
-interface BookmarkListPageProps {
-    archived?: boolean;
-    tag?: string;
-}
-
-const BookmarkListPage = ({ archived = false, tag }: BookmarkListPageProps): ReactNode => {
+const BookmarkListPage = ({ archived = false, tag }: { archived?: boolean; tag?: string }): ReactNode => {
     const search = useSearchContext();
     const { t: translate } = useTranslation();
     const navigate = useNavigate();
@@ -38,17 +33,10 @@ const BookmarkListPage = ({ archived = false, tag }: BookmarkListPageProps): Rea
         tag: tag ?? ""
     });
 
-    const readingTimeOptions = readingTimeFilters.map((value) => ({
-        label: translate(readingTimeLabelKeys[value]),
-        value
-    }));
-
     const changeReadingTime = (value: string): void => {
         const next = readingTimeFilters.find((candidate) => candidate === value) ?? "";
 
-        if (next === (search.readingTime ?? "")) {
-            return;
-        }
+        if (next === (search.readingTime ?? "")) return;
 
         void navigate({
             search: next
@@ -92,7 +80,10 @@ const BookmarkListPage = ({ archived = false, tag }: BookmarkListPageProps): Rea
                         <BookmarkSortMenu scope={scope} />
                         <BookmarkFilterMenu
                             onChange={changeReadingTime}
-                            options={readingTimeOptions}
+                            options={readingTimeFilters.map((value) => ({
+                                label: translate(readingTimeLabelKeys[value]),
+                                value
+                            }))}
                             value={search.readingTime ?? ""}
                         />
                     </div>

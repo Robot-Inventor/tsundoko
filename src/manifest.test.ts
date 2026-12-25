@@ -2,22 +2,15 @@ import { describe, expect, it } from "vitest";
 import { parseTheme } from "./manifest";
 
 describe("parseTheme", () => {
-    it("uses the client hint", () => {
-        expect(parseTheme({ hint: "dark" })).toBe("dark");
-        expect(parseTheme({ cookie: "dark", hint: "light" })).toBe("light");
-    });
-
-    it("accepts a quoted hint", () => {
-        expect(parseTheme({ hint: '"dark"' })).toBe("dark");
-    });
-
-    it("falls back to the theme cookie", () => {
-        expect(parseTheme({ cookie: "dark" })).toBe("dark");
-        expect(parseTheme({ cookie: "light" })).toBe("light");
-    });
-
-    it("defaults to light for an unknown value", () => {
-        expect(parseTheme({})).toBe("light");
-        expect(parseTheme({ cookie: "sepia", hint: "sepia" })).toBe("light");
+    it.each([
+        ["uses the client hint", (): string => parseTheme({ hint: "dark" }), "dark"],
+        ["prefers the client hint", (): string => parseTheme({ cookie: "dark", hint: "light" }), "light"],
+        ["accepts a quoted hint", (): string => parseTheme({ hint: '"dark"' }), "dark"],
+        ["falls back to the dark cookie", (): string => parseTheme({ cookie: "dark" }), "dark"],
+        ["falls back to the light cookie", (): string => parseTheme({ cookie: "light" }), "light"],
+        ["defaults to light without hints", (): string => parseTheme({}), "light"],
+        ["defaults to light for unknown values", (): string => parseTheme({ cookie: "sepia", hint: "sepia" }), "light"]
+    ])("%s", (_description, run, expected) => {
+        expect(run()).toBe(expected);
     });
 });

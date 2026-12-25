@@ -1,5 +1,5 @@
 import { calculateReadingTimeMinutes, readingTimeFromContent } from "./articleContent";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 const cjkCharsPerMinute = 653;
 const latinWordsPerMinute = 238;
@@ -10,40 +10,23 @@ const threeMinutes = 3;
 const japaneseText = (chars: number): string => "あ".repeat(chars);
 const englishText = (words: number): string => "word ".repeat(words);
 
-describe("calculateReadingTimeMinutes", () => {
-    it("rounds Japanese text up to whole minutes at 653 characters per minute", () => {
-        expect(calculateReadingTimeMinutes(japaneseText(cjkCharsPerMinute))).toBe(oneMinute);
-        expect(calculateReadingTimeMinutes(japaneseText(cjkCharsPerMinute * twoMinutes))).toBe(twoMinutes);
-        expect(calculateReadingTimeMinutes(japaneseText(cjkCharsPerMinute * twoMinutes + oneMinute))).toBe(
-            threeMinutes
-        );
-
-        expect(calculateReadingTimeMinutes(japaneseText(oneMinute))).toBe(oneMinute);
-
-        expect(calculateReadingTimeMinutes("")).toBe(oneMinute);
-    });
-
-    it("rounds Latin text up to whole minutes at 238 words per minute", () => {
-        expect(calculateReadingTimeMinutes(englishText(latinWordsPerMinute))).toBe(oneMinute);
-        expect(calculateReadingTimeMinutes(englishText(latinWordsPerMinute * twoMinutes))).toBe(twoMinutes);
-        expect(calculateReadingTimeMinutes(englishText(latinWordsPerMinute * twoMinutes + oneMinute))).toBe(
-            threeMinutes
-        );
-    });
-
-    it("adds the CJK and Latin reading times for mixed text", () => {
-        expect(calculateReadingTimeMinutes(japaneseText(cjkCharsPerMinute) + englishText(latinWordsPerMinute))).toBe(
-            twoMinutes
-        );
-    });
+it.each([
+    ["Japanese 1m", japaneseText(cjkCharsPerMinute), oneMinute],
+    ["Japanese 2m", japaneseText(cjkCharsPerMinute * twoMinutes), twoMinutes],
+    ["Japanese rounds up", japaneseText(cjkCharsPerMinute * twoMinutes + oneMinute), threeMinutes],
+    ["single Japanese char", japaneseText(oneMinute), oneMinute],
+    ["empty content", "", oneMinute],
+    ["Latin 1m", englishText(latinWordsPerMinute), oneMinute],
+    ["Latin 2m", englishText(latinWordsPerMinute * twoMinutes), twoMinutes],
+    ["Latin rounds up", englishText(latinWordsPerMinute * twoMinutes + oneMinute), threeMinutes],
+    ["mixed text", japaneseText(cjkCharsPerMinute) + englishText(latinWordsPerMinute), twoMinutes]
+] as const)("calculateReadingTimeMinutes %s", (_name, content, expected) => {
+    expect(calculateReadingTimeMinutes(content)).toBe(expected);
 });
 
-describe("readingTimeFromContent", () => {
-    it("returns null when the content is missing", () => {
-        expect(readingTimeFromContent(null)).toBeNull();
-    });
-
-    it("calculates the reading time from the content", () => {
-        expect(readingTimeFromContent(japaneseText(cjkCharsPerMinute))).toBe(oneMinute);
-    });
+it.each([
+    ["missing content", null, null],
+    ["content present", japaneseText(cjkCharsPerMinute), oneMinute]
+] as const)("readingTimeFromContent %s", (_name, content, expected) => {
+    expect(readingTimeFromContent(content)).toBe(expected);
 });

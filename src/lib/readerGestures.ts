@@ -1,7 +1,15 @@
 import type { RefObject } from "react";
 
 const scrollOffsets = new Map<string, number>();
+
 const topOffset = 0;
+const scrollThresholdPx = 0;
+const viewportTop = 0;
+const dragActivationPx = 8;
+const nativeClaimSlopPx = 4;
+const commitRatio = 0.25;
+const closeCommitRatio = 0.2;
+const edgeResistance = 0.3;
 
 const getReaderScrollOffset = (bookmarkId: string | null): number =>
     bookmarkId === null ? topOffset : (scrollOffsets.get(bookmarkId) ?? topOffset);
@@ -28,20 +36,11 @@ const rememberLeftLocation = (locationKey: string): void => {
 
 const shouldCapReaderPane = (destinationKey: string): boolean => !leftLocationKeys.has(destinationKey);
 
-// Firefox clips oversized view-transition snapshots to the viewport area and paints
-// them offset, so the scrolled surface capture (which anchors the full-height pane
-// at the viewport) must not run there. The close transition itself still runs so
-// the list keeps its dim/blur backdrop.
-const isFirefoxFamily = (): boolean => /Firefox\//u.test(navigator.userAgent);
-
 const markReaderTransitionSource = (bookmarkId: string): void => {
     sourceBookmarkId = bookmarkId;
 };
 
 const isReaderTransitionSource = (bookmarkId: string): boolean => sourceBookmarkId === bookmarkId;
-
-const scrollThresholdPx = 0;
-const viewportTop = 0;
 
 const syncReaderScrolledMark = (): void => {
     document
@@ -63,7 +62,11 @@ const prepareReaderSurfaceCapture = (): boolean => {
     const pane = document.querySelector<HTMLElement>("[data-reader-pane]");
     if (!pane?.hasAttribute("data-reader-scrolled")) return false;
 
-    if (isFirefoxFamily()) return true;
+    // Firefox clips oversized view-transition snapshots to the viewport area and paints
+    // them offset, so the scrolled surface capture (which anchors the full-height pane
+    // at the viewport) must not run there. The close transition itself still runs so
+    // the list keeps its dim/blur backdrop.
+    if (/Firefox\//u.test(navigator.userAgent)) return true;
 
     pane.style.setProperty("view-transition-name", "reader-card");
     const paneTop = pane.getBoundingClientRect().top;
@@ -90,15 +93,12 @@ const prepareReaderSurfaceCapture = (): boolean => {
     return true;
 };
 
-const dragActivationPx = 8;
-const nativeClaimSlopPx = 4;
-const commitRatio = 0.25;
-const closeCommitRatio = 0.2;
-const edgeResistance = 0.3;
-
 type GestureAxis = "horizontal" | "vertical";
+
 type GesturePhase = "committing" | "idle" | "returning";
+
 type NeighborDirection = "next" | "prev";
+
 type ReleaseAction = "close" | "next" | "prev" | "rest";
 
 interface ActiveGesture {
@@ -124,14 +124,6 @@ interface ReaderGestureState {
     paneRef: RefObject<HTMLDivElement | null>;
     pullingDown: boolean;
     reset: () => void;
-}
-
-interface ReleaseInput {
-    axis: GestureAxis;
-    height: number;
-    offsetX: number;
-    offsetY: number;
-    width: number;
 }
 
 const touchByIdentifier = (event: TouchEvent, identifier: number): Touch | null =>
@@ -167,7 +159,19 @@ const resolveAxis = (deltaX: number, deltaY: number, atScrollTop: boolean): Gest
 const shouldClaimNativePull = (deltaX: number, deltaY: number, atScrollTop: boolean): boolean =>
     atScrollTop && deltaY > nativeClaimSlopPx && Math.abs(deltaY) > Math.abs(deltaX);
 
-const resolveRelease = ({ axis, height, offsetX, offsetY, width }: ReleaseInput): ReleaseAction => {
+const resolveRelease = ({
+    axis,
+    height,
+    offsetX,
+    offsetY,
+    width
+}: {
+    axis: GestureAxis;
+    height: number;
+    offsetX: number;
+    offsetY: number;
+    width: number;
+}): ReleaseAction => {
     if (axis === "vertical") return offsetY >= height * closeCommitRatio ? "close" : "rest";
 
     if (offsetX <= -width * commitRatio) return "next";

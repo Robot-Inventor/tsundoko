@@ -6,12 +6,7 @@ import { getSearchLabel } from "../lib/search";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-interface SearchBarProps {
-    mobile?: boolean;
-    search: UseSearchResult;
-}
-
-const SearchBar = ({ mobile = false, search }: SearchBarProps): ReactNode => {
+const SearchBar = ({ mobile = false, search }: { mobile?: boolean; search: UseSearchResult }): ReactNode => {
     const { clearSearch, runSearch, searchOpen, searchText, setSearchText } = search;
     const inputRef = mobile ? search.mobileSearchInput : search.desktopSearchInput;
     const { pathname } = useLocation();
@@ -19,9 +14,7 @@ const SearchBar = ({ mobile = false, search }: SearchBarProps): ReactNode => {
     const label = translate(getSearchLabel(pathname));
 
     useLayoutEffect(() => {
-        if (!mobile) {
-            return;
-        }
+        if (!mobile) return;
 
         if (searchOpen) {
             inputRef.current?.focus();

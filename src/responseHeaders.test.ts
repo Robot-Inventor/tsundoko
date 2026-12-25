@@ -1,5 +1,5 @@
 import { type SecurityEnv, responseHeaders } from "./responseHeaders";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { Hono } from "hono";
 import { httpStatus } from "./lib/http";
 
@@ -15,58 +15,47 @@ const nonceFrom = (response: Response): string => {
     return /'nonce-(?<nonce>[^']+)'/u.exec(policy)?.groups?.nonce ?? "";
 };
 
-describe("response headers", () => {
-    it("sets the security policy on a plain HTTP response without HSTS", async () => {
-        const response = await buildApp().request("http://localhost/");
-        const nonce = nonceFrom(response);
+it("sets the security policy on a plain HTTP response without HSTS", async () => {
+    const response = await buildApp().request("http://localhost/");
+    const nonce = nonceFrom(response);
 
-        expect(nonce).not.toBe("");
-        expect(response.headers.get("content-security-policy")).toBe(contentSecurityPolicy(nonce));
-        expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-        expect(response.headers.get("referrer-policy")).toBe("no-referrer");
-        expect(response.headers.get("strict-transport-security")).toBeNull();
+    expect(nonce).not.toBe("");
+    expect(response.headers.get("content-security-policy")).toBe(contentSecurityPolicy(nonce));
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(response.headers.get("strict-transport-security")).toBeNull();
+});
+
+it("keeps the headers on an error response", async () => {
+    const response = await buildApp().request("http://localhost/missing");
+    const nonce = nonceFrom(response);
+
+    expect(nonce).not.toBe("");
+    expect(response.status).toBe(httpStatus.notFound);
+    expect(response.headers.get("content-security-policy")).toBe(contentSecurityPolicy(nonce));
+});
+
+it("uses a fresh nonce for every response", async () => {
+    const app = buildApp();
+    const first = await app.request("http://localhost/");
+    const second = await app.request("http://localhost/");
+
+    expect(nonceFrom(first)).not.toBe(nonceFrom(second));
+});
+
+it.each([
+    ["sets HSTS when the proxy reports HTTPS", "https"],
+    ["sets HSTS when the proxy reports a forwarded chain", "https,http"]
+])("%s", async (_description, protocol) => {
+    const response = await buildApp().request("http://localhost/", {
+        headers: [["x-forwarded-proto", protocol]]
     });
 
-    it("keeps the headers on an error response", async () => {
-        const response = await buildApp().request("http://localhost/missing");
-        const nonce = nonceFrom(response);
+    expect(response.headers.get("strict-transport-security")).toBe("max-age=31536000");
+});
 
-        expect(nonce).not.toBe("");
-        expect(response.status).toBe(httpStatus.notFound);
-        expect(response.headers.get("content-security-policy")).toBe(contentSecurityPolicy(nonce));
-    });
+it("opts in to the color-scheme hint", async () => {
+    const response = await buildApp().request("http://localhost/");
 
-    it("uses a fresh nonce for every response", async () => {
-        const app = buildApp();
-        const first = await app.request("http://localhost/");
-        const second = await app.request("http://localhost/");
-
-        expect(nonceFrom(first)).not.toBe(nonceFrom(second));
-    });
-
-    it("sets HSTS when the proxy reports HTTPS", async () => {
-        const response = await buildApp().request("http://localhost/", {
-            headers: {
-                "x-forwarded-proto": "https"
-            }
-        });
-
-        expect(response.headers.get("strict-transport-security")).toBe("max-age=31536000");
-    });
-
-    it("sets HSTS when the proxy reports a forwarded chain", async () => {
-        const response = await buildApp().request("http://localhost/", {
-            headers: {
-                "x-forwarded-proto": "https,http"
-            }
-        });
-
-        expect(response.headers.get("strict-transport-security")).toBe("max-age=31536000");
-    });
-
-    it("opts in to the color-scheme hint", async () => {
-        const response = await buildApp().request("http://localhost/");
-
-        expect(response.headers.get("accept-ch")).toBe("Sec-CH-Prefers-Color-Scheme");
-    });
+    expect(response.headers.get("accept-ch")).toBe("Sec-CH-Prefers-Color-Scheme");
 });

@@ -7,30 +7,22 @@ import { lookup } from "node:dns/promises";
 
 const bracketOffset = 1;
 const maxRedirects = 5;
-const redirectStatuses = new Set<number>([
-    httpStatus.found,
-    httpStatus.movedPermanently,
-    httpStatus.permanentRedirect,
-    httpStatus.seeOther,
-    httpStatus.temporaryRedirect
-]);
+const fetchTimeout = 8000;
+const maxHtmlBytes = 2_097_152;
+const encodingSampleBytes = 64_000;
+const byteSampleStart = 0;
 
-interface FetchOptions extends RequestInit {
-    proxy?: false;
-    tls?: {
-        serverName: string;
-    };
-}
+const isRedirectStatus = (status: number): boolean =>
+    status === httpStatus.found ||
+    status === httpStatus.movedPermanently ||
+    status === httpStatus.permanentRedirect ||
+    status === httpStatus.seeOther ||
+    status === httpStatus.temporaryRedirect;
 
 const stripBrackets = (hostname: string): string =>
     hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(bracketOffset, -bracketOffset) : hostname;
 
-interface LookupAddress {
-    address: string;
-    family: number;
-}
-
-type AddressLookup = (hostname: string) => Promise<LookupAddress[]>;
+type AddressLookup = (hostname: string) => Promise<Array<{ address: string; family: number }>>;
 
 const defaultLookup: AddressLookup = (hostname) => lookup(hostname, { all: true, order: "verbatim" });
 
@@ -39,9 +31,7 @@ const resolvePublicAddresses = async (hostname: string, lookupAddresses: Address
     const literal = stripBrackets(hostname);
 
     if (isIP(literal)) {
-        if (!isPublicAddress(literal)) {
-            throw new Error("The address is not public");
-        }
+        if (!isPublicAddress(literal)) throw new Error("The address is not public");
 
         return [literal];
     }
@@ -64,7 +54,7 @@ const fetchFromAddress = async (url: URL, address: string, init: RequestInit): P
     const headers = new Headers(init.headers);
     headers.set("host", url.host);
 
-    const options: FetchOptions = {
+    const options: RequestInit & { proxy: false; tls?: { serverName: string } } = {
         ...init,
         headers,
         proxy: false,
@@ -108,46 +98,26 @@ const publicFetch = async (
     let hopsFollowed = 0;
 
     for (;;) {
-        if (!isFetchableUrl(url)) {
-            throw new Error("Only public http and https URLs are fetchable");
-        }
+        if (!isFetchableUrl(url)) throw new Error("Only public http and https URLs are fetchable");
 
         // oxlint-disable-next-line no-await-in-loop -- Hops are sequential: a redirect is only fetched after the previous response.
         const response = await fetchResolvedAddress(url, init, resolve);
 
-        if (!redirectStatuses.has(response.status)) {
-            return {
-                response,
-                url
-            };
-        }
+        if (!isRedirectStatus(response.status)) return { response, url };
 
         // oxlint-disable-next-line no-await-in-loop -- Hops are sequential: a redirect is only fetched after the previous response.
         await response.body?.cancel();
 
         const location = response.headers.get("location");
 
-        if (!location || hopsFollowed === maxRedirects) {
-            throw new Error("The redirect could not be followed");
-        }
+        if (!location || hopsFollowed === maxRedirects) throw new Error("The redirect could not be followed");
 
         hopsFollowed++;
         url = new URL(location, url);
     }
 };
 
-const fetchTimeout = 8000;
-
-const maxHtmlBytes = 2_097_152;
-const encodingSampleBytes = 64_000;
-const byteSampleStart = 0;
-
-interface FetchedHtml {
-    html: string;
-    pageUrl: URL;
-}
-
-const fetchHtmlPage = async (url: URL): Promise<FetchedHtml> => {
+const fetchHtmlPage = async (url: URL): Promise<{ html: string; pageUrl: URL }> => {
     const { response, url: pageUrl } = await publicFetch(url, {
         credentials: "omit",
         headers: {
