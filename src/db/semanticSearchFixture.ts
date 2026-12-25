@@ -1,6 +1,6 @@
+import { afterAll, beforeAll } from "vitest";
 import { bookmarks, embeddingDimensions } from "./schema";
 import type { SavedBookmark } from "../lib/bookmark";
-import { afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { httpStatus } from "../lib/http";
 import { setupTestDatabase } from "./testDatabase";
@@ -58,9 +58,6 @@ const embeddingFetch = async (request: RequestInfo | URL, init?: RequestInit): P
 };
 
 globalThis.fetch = embeddingFetch;
-process.env["EMBEDDING_API_KEY"] = "test-key";
-process.env["EMBEDDING_BASE_URL"] = "http://embedding.test";
-process.env["EMBEDDING_MODEL"] = "test-model";
 
 const getDatabase = setupTestDatabase([semanticUserId, otherSemanticUserId]);
 
@@ -122,6 +119,12 @@ const embeddingOf = async (id: string): Promise<number[] | null> => {
 
     return row?.embedding ?? null;
 };
+
+beforeAll((): void => {
+    process.env["EMBEDDING_API_KEY"] = "test-key";
+    process.env["EMBEDDING_BASE_URL"] = "http://embedding.test";
+    process.env["EMBEDDING_MODEL"] = "test-model";
+});
 
 afterAll((): void => {
     globalThis.fetch = originalFetch;

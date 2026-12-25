@@ -1,5 +1,5 @@
 import { type BookmarkCursorValues, decodeBookmarkCursor } from "../lib/bookmarkCache";
-import { type BookmarkListFilter, type SortBy, sortByValues } from "../lib/bookmark";
+import { type BookmarkListFilter, type SortBy, listSortBy, sortByValues } from "../lib/bookmark";
 import { beforeAll, expect, it } from "vitest";
 import { bookmarks } from "./schema";
 import { eq } from "drizzle-orm";
@@ -36,7 +36,7 @@ const walkPages = async (filter: BookmarkListFilter, sortBy: SortBy): Promise<st
         // oxlint-disable-next-line no-await-in-loop -- Each cursor comes from the previous page.
         const page = await listBookmarks({ ...filter, cursor, limit: pageSize, sortBy }, pagerUserId);
         collected.push(...page.bookmarks.map((bookmark) => bookmark.id));
-        cursor = page.nextCursor ? decodeBookmarkCursor(sortBy, page.nextCursor) : null;
+        cursor = page.nextCursor ? decodeBookmarkCursor(listSortBy(filter.query, sortBy), page.nextCursor) : null;
     } while (cursor);
 
     return collected;
