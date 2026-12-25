@@ -1,8 +1,9 @@
 import { ArchiveIcon, HouseIcon } from "lucide-react";
-import { TagNavItem, navLinkClass } from "./TagNavItem";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { TagNavItem } from "./TagNavItem";
 import type { TagSummary } from "../lib/tags";
+import { navLinkClass } from "../lib/navLinkClass";
 import { useTagListContext } from "../hooks/useTagEditorActions";
 import { useTranslation } from "react-i18next";
 
