@@ -49,7 +49,7 @@
     "@pierre/highlights": "^0.7.0",
     "@pierre/words": "^0.3.0",
     "@tanstack/react-query": "^5.108.9",
-    "@tanstack/react-router": "^1.172.0",
+    "@tanstack/react-router": "^1.172.1",
     "@xeet/core": "^0.1.2",
     "arkregex": "^0.0.27",
     "arktype": "^3.0.11",
