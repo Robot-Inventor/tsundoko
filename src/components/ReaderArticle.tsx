@@ -1,3 +1,4 @@
+import "@pierre/words/styles.css";
 import { type ReactNode, useLayoutEffect, useMemo } from "react";
 import { XPostEmbed, YouTubeEmbed } from "./ReaderEmbeds";
 import {
