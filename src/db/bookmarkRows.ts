@@ -57,17 +57,18 @@ interface BookmarkInsertValues {
 
 const toBookmarkInsert = ({ preview, url, xPost }: FetchedPreview): BookmarkInsertValues => {
     const content = preview?.content ?? null;
+    const source = xPost ?? preview;
 
     return {
         content,
-        description: preview?.description ?? null,
+        description: source?.description ?? null,
         faviconUrl: preview?.faviconUrl ?? null,
         publishedAt: preview?.publishedAt ?? null,
         readingTime: readingTimeFromContent(content),
-        siteName: xPost?.siteName ?? preview?.siteName ?? url.hostname,
+        siteName: source?.siteName ?? url.hostname,
         thumbnailFit: xPost ? "top" : "center",
         thumbnailUrl: preview?.thumbnailUrl ?? null,
-        title: xPost?.title ?? preview?.title ?? url.hostname,
+        title: source?.title ?? url.hostname,
         url: normalizeBookmarkUrl(url)
     };
 };
