@@ -1,5 +1,13 @@
 # tsundoko
 
+## 0.5.7
+
+### Patch Changes
+
+- [#389](https://github.com/Robot-Inventor/tsundoko/pull/389) [`debe633`](https://github.com/Robot-Inventor/tsundoko/commit/debe63329ca8f03c0ec07254d63cbbdf9fbf0bc8) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - refactor: refactor the codebase
+
+- [#394](https://github.com/Robot-Inventor/tsundoko/pull/394) [`75b6c3e`](https://github.com/Robot-Inventor/tsundoko/commit/75b6c3e80cf57cccb9ea961942c336c196c7a874) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: restore X post previews by resolving posts via the Fxtwitter API
+
 ## 0.5.6
 
 ### Patch Changes
