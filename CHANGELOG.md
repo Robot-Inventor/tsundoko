@@ -1,5 +1,11 @@
 # tsundoko
 
+## 0.5.8
+
+### Patch Changes
+
+- [#395](https://github.com/Robot-Inventor/tsundoko/pull/395) [`48a6c4a`](https://github.com/Robot-Inventor/tsundoko/commit/48a6c4a4951fd71ff2f272cb7ee6e062ad62fc5a) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: restore article styles in the reader view
+
 ## 0.5.7
 
 ### Patch Changes
