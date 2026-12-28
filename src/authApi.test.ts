@@ -49,6 +49,30 @@ it("shares one per-IP budget between status and signup-context", async () => {
     expect((await postOversizedSignup("203.0.113.21")).status).toBe(httpStatus.payloadTooLarge);
 });
 
+it("buckets requests by cf-connecting-ip before x-forwarded-for", async () => {
+    const postOversizedSignup = (headers: Record<string, string>): Promise<Response> =>
+        postJson("/api/auth/signup-context", { email: "a@example.com", name: oversizedValue }, headers);
+
+    const cfIp = "203.0.113.30";
+    const withinBudget = await Promise.all(
+        Array.from({ length: authRequestLimit }, () => postOversizedSignup({ "cf-connecting-ip": cfIp }))
+    );
+
+    expect(withinBudget.every((response) => response.status === httpStatus.payloadTooLarge)).toBe(true);
+    expect((await postOversizedSignup({ "cf-connecting-ip": cfIp })).status).toBe(httpStatus.tooManyRequests);
+
+    expect(
+        (
+            await postOversizedSignup({
+                "cf-connecting-ip": cfIp,
+                "x-forwarded-for": "198.51.100.6"
+            })
+        ).status
+    ).toBe(httpStatus.tooManyRequests);
+
+    expect((await postOversizedSignup({ "cf-connecting-ip": "203.0.113.31" })).status).toBe(httpStatus.payloadTooLarge);
+});
+
 it("rejects a body larger than the limit before forwarding it", async () => {
     const response = await postJson("/api/auth/sign-in/email", {
         email: "a@example.com",
