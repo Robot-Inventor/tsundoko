@@ -1,10 +1,11 @@
+import { type PasskeySummary, minimumPasskeysForDeletion } from "../lib/passkey";
 import { type ReactNode, useState } from "react";
 import { usePasskeyRegistration, usePasskeys } from "../hooks/usePasskeys";
 import { Button } from "./ui/button";
+import { DeletePasskeyDialog } from "./DeletePasskeyDialog";
 import { FormError } from "./FormError";
-import { PasskeyCard } from "./PasskeyCard";
+import { PasskeyItem } from "./PasskeyItem";
 import { ReauthenticateDialog } from "./ReauthenticateDialog";
-import { minimumPasskeysForDeletion } from "../lib/passkey";
 import { useAccountContext } from "../hooks/useAccount";
 import { useTranslation } from "react-i18next";
 
@@ -16,6 +17,7 @@ const PasskeySettings = (): ReactNode => {
     );
 
     const [reauthOpen, setReauthOpen] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<PasskeySummary | null>(null);
     const { t: translate } = useTranslation();
 
     return (
@@ -27,17 +29,16 @@ const PasskeySettings = (): ReactNode => {
             ) : null}
             <ul className="divide-y">
                 {passkeys?.map((passkey) => (
-                    <li key={passkey.id}>
-                        <PasskeyCard
-                            canDelete={passkeys.length >= minimumPasskeysForDeletion}
-                            deleteAllowed={addAllowed}
-                            onError={handleError}
-                            onReauthenticate={() => {
-                                setReauthOpen(true);
-                            }}
-                            passkey={passkey}
-                        />
-                    </li>
+                    <PasskeyItem
+                        canDelete={passkeys.length >= minimumPasskeysForDeletion}
+                        deleteAllowed={addAllowed}
+                        key={passkey.id}
+                        onDelete={setDeleteTarget}
+                        onReauthenticate={() => {
+                            setReauthOpen(true);
+                        }}
+                        passkey={passkey}
+                    />
                 ))}
             </ul>
             <Button
@@ -58,6 +59,13 @@ const PasskeySettings = (): ReactNode => {
                     setReauthOpen(false);
                 }}
                 open={reauthOpen}
+            />
+            <DeletePasskeyDialog
+                onClose={() => {
+                    setDeleteTarget(null);
+                }}
+                onError={handleError}
+                passkey={deleteTarget}
             />
         </section>
     );
