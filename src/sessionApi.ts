@@ -13,6 +13,8 @@ const staleSessionResponse = (context: Context<AuthEnv>): Response | null =>
 
 const sessionApi = new Hono<AuthEnv>()
     .get("/api/sessions", async (context) => {
+        const currentToken = context.get("sessionToken");
+
         const rows = await orThrow("session.loadFailed", () =>
             db
                 .select({
@@ -25,10 +27,8 @@ const sessionApi = new Hono<AuthEnv>()
                 })
                 .from(session)
                 .where(and(eq(session.userId, context.get("userId")), gt(session.expiresAt, new Date())))
-                .orderBy(desc(session.updatedAt))
+                .orderBy(desc(sql`${session.token} = ${currentToken}`), desc(session.updatedAt))
         );
-
-        const currentToken = context.get("sessionToken");
 
         return context.json(
             rows.map((row) => ({

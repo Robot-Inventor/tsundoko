@@ -89,7 +89,7 @@ it("lists the user's sessions, marks the current one, and never exposes tokens",
 
     expect(response.status).toBe(httpStatus.ok);
     expect(rawList.some((entry) => Object.hasOwn(entry, "token"))).toBe(false);
-    expect(listed.map((entry) => entry.id)).toEqual(["session-2", "session-1"]);
+    expect(listed.map((entry) => entry.id)).toEqual(["session-1", "session-2"]);
     expect(listed.find((entry) => entry.id === "session-1")?.current).toBe(true);
     expect(listed.every((entry) => entry.id !== "session-3")).toBe(true);
 });
