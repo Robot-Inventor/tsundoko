@@ -17,7 +17,7 @@ const otherUserId = "user-b";
 const currentToken = "token-current";
 const millisecondsPerSecond = 1000;
 const expiryMilliseconds = 604_800_000;
-const staleSigninMilliseconds = 960_000;
+const staleSignInMilliseconds = 960_000;
 const sessionsInStaleWindow = 2;
 
 const sessionList = type({
@@ -125,7 +125,7 @@ it("rejects revocation when the sign-in is stale", async () => {
     await insertSession("session-1", currentToken);
     await insertSession("session-2", "token-lost");
 
-    const staleApp = await buildApp(userId, new Date(Date.now() - staleSigninMilliseconds));
+    const staleApp = await buildApp(userId, new Date(Date.now() - staleSignInMilliseconds));
     const deleteResponse = await staleApp.request("/api/sessions/session-2", { method: "DELETE" });
 
     expect(deleteResponse.status).toBe(httpStatus.forbidden);

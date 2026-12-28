@@ -3,7 +3,7 @@ import { Button } from "./ui/button";
 import { FormError } from "./FormError";
 import { PasskeyCard } from "./PasskeyCard";
 import type { ReactNode } from "react";
-import { ReloginBanner } from "./ReloginBanner";
+import { SignInAgainBanner } from "./SignInAgainBanner";
 import { minimumPasskeysForDeletion } from "../lib/passkey";
 import { useAccountContext } from "../hooks/useAccount";
 import { useTranslation } from "react-i18next";
@@ -21,8 +21,8 @@ const PasskeySettings = (): ReactNode => {
         <section className="space-y-4">
             <h2 className="text-lg font-semibold">{translate("passkey.title")}</h2>
             {account && !addAllowed ? (
-                <ReloginBanner
-                    actionLabel={translate("passkey.relogin")}
+                <SignInAgainBanner
+                    actionLabel={translate("passkey.signInAgain")}
                     message={translate("passkey.reauthenticate")}
                 />
             ) : null}

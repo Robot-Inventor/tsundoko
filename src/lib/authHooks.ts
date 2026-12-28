@@ -1,26 +1,26 @@
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
-import { createSignupUser, resolveSignupUser, verifySignup } from "./signupUser";
+import { createSignUpUser, resolveSignUpUser, verifySignUp } from "./signUpUser";
 import { db } from "../db";
 import { eq } from "drizzle-orm";
 import { getCurrentAdapter } from "@better-auth/core/context";
 import { isSessionFresh } from "./passkey";
 import { passkey } from "../db/auth-schema";
 import { passkey as passkeyPlugin } from "@better-auth/passkey";
-import { signupContextMarker } from "./signupContext";
+import { signUpContextMarker } from "./signUpContext";
 import { type } from "arktype";
 
 const authPasskeyPlugin = passkeyPlugin({
     registration: {
         afterVerification: async (contextData) => {
-            if (contextData.context !== signupContextMarker) return;
+            if (contextData.context !== signUpContextMarker) return;
 
-            const signup = verifySignup(contextData.ctx.body, contextData.ctx.request);
+            const signUp = verifySignUp(contextData.ctx.body, contextData.ctx.request);
             const adapter = await getCurrentAdapter(contextData.ctx.context.adapter);
 
-            return await createSignupUser(adapter, contextData.user.id, signup);
+            return await createSignUpUser(adapter, contextData.user.id, signUp);
         },
         requireSession: false,
-        resolveUser: ({ ctx }) => resolveSignupUser(ctx.request)
+        resolveUser: ({ ctx }) => resolveSignUpUser(ctx.request)
     },
     rpName: "Tsundoko"
 });
@@ -33,7 +33,7 @@ const passkeyGuardedPaths = new Set(["/passkey/generate-register-options", "/pas
 // requests, always passing the check below.
 const apiKeyGuardedPaths = new Set(["/api-key/create", "/api-key/update"]);
 
-const signupVerifyBody = type({ createSession: "boolean = false" });
+const signUpVerifyBody = type({ createSession: "boolean = false" });
 
 const authenticationResponse = type({
     response: {
@@ -45,14 +45,14 @@ const failGuard = (status: "BAD_REQUEST" | "FORBIDDEN" | "UNAUTHORIZED", code: s
     throw APIError.from(status, { code, message: code });
 };
 
-const isSignupVerify = (body: unknown): boolean => {
-    const parsed = signupVerifyBody(body);
+const isSignUpVerify = (body: unknown): boolean => {
+    const parsed = signUpVerifyBody(body);
 
     return !(parsed instanceof type.errors) && parsed.createSession;
 };
 
 // Sensitive changes (passkeys, API keys) may only happen while the sign-in is fresh;
-// signup has no session and is validated elsewhere.
+// sign-up has no session and is validated elsewhere.
 const guardSensitiveChanges = createAuthMiddleware(async (context) => {
     if (context.path === "/passkey/delete-passkey") {
         failGuard("BAD_REQUEST", "auth.passkeyDeleteUnavailable");
@@ -78,12 +78,12 @@ const guardSensitiveChanges = createAuthMiddleware(async (context) => {
     const session = await getSessionFromCtx(context);
 
     if (!session) {
-        const signup =
+        const signUp =
             context.path === "/passkey/generate-register-options"
                 ? Boolean(context.request && new URL(context.request.url).searchParams.has("context"))
-                : isSignupVerify(context.body);
+                : isSignUpVerify(context.body);
 
-        if (!signup) {
+        if (!signUp) {
             failGuard("UNAUTHORIZED", "passkey.reauthenticate");
         }
 

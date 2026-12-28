@@ -68,7 +68,7 @@ it("redirects a navigation without Fetch Metadata to the share page for confirma
 
 it.each([
     ["never marks a confirmed share URL as trusted", `${sharePath}&confirm=1`],
-    ["does not mark other pages as trusted share launches", "/login?redirect=/share%3Furl%3Dx"]
+    ["does not mark other pages as trusted share launches", "/signin?redirect=/share%3Furl%3Dx"]
 ])("%s", async (_description, path) => {
     const response = await requestShare(path, "none");
 

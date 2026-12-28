@@ -2,10 +2,10 @@ import { type AuthState, getAuthState } from "./lib/client";
 import { createRoute, redirect } from "@tanstack/react-router";
 import { AppLayout } from "./components/AppLayout";
 import { AuthLayout } from "./components/AuthLayout";
-import { LoginPage } from "./components/LoginPage";
-import { SignupPage } from "./components/SignupPage";
-import { loginRedirectTarget } from "./lib/share";
+import { SignInPage } from "./components/SignInPage";
+import { SignUpPage } from "./components/SignUpPage";
 import { rootRoute } from "./rootRoute";
+import { signInRedirectTarget } from "./lib/share";
 
 const appLayoutRoute = createRoute({
     component: AppLayout,
@@ -23,7 +23,7 @@ const requireSignedIn = async (): Promise<void> => {
     const state = await getAuthState();
 
     if (!state.signedIn) {
-        redirect({ throw: true, to: state.needsSetup ? "/signup" : "/login" });
+        redirect({ throw: true, to: state.needsSetup ? "/signup" : "/signin" });
     }
 };
 
@@ -37,24 +37,24 @@ const requireGuest = async (): Promise<AuthState> => {
     return state;
 };
 
-const requireSignupAvailable = async (): Promise<AuthState> => {
+const requireSignUpAvailable = async (): Promise<AuthState> => {
     const state = await requireGuest();
 
-    if (!state.needsSetup && !state.signupEnabled) {
-        redirect({ throw: true, to: "/login" });
+    if (!state.needsSetup && !state.signUpEnabled) {
+        redirect({ throw: true, to: "/signin" });
     }
 
     return state;
 };
 
-const loginRoute = createRoute({
+const signInRoute = createRoute({
     beforeLoad: requireGuest,
-    component: LoginPage,
+    component: SignInPage,
     getParentRoute: () => authLayoutRoute,
     loader: getAuthState,
-    path: "/login",
+    path: "/signin",
     validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
-        const target = loginRedirectTarget(search["redirect"]);
+        const target = signInRedirectTarget(search["redirect"]);
 
         if (!target) return {};
 
@@ -64,12 +64,12 @@ const loginRoute = createRoute({
     }
 });
 
-const signupRoute = createRoute({
-    beforeLoad: requireSignupAvailable,
-    component: SignupPage,
+const signUpRoute = createRoute({
+    beforeLoad: requireSignUpAvailable,
+    component: SignUpPage,
     getParentRoute: () => authLayoutRoute,
     loader: getAuthState,
     path: "/signup"
 });
 
-export { appLayoutRoute, authLayoutRoute, loginRoute, requireSignedIn, signupRoute };
+export { appLayoutRoute, authLayoutRoute, requireSignedIn, signInRoute, signUpRoute };

@@ -3,8 +3,8 @@ import { notifyError, notifySuccess } from "../lib/client";
 import { useFreshSignIn, useRevokeOtherSessions, useSessions } from "../hooks/useSessions";
 import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { ReloginBanner } from "./ReloginBanner";
 import { SessionItem } from "./SessionItem";
+import { SignInAgainBanner } from "./SignInAgainBanner";
 import { useAccountContext } from "../hooks/useAccount";
 import { useTranslation } from "react-i18next";
 
@@ -23,8 +23,8 @@ const SessionSettings = (): ReactNode => {
                 <p className="text-sm text-muted-foreground">{translate("settings.sessionDescription")}</p>
             </div>
             {account && !revokeAllowed && (
-                <ReloginBanner
-                    actionLabel={translate("settings.sessionRelogin")}
+                <SignInAgainBanner
+                    actionLabel={translate("settings.sessionSignInAgain")}
                     message={translate("settings.sessionReauthenticate")}
                 />
             )}

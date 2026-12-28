@@ -1,9 +1,9 @@
 import { Button } from "./ui/button";
 import type { ReactNode } from "react";
-import { useRelogin } from "../hooks/useAccount";
+import { useSignInAgain } from "../hooks/useAccount";
 
-const ReloginBanner = ({ actionLabel, message }: { actionLabel: string; message: string }): ReactNode => {
-    const relogin = useRelogin();
+const SignInAgainBanner = ({ actionLabel, message }: { actionLabel: string; message: string }): ReactNode => {
+    const signInAgain = useSignInAgain();
 
     return (
         <div
@@ -13,7 +13,7 @@ const ReloginBanner = ({ actionLabel, message }: { actionLabel: string; message:
             <p className="text-sm">{message}</p>
             <Button
                 onClick={() => {
-                    void relogin();
+                    void signInAgain();
                 }}
                 size="sm"
                 variant="outline"
@@ -24,4 +24,4 @@ const ReloginBanner = ({ actionLabel, message }: { actionLabel: string; message:
     );
 };
 
-export { ReloginBanner };
+export { SignInAgainBanner };

@@ -4,26 +4,26 @@ import { Button } from "./ui/button";
 import { FormError } from "./FormError";
 import { Input } from "./ui/Input";
 import { hasPendingShare } from "../lib/share";
-import { useSignup } from "../hooks/useSessions";
+import { useSignUp } from "../hooks/useSessions";
 import { useTranslation } from "react-i18next";
 
-const SignupPage = (): ReactNode => {
+const SignUpPage = (): ReactNode => {
     const { needsSetup } = useLoaderData({ from: "/auth/signup" });
     const { pendingShareId } = useLocation().state;
     const router = useRouter();
     const [email, setEmail] = useState("");
     const [name, setName] = useState("");
     const [error, setError] = useState<string | null>(null);
-    const signupMutation = useSignup();
+    const signUpMutation = useSignUp();
     const { t: translate } = useTranslation();
 
     return (
         <div className="space-y-6">
             <div className="space-y-2">
                 <h1 className="text-xl font-semibold">
-                    {needsSetup ? translate("auth.setupTitle") : translate("auth.signupTitle")}
+                    {needsSetup ? translate("auth.setupTitle") : translate("auth.signUpTitle")}
                 </h1>
-                <p className="text-muted-foreground">{translate("auth.signupDescription")}</p>
+                <p className="text-muted-foreground">{translate("auth.signUpDescription")}</p>
             </div>
             <form
                 className="space-y-6"
@@ -33,7 +33,7 @@ const SignupPage = (): ReactNode => {
                         setError(null);
 
                         try {
-                            await signupMutation.mutateAsync({ email, name });
+                            await signUpMutation.mutateAsync({ email, name });
                             await router.navigate({
                                 state: {
                                     pendingShareId
@@ -41,7 +41,7 @@ const SignupPage = (): ReactNode => {
                                 to: hasPendingShare(pendingShareId) ? "/share" : "/"
                             });
                         } catch (cause) {
-                            setError(cause instanceof Error ? cause.message : translate("auth.signupFailed"));
+                            setError(cause instanceof Error ? cause.message : translate("auth.signUpFailed"));
                         }
                     })();
                 }}
@@ -75,14 +75,14 @@ const SignupPage = (): ReactNode => {
                         value={name}
                     />
                 </div>
-                <Button className="w-full" disabled={signupMutation.isPending} type="submit">
+                <Button className="w-full" disabled={signUpMutation.isPending} type="submit">
                     {needsSetup ? translate("auth.createAccount") : translate("auth.registerPasskey")}
                 </Button>
             </form>
             {!needsSetup && (
                 <p className="text-center text-sm text-muted-foreground">
-                    <Link className="underline" state={{ pendingShareId }} to="/login">
-                        {translate("auth.backToLogin")}
+                    <Link className="underline" state={{ pendingShareId }} to="/signin">
+                        {translate("auth.backToSignIn")}
                     </Link>
                 </p>
             )}
@@ -91,4 +91,4 @@ const SignupPage = (): ReactNode => {
     );
 };
 
-export { SignupPage };
+export { SignUpPage };

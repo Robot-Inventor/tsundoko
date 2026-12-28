@@ -93,7 +93,7 @@ const useAccountState = (): AccountContextValue => {
     };
 };
 
-const useRelogin = (): (() => Promise<void>) => {
+const useSignInAgain = (): (() => Promise<void>) => {
     const router = useRouter();
 
     return useCallback(async (): Promise<void> => {
@@ -103,10 +103,10 @@ const useRelogin = (): (() => Promise<void>) => {
                 search: {
                     redirect: "/settings"
                 },
-                to: "/login"
+                to: "/signin"
             });
         } catch {
-            client.notifyError(errorMessage("auth.reloginFailed"));
+            client.notifyError(errorMessage("auth.signInAgainFailed"));
         }
     }, [router]);
 };
@@ -127,6 +127,6 @@ export {
     useUpdateAvatar,
     AccountContext,
     useAccountState,
-    useRelogin,
+    useSignInAgain,
     useAccountContext
 };

@@ -1,5 +1,5 @@
-import { type SignupInfo, readSignupTokenFromRequest } from "./signupToken";
-import { emailTaken, signupAllowed } from "./signupPolicy";
+import { type SignUpInfo, readSignUpTokenFromRequest } from "./signUpToken";
+import { emailTaken, signUpAllowed } from "./signUpPolicy";
 import { APIError } from "better-auth/api";
 import type { DBTransactionAdapter } from "@better-auth/core/db/adapter";
 import { env } from "../env";
@@ -11,41 +11,41 @@ const uniqueViolationCode = "23505";
 
 const guardExpiresAt = new Date("9999-12-31T00:00:00.000Z");
 
-const failSignup: (status: APIError["status"], code: string) => never = (status, code) => {
+const failSignUp: (status: APIError["status"], code: string) => never = (status, code) => {
     throw APIError.from(status, { code, message: code });
 };
 
 const isUniqueViolation = (error: unknown): boolean =>
     typeof error === "object" && error !== null && "code" in error && error.code === uniqueViolationCode;
 
-const requireSignup = (request: Request | undefined): SignupInfo => {
-    const signup = readSignupTokenFromRequest(request);
+const requireSignUp = (request: Request | undefined): SignUpInfo => {
+    const signUp = readSignUpTokenFromRequest(request);
 
-    if (!signup) {
-        failSignup("BAD_REQUEST", "auth.signupExpired");
+    if (!signUp) {
+        failSignUp("BAD_REQUEST", "auth.signUpExpired");
     }
 
-    return signup;
+    return signUp;
 };
 
-const resolveSignupUser = (request: Request | undefined): { displayName: string; id: string; name: string } => {
-    const signup = requireSignup(request);
+const resolveSignUpUser = (request: Request | undefined): { displayName: string; id: string; name: string } => {
+    const signUp = requireSignUp(request);
 
     return {
-        displayName: signup.name,
+        displayName: signUp.name,
         id: crypto.randomUUID(),
-        name: signup.email
+        name: signUp.email
     };
 };
 
-const verifySignup = (body: unknown, request: Request | undefined): SignupInfo => {
+const verifySignUp = (body: unknown, request: Request | undefined): SignUpInfo => {
     const parsed = registrationBody(body);
 
     if (parsed instanceof type.errors || !parsed.createSession) {
-        failSignup("BAD_REQUEST", "auth.passkeyRegistrationFailed");
+        failSignUp("BAD_REQUEST", "auth.passkeyRegistrationFailed");
     }
 
-    return requireSignup(request);
+    return requireSignUp(request);
 };
 
 const createRecord = async (
@@ -64,17 +64,17 @@ const createRecord = async (
     }
 };
 
-const createSignupUser = async (
+const createSignUpUser = async (
     adapter: DBTransactionAdapter,
     userId: string,
-    signup: SignupInfo
+    signUp: SignUpInfo
 ): Promise<{ userId: string }> => {
-    if (!(await signupAllowed())) {
-        failSignup("FORBIDDEN", "auth.signupClosed");
+    if (!(await signUpAllowed())) {
+        failSignUp("FORBIDDEN", "auth.signUpClosed");
     }
 
-    if (await emailTaken(signup.email)) {
-        failSignup("CONFLICT", "auth.emailTaken");
+    if (await emailTaken(signUp.email)) {
+        failSignUp("CONFLICT", "auth.emailTaken");
     }
 
     if (!env.ENABLE_SIGNUP) {
@@ -90,7 +90,7 @@ const createSignupUser = async (
                 },
                 model: "verification"
             },
-            () => failSignup("FORBIDDEN", "auth.signupClosed")
+            () => failSignUp("FORBIDDEN", "auth.signUpClosed")
         );
     }
 
@@ -101,17 +101,17 @@ const createSignupUser = async (
         {
             data: {
                 createdAt: now,
-                email: signup.email,
+                email: signUp.email,
                 emailVerified: false,
                 id: userId,
-                locale: signup.locale,
-                name: signup.name,
+                locale: signUp.locale,
+                name: signUp.name,
                 updatedAt: now
             },
             forceAllowId: true,
             model: "user"
         },
-        () => failSignup("CONFLICT", "auth.emailTaken")
+        () => failSignUp("CONFLICT", "auth.emailTaken")
     );
 
     return {
@@ -119,4 +119,4 @@ const createSignupUser = async (
     };
 };
 
-export { createSignupUser, resolveSignupUser, verifySignup };
+export { createSignUpUser, resolveSignUpUser, verifySignUp };

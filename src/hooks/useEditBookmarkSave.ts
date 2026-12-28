@@ -3,7 +3,7 @@ import type { RefObject } from "react";
 import type { UpdateBookmarkFailure } from "../lib/bookmarkClient";
 import { i18n } from "../lib/i18n";
 import { useBookmarkActions } from "./useBookmarkActions";
-import { useLoginRedirect } from "./useLoginRedirect";
+import { useSignInRedirect } from "./useSignInRedirect";
 import { useUpdateBookmark } from "./useBookmarkMutations";
 
 const failureKeys = {
@@ -35,7 +35,7 @@ interface EditBookmarkSaveParams {
 const useEditBookmarkSave = (options: EditBookmarkSaveParams): (() => Promise<void>) => {
     const { bookmark, onOpenChange, setError, setInvalid, tagNames, title, titleInput } = options;
     const { refreshPendingBookmark } = useBookmarkActions();
-    const redirectToLogin = useLoginRedirect();
+    const redirectToSignIn = useSignInRedirect();
     const updateBookmark = useUpdateBookmark();
 
     return async (): Promise<void> => {
@@ -62,7 +62,7 @@ const useEditBookmarkSave = (options: EditBookmarkSaveParams): (() => Promise<vo
 
         if ("failure" in result) {
             if (result.failure === "auth") {
-                redirectToLogin();
+                redirectToSignIn();
             } else {
                 setError(i18n.t(failureKeys[result.failure]));
             }

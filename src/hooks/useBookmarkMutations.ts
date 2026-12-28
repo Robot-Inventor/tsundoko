@@ -29,7 +29,7 @@ interface ShareOutcome {
 
 interface AddShareUrlsInput {
     onDone: (count: number) => void;
-    redirectToLogin: () => void;
+    redirectToSignIn: () => void;
     tagNames: string[];
     urls: string[];
 }
@@ -145,7 +145,7 @@ const useBookmarkUrlCapture = ({ dialogRef, onUrls, suspended }: BookmarkUrlCapt
 };
 
 const addShareUrls = async (input: AddShareUrlsInput): Promise<ShareOutcome | null> => {
-    const { onDone, redirectToLogin, tagNames, urls } = input;
+    const { onDone, redirectToSignIn, tagNames, urls } = input;
     const outcome: ShareOutcome = {
         added: 0,
         duplicate: 0,
@@ -159,7 +159,7 @@ const addShareUrls = async (input: AddShareUrlsInput): Promise<ShareOutcome | nu
         if ("bookmark" in result) {
             outcome.added++;
         } else if (result.failure === "auth") {
-            redirectToLogin();
+            redirectToSignIn();
 
             return null;
         } else {

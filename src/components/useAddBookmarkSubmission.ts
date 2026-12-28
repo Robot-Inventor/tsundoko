@@ -3,7 +3,7 @@ import type { AddBookmarkFailure } from "../lib/bookmarkClient";
 import type { RefObject } from "react";
 import { i18n } from "../lib/i18n";
 import { useAddBookmark } from "../hooks/useBookmarkMutations";
-import { useLoginRedirect } from "../hooks/useLoginRedirect";
+import { useSignInRedirect } from "../hooks/useSignInRedirect";
 
 const formErrorKeys = {
     duplicate: "errors.bookmark.duplicate",
@@ -31,7 +31,7 @@ const useAddBookmarkSubmission = ({
     urlInput
 }: AddBookmarkSubmission): { addBookmark: () => Promise<void>; pending: boolean } => {
     const addBookmarkMutation = useAddBookmark();
-    const redirectToLogin = useLoginRedirect();
+    const redirectToSignIn = useSignInRedirect();
 
     const addBookmark = async (): Promise<void> => {
         if (addBookmarkMutation.isPending) return;
@@ -50,7 +50,7 @@ const useAddBookmarkSubmission = ({
 
         if ("failure" in result) {
             if (result.failure === "auth") {
-                redirectToLogin();
+                redirectToSignIn();
             } else {
                 setError(i18n.t(formErrorKeys[result.failure]));
             }

@@ -9,11 +9,11 @@ process.env.BETTER_AUTH_URL = "http://localhost:3300";
 process.env.DATABASE_URL = "postgresql://user:password@127.0.0.1:5432/test";
 vi.resetModules();
 
-const { setSignupCookie, signupCookieName, signupTokenTtlSeconds } = await import("./signupToken");
+const { setSignUpCookie, signUpCookieName, signUpTokenTtlSeconds } = await import("./signUpToken");
 
 const cookieFor = async (secure: boolean): Promise<string | null> => {
     const app = new Hono().post("/", (context) => {
-        setSignupCookie(context, token, secure);
+        setSignUpCookie(context, token, secure);
 
         return context.body(null, noContent);
     });
@@ -25,9 +25,9 @@ it("keeps the token out of JavaScript and limits its lifetime", async () => {
     const cookie = await cookieFor(false);
 
     for (const fragment of [
-        `${signupCookieName}=${token}`,
+        `${signUpCookieName}=${token}`,
         "HttpOnly",
-        `Max-Age=${String(signupTokenTtlSeconds)}`,
+        `Max-Age=${String(signUpTokenTtlSeconds)}`,
         "Path=/",
         "SameSite=Lax"
     ]) {
