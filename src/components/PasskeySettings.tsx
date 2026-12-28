@@ -1,9 +1,9 @@
+import { type ReactNode, useState } from "react";
 import { usePasskeyRegistration, usePasskeys } from "../hooks/usePasskeys";
 import { Button } from "./ui/button";
 import { FormError } from "./FormError";
 import { PasskeyCard } from "./PasskeyCard";
-import type { ReactNode } from "react";
-import { SignInAgainBanner } from "./SignInAgainBanner";
+import { ReauthenticateDialog } from "./ReauthenticateDialog";
 import { minimumPasskeysForDeletion } from "../lib/passkey";
 import { useAccountContext } from "../hooks/useAccount";
 import { useTranslation } from "react-i18next";
@@ -15,17 +15,12 @@ const PasskeySettings = (): ReactNode => {
         account?.passkeyEditableUntil ?? ""
     );
 
+    const [reauthOpen, setReauthOpen] = useState(false);
     const { t: translate } = useTranslation();
 
     return (
         <section className="space-y-4">
             <h2 className="text-lg font-semibold">{translate("passkey.title")}</h2>
-            {account && !addAllowed ? (
-                <SignInAgainBanner
-                    actionLabel={translate("passkey.signInAgain")}
-                    message={translate("passkey.reauthenticate")}
-                />
-            ) : null}
             <FormError>{error}</FormError>
             {passkeys && !passkeys.length ? (
                 <p className="text-sm text-muted-foreground">{translate("passkey.empty")}</p>
@@ -37,20 +32,33 @@ const PasskeySettings = (): ReactNode => {
                             canDelete={passkeys.length >= minimumPasskeysForDeletion}
                             deleteAllowed={addAllowed}
                             onError={handleError}
+                            onReauthenticate={() => {
+                                setReauthOpen(true);
+                            }}
                             passkey={passkey}
                         />
                     </li>
                 ))}
             </ul>
             <Button
-                disabled={isAdding || !addAllowed}
+                disabled={isAdding}
                 onClick={() => {
-                    void addPasskey();
+                    if (addAllowed) {
+                        void addPasskey();
+                    } else {
+                        setReauthOpen(true);
+                    }
                 }}
                 variant="outline"
             >
                 {translate("passkey.add")}
             </Button>
+            <ReauthenticateDialog
+                onCancel={() => {
+                    setReauthOpen(false);
+                }}
+                open={reauthOpen}
+            />
         </section>
     );
 };
