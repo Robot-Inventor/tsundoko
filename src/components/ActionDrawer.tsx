@@ -48,7 +48,8 @@ const ActionDrawer = ({ actions, onOpenChange, open, title }: ActionDrawerProps)
                             <button
                                 className={cn(
                                     "flex w-full items-center gap-3 px-4 py-3 text-sm hover:bg-muted",
-                                    variant === "destructive" && "text-destructive hover:bg-destructive/10"
+                                    variant === "destructive" &&
+                                        "text-destructive hover:bg-destructive/10 dark:hover:bg-destructive/20"
                                 )}
                                 onClick={() => {
                                     if (deferUntilClosed) {

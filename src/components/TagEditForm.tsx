@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import type { ReactNode, RefObject } from "react";
 import { Button } from "./ui/button";
+import { DestructiveButton } from "./DestructiveButton";
 import { FormError } from "./FormError";
 import { TagColorField } from "./TagColorField";
 import { TagNameField } from "./TagNameField";
@@ -71,16 +72,10 @@ const TagEditForm = ({
                         {error}
                     </FormError>
                     <DialogFooter>
-                        <Button
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20 sm:me-auto"
-                            disabled={busy}
-                            onClick={onDelete}
-                            type="button"
-                            variant="ghost"
-                        >
+                        <DestructiveButton className="sm:me-auto" disabled={busy} onClick={onDelete} type="button">
                             <Trash2Icon aria-hidden="true" />
                             {translate("tag.delete")}
-                        </Button>
+                        </DestructiveButton>
                         <Button disabled={busy} onClick={onClose} type="button" variant="outline">
                             {translate("common.cancel")}
                         </Button>
