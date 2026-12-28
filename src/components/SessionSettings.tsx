@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from "react";
 import { notifyError, notifySuccess } from "../lib/client";
 import { useFreshSignIn, useRevokeOtherSessions, useSessions } from "../hooks/useSessions";
-import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { DestructiveButton } from "./DestructiveButton";
 import { ReauthenticateDialog } from "./ReauthenticateDialog";
 import { SessionItem } from "./SessionItem";
 import { useAccountContext } from "../hooks/useAccount";
@@ -36,7 +36,7 @@ const SessionSettings = (): ReactNode => {
                     <SessionItem key={session.id} revokeAllowed={revokeAllowed} session={session} />
                 ))}
             </ul>
-            <Button
+            <DestructiveButton
                 onClick={() => {
                     if (revokeAllowed) {
                         setOthersOpen(true);
@@ -44,10 +44,9 @@ const SessionSettings = (): ReactNode => {
                         setReauthOpen(true);
                     }
                 }}
-                variant="outline"
             >
                 {translate("settings.sessionRevokeOthers")}
-            </Button>
+            </DestructiveButton>
             <ReauthenticateDialog
                 onCancel={() => {
                     setReauthOpen(false);
