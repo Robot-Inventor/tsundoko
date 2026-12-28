@@ -1,9 +1,9 @@
-import type { ApiToken, CreatedApiToken } from "../lib/tagClient";
 import { CreateTokenDialog, CreatedTokenDialog } from "./CreateTokenDialog";
-import { DeleteTokenDialog, TokenListItem } from "./TokenList";
 import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
+import type { CreatedApiToken } from "../lib/tagClient";
 import { ReauthenticateDialog } from "./ReauthenticateDialog";
+import { TokenList } from "./TokenList";
 import { useAccountContext } from "../hooks/useAccount";
 import { useApiTokens } from "./useApiTokens";
 import { useFreshSignIn } from "../hooks/useSessions";
@@ -16,7 +16,6 @@ const ApiTokenSettings = (): ReactNode => {
     const [createOpen, setCreateOpen] = useState(false);
     const [reauthOpen, setReauthOpen] = useState(false);
     const [created, setCreated] = useState<CreatedApiToken | null>(null);
-    const [deleteTarget, setDeleteTarget] = useState<ApiToken | null>(null);
     const { t: translate } = useTranslation();
 
     return (
@@ -33,11 +32,7 @@ const ApiTokenSettings = (): ReactNode => {
             {tokens && !tokens.length ? (
                 <p className="text-sm text-muted-foreground">{translate("settings.tokenEmpty")}</p>
             ) : null}
-            <ul className="divide-y">
-                {tokens?.map((token) => (
-                    <TokenListItem key={token.id} onDelete={setDeleteTarget} token={token} />
-                ))}
-            </ul>
+            <TokenList tokens={tokens} />
             <Button
                 onClick={() => {
                     if (createAllowed) {
@@ -69,7 +64,6 @@ const ApiTokenSettings = (): ReactNode => {
                 }}
                 token={created}
             />
-            <DeleteTokenDialog deleteTarget={deleteTarget} setDeleteTarget={setDeleteTarget} />
         </section>
     );
 };

@@ -4,6 +4,7 @@ import { errorMessage, formatDateTime } from "../lib/i18n";
 import { notifyError, notifySuccess } from "../lib/client";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DestructiveButton } from "./DestructiveButton";
+import { ListItemRow } from "./ListItemRow";
 import { ReauthenticateDialog } from "./ReauthenticateDialog";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
@@ -23,8 +24,25 @@ const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; sessi
     ].join(" · ");
 
     return (
-        <li className="flex items-center justify-between gap-2 py-3">
-            <div className="min-w-0 flex-1 space-y-1">
+        <>
+            <ListItemRow
+                action={
+                    !session.current && (
+                        <DestructiveButton
+                            onClick={() => {
+                                if (revokeAllowed) {
+                                    setRevoking(true);
+                                } else {
+                                    setReauthOpen(true);
+                                }
+                            }}
+                            size="sm"
+                        >
+                            {translate("settings.sessionRevoke")}
+                        </DestructiveButton>
+                    )
+                }
+            >
                 <div className="flex items-center gap-2">
                     <p className="truncate font-medium">
                         {session.userAgent ?? translate("settings.sessionUnknownDevice")}
@@ -41,21 +59,7 @@ const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; sessi
                     </p>
                 )}
                 <p className="text-xs text-muted-foreground">{activity}</p>
-            </div>
-            {!session.current && (
-                <DestructiveButton
-                    onClick={() => {
-                        if (revokeAllowed) {
-                            setRevoking(true);
-                        } else {
-                            setReauthOpen(true);
-                        }
-                    }}
-                    size="sm"
-                >
-                    {translate("settings.sessionRevoke")}
-                </DestructiveButton>
-            )}
+            </ListItemRow>
             <ConfirmDialog
                 busy={revokeSession.isPending}
                 confirmLabel={translate("settings.sessionRevoke")}
@@ -85,7 +89,7 @@ const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; sessi
                 }}
                 open={reauthOpen}
             />
-        </li>
+        </>
     );
 };
 
