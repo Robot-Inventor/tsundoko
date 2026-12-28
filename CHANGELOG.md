@@ -1,5 +1,31 @@
 # tsundoko
 
+## 0.5.9
+
+### Patch Changes
+
+- [#416](https://github.com/Robot-Inventor/tsundoko/pull/416) [`56ce08c`](https://github.com/Robot-Inventor/tsundoko/commit/56ce08c9f86b3966637f36584760b0e6c8185338) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: share settings list item layout and align delete button styling
+
+- [#415](https://github.com/Robot-Inventor/tsundoko/pull/415) [`f68f50c`](https://github.com/Robot-Inventor/tsundoko/commit/f68f50cf51cd26ca1241a8dc677cb2f2a52be3d9) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: style the revoke-others button as destructive
+
+- [#410](https://github.com/Robot-Inventor/tsundoko/pull/410) [`79bab4e`](https://github.com/Robot-Inventor/tsundoko/commit/79bab4eba7b9d99b9bf204ed45c3c942201fecac) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: unify sign-in/sign-up wording
+
+- [#403](https://github.com/Robot-Inventor/tsundoko/pull/403) [`ce12d14`](https://github.com/Robot-Inventor/tsundoko/commit/ce12d14a296501aff6887cbf41b7c7bde91de5e6) Thanks [@github-actions](https://github.com/apps/github-actions)! - chore: update tracking parameter rules
+
+- [#413](https://github.com/Robot-Inventor/tsundoko/pull/413) [`70ccb93`](https://github.com/Robot-Inventor/tsundoko/commit/70ccb93899765b91b1155c64bf0a90f73e6fd3f3) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: show the current session first in the session list
+
+- [#408](https://github.com/Robot-Inventor/tsundoko/pull/408) [`f4d38a8`](https://github.com/Robot-Inventor/tsundoko/commit/f4d38a86382b56a9f8c5895ff294110291122e31) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: align session revoke button to the right edge and vertically center
+
+- [#411](https://github.com/Robot-Inventor/tsundoko/pull/411) [`bb6fc7f`](https://github.com/Robot-Inventor/tsundoko/commit/bb6fc7fed10727ecc287cd0f971af15e210ad7ed) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: make destructive button hover background red in dark mode
+
+- [#409](https://github.com/Robot-Inventor/tsundoko/pull/409) [`6829651`](https://github.com/Robot-Inventor/tsundoko/commit/68296518f431c7d6a575b7eb56096af595f49512) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: replace revoke/失効 wording with sign out/ログアウト in session settings
+
+- [#412](https://github.com/Robot-Inventor/tsundoko/pull/412) [`217061f`](https://github.com/Robot-Inventor/tsundoko/commit/217061f30a627b29fd4953ebc3d473f849d1bf89) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: ask to sign in again when a reauthentication-required action is clicked
+
+- [#414](https://github.com/Robot-Inventor/tsundoko/pull/414) [`9673a23`](https://github.com/Robot-Inventor/tsundoko/commit/9673a236b870ebfeb9a8f5cd5f7de5721dfa8df6) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: fix garbled separators in personal access token list
+
+- [#407](https://github.com/Robot-Inventor/tsundoko/pull/407) [`2a4fc2e`](https://github.com/Robot-Inventor/tsundoko/commit/2a4fc2e65c16b971d8f80f3585e97bea1ddd9855) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: record the real client IP behind Cloudflare Tunnel
+
 ## 0.5.8
 
 ### Patch Changes
