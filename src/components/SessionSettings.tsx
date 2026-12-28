@@ -3,8 +3,8 @@ import { notifyError, notifySuccess } from "../lib/client";
 import { useFreshSignIn, useRevokeOtherSessions, useSessions } from "../hooks/useSessions";
 import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { ReauthenticateDialog } from "./ReauthenticateDialog";
 import { SessionItem } from "./SessionItem";
-import { SignInAgainBanner } from "./SignInAgainBanner";
 import { useAccountContext } from "../hooks/useAccount";
 import { useTranslation } from "react-i18next";
 
@@ -13,6 +13,7 @@ const SessionSettings = (): ReactNode => {
     const { error, sessions } = useSessions();
     const revokeAllowed = useFreshSignIn(account?.sessionRevocableUntil ?? "");
     const [othersOpen, setOthersOpen] = useState(false);
+    const [reauthOpen, setReauthOpen] = useState(false);
     const revokeOtherSessions = useRevokeOtherSessions();
     const { t: translate } = useTranslation();
 
@@ -22,12 +23,6 @@ const SessionSettings = (): ReactNode => {
                 <h2 className="text-lg font-semibold">{translate("settings.sessionTitle")}</h2>
                 <p className="text-sm text-muted-foreground">{translate("settings.sessionDescription")}</p>
             </div>
-            {account && !revokeAllowed && (
-                <SignInAgainBanner
-                    actionLabel={translate("settings.sessionSignInAgain")}
-                    message={translate("settings.sessionReauthenticate")}
-                />
-            )}
             {error && (
                 <p className="text-sm text-destructive" role="alert">
                     {error}
@@ -42,14 +37,23 @@ const SessionSettings = (): ReactNode => {
                 ))}
             </ul>
             <Button
-                disabled={!revokeAllowed}
                 onClick={() => {
-                    setOthersOpen(true);
+                    if (revokeAllowed) {
+                        setOthersOpen(true);
+                    } else {
+                        setReauthOpen(true);
+                    }
                 }}
                 variant="outline"
             >
                 {translate("settings.sessionRevokeOthers")}
             </Button>
+            <ReauthenticateDialog
+                onCancel={() => {
+                    setReauthOpen(false);
+                }}
+                open={reauthOpen}
+            />
             <ConfirmDialog
                 busy={revokeOtherSessions.isPending}
                 confirmLabel={translate("settings.sessionRevoke")}

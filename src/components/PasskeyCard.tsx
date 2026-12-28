@@ -13,10 +13,11 @@ interface PasskeyCardProps {
     canDelete: boolean;
     deleteAllowed: boolean;
     onError: (error: PasskeyError) => void;
+    onReauthenticate: () => void;
     passkey: PasskeySummary;
 }
 
-const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCardProps): ReactNode => {
+const PasskeyCard = ({ canDelete, deleteAllowed, onError, onReauthenticate, passkey }: PasskeyCardProps): ReactNode => {
     const [renaming, setRenaming] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const deletePasskey = useDeletePasskey();
@@ -35,9 +36,12 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCard
             />
             {canDelete && (
                 <DestructiveButton
-                    disabled={!deleteAllowed}
                     onClick={() => {
-                        setDeleting(true);
+                        if (deleteAllowed) {
+                            setDeleting(true);
+                        } else {
+                            onReauthenticate();
+                        }
                     }}
                     size="sm"
                 >

@@ -4,11 +4,13 @@ import { errorMessage, formatDateTime } from "../lib/i18n";
 import { notifyError, notifySuccess } from "../lib/client";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DestructiveButton } from "./DestructiveButton";
+import { ReauthenticateDialog } from "./ReauthenticateDialog";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
 
 const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; session: SessionSummary }): ReactNode => {
     const [revoking, setRevoking] = useState(false);
+    const [reauthOpen, setReauthOpen] = useState(false);
     const revokeSession = useRevokeSession();
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
@@ -42,9 +44,12 @@ const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; sessi
             </div>
             {!session.current && (
                 <DestructiveButton
-                    disabled={!revokeAllowed}
                     onClick={() => {
-                        setRevoking(true);
+                        if (revokeAllowed) {
+                            setRevoking(true);
+                        } else {
+                            setReauthOpen(true);
+                        }
                     }}
                     size="sm"
                 >
@@ -73,6 +78,12 @@ const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; sessi
                 open={revoking}
                 title={translate("settings.sessionRevokeTitle")}
                 variant="destructive"
+            />
+            <ReauthenticateDialog
+                onCancel={() => {
+                    setReauthOpen(false);
+                }}
+                open={reauthOpen}
             />
         </li>
     );
