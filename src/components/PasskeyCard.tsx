@@ -1,7 +1,7 @@
 import type { PasskeyError, PasskeySummary } from "../lib/passkey";
 import { type ReactNode, useState } from "react";
-import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { DestructiveButton } from "./DestructiveButton";
 import { PasskeyInfo } from "./PasskeyInfo";
 import { PasskeyRenameDialog } from "./PasskeyRenameDialog";
 import { formatPasskeyName } from "../lib/i18n";
@@ -34,17 +34,15 @@ const PasskeyCard = ({ canDelete, deleteAllowed, onError, passkey }: PasskeyCard
                 passkey={passkey}
             />
             {canDelete && (
-                <Button
-                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                <DestructiveButton
                     disabled={!deleteAllowed}
                     onClick={() => {
                         setDeleting(true);
                     }}
                     size="sm"
-                    variant="ghost"
                 >
                     {translate("common.delete")}
-                </Button>
+                </DestructiveButton>
             )}
             <PasskeyRenameDialog
                 onClose={() => {

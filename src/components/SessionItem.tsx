@@ -2,8 +2,8 @@ import { type ReactNode, useState } from "react";
 import { type SessionSummary, useRevokeSession } from "../hooks/useSessions";
 import { errorMessage, formatDateTime } from "../lib/i18n";
 import { notifyError, notifySuccess } from "../lib/client";
-import { Button } from "./ui/button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { DestructiveButton } from "./DestructiveButton";
 import { useLocale } from "../hooks/useLocale";
 import { useTranslation } from "react-i18next";
 
@@ -41,17 +41,15 @@ const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; sessi
                 <p className="text-xs text-muted-foreground">{activity}</p>
             </div>
             {!session.current && (
-                <Button
-                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                <DestructiveButton
                     disabled={!revokeAllowed}
                     onClick={() => {
                         setRevoking(true);
                     }}
                     size="sm"
-                    variant="ghost"
                 >
                     {translate("settings.sessionRevoke")}
-                </Button>
+                </DestructiveButton>
             )}
             <ConfirmDialog
                 busy={revokeSession.isPending}
