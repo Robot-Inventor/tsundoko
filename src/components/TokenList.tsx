@@ -22,7 +22,7 @@ const TokenListItem = ({ onDelete, token }: { onDelete: (token: ApiToken) => voi
             ? translate("settings.tokenExpiresAt", { date: formatDateTime(locale, token.expiresAt, unknownDate) })
             : translate("settings.tokenNeverExpires"),
         translate("common.lastUsedAt", { date: formatDateTime(locale, token.lastRequest, neverUsed) })
-    ].join(" ﾂｷ ");
+    ].join(" · ");
 
     const permissions = token.permissions.bookmarks
         .map((action) => translate(tokenPermissionLabelKeys[action]))
@@ -33,7 +33,7 @@ const TokenListItem = ({ onDelete, token }: { onDelete: (token: ApiToken) => voi
             <div className="space-y-1">
                 <p className="font-medium">{token.name}</p>
                 <p className="text-xs text-muted-foreground">
-                    {token.start ?? ""}窶ｦ ﾂｷ {permissions}
+                    {token.start ?? ""}… · {permissions}
                 </p>
                 <p className="text-xs text-muted-foreground">{description}</p>
             </div>
