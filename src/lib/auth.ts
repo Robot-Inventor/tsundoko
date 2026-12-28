@@ -7,6 +7,11 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { env } from "../env";
 
 const auth = betterAuth({
+    advanced: {
+        ipAddress: {
+            ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"]
+        }
+    },
     baseURL: env.BETTER_AUTH_URL,
     database: drizzleAdapter(db, {
         provider: "pg",

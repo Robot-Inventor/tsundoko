@@ -35,7 +35,10 @@ const signupRequest = type({
 });
 
 const authRateLimit = createRateLimit({
-    key: (context) => context.req.header("x-forwarded-for")?.split(",").pop()?.trim() ?? "unknown",
+    key: (context) =>
+        context.req.header("cf-connecting-ip") ??
+        context.req.header("x-forwarded-for")?.split(",").pop()?.trim() ??
+        "unknown",
     limit: 30
 });
 

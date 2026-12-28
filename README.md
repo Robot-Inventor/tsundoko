@@ -38,6 +38,8 @@ On first launch with no accounts, the app asks you to create the first account w
 
 Keep the `data/` directory across restarts to retain the cached thumbnails and favicons. Health checks are available at `/api/health`.
 
+The app is built for deployment behind Cloudflare Tunnel. Session IP addresses and per-IP rate limiting read Cloudflare's `CF-Connecting-IP` header, falling back to `X-Forwarded-For` when the request does not arrive through Cloudflare.
+
 ## MCP
 
 Tsundoko exposes a stateless Streamable HTTP MCP endpoint at `/api/mcp`, so AI clients can search, read, add, edit, archive, and delete bookmarks.
