@@ -1,4 +1,4 @@
-import { appLayoutRoute, authLayoutRoute, loginRoute, signupRoute } from "./authRoutes";
+import { appLayoutRoute, authLayoutRoute, signInRoute, signUpRoute } from "./authRoutes";
 import { archiveRoute, homeRoute, readerRoute, settingsRoute, tagRoute } from "./appRoutes";
 import { parseSearch, stringifySearch } from "./lib/search";
 import {
@@ -15,7 +15,7 @@ import { shareRoute } from "./shareRoute";
 
 const routeTree = rootRoute.addChildren([
     appLayoutRoute.addChildren([archiveRoute, homeRoute, readerRoute, settingsRoute, shareRoute, tagRoute]),
-    authLayoutRoute.addChildren([loginRoute, signupRoute])
+    authLayoutRoute.addChildren([signInRoute, signUpRoute])
 ]);
 
 const isReaderPath = (pathname: string): boolean => pathname.startsWith("/reader/");

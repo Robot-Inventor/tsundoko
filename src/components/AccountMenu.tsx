@@ -38,10 +38,10 @@ const AccountMenuItems = ({ onNavigate }: { onNavigate?: () => void }): ReactNod
     const router = useRouter();
     const { t: translate } = useTranslation();
 
-    const logout = async (): Promise<void> => {
+    const handleSignOut = async (): Promise<void> => {
         await signOut();
         await router.invalidate();
-        await router.navigate({ to: "/login" });
+        await router.navigate({ to: "/signin" });
     };
 
     return (
@@ -54,12 +54,12 @@ const AccountMenuItems = ({ onNavigate }: { onNavigate?: () => void }): ReactNod
             <DropdownMenuItem
                 onClick={() => {
                     onNavigate?.();
-                    void logout();
+                    void handleSignOut();
                 }}
                 variant="destructive"
             >
                 <LogOutIcon aria-hidden="true" />
-                {translate("common.logout")}
+                {translate("common.signOut")}
             </DropdownMenuItem>
         </>
     );

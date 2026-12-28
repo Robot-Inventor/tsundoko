@@ -56,10 +56,10 @@ it("pending share is invalidated when another tab signs out", () => {
 });
 
 it("pending share does not revive an in-flight share after sign-out", () => {
-    const startedBeforeLogout = share.getShareVersion();
+    const startedBeforeSignOut = share.getShareVersion();
     share.invalidatePendingShares();
 
-    expect(share.savePendingShare({ url: "https://example.com" }, startedBeforeLogout)).toBeNull();
+    expect(share.savePendingShare({ url: "https://example.com" }, startedBeforeSignOut)).toBeNull();
 });
 
 it("pending share does not let a late response replace a newer share", () => {

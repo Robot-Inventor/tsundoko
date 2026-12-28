@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { loginRedirectTarget } from "./share";
+import { signInRedirectTarget } from "./share";
 
 it.each([
     ["/", "/"],
@@ -13,10 +13,10 @@ it.each([
     ["https://evil.example/", null],
     ["//evil.example/", null],
     ["/\\evil.example/", null],
-    ["/login", null],
+    ["/signin", null],
     ["/unknown", null],
     ["/%73hare?url=x", null],
     [null, null]
-])("loginRedirectTarget maps %s", (input, expected) => {
-    expect(loginRedirectTarget(input)).toBe(expected);
+])("signInRedirectTarget maps %s", (input, expected) => {
+    expect(signInRedirectTarget(input)).toBe(expected);
 });

@@ -7,16 +7,16 @@ import { authErrorMessage } from "../lib/i18n";
 import { hasPendingShare } from "../lib/share";
 import { useTranslation } from "react-i18next";
 
-const LoginPage = (): ReactNode => {
-    const { needsSetup, signupEnabled } = useLoaderData({ from: "/auth/login" });
-    const { redirect } = useSearch({ from: "/auth/login" });
+const SignInPage = (): ReactNode => {
+    const { needsSetup, signUpEnabled } = useLoaderData({ from: "/auth/signin" });
+    const { redirect } = useSearch({ from: "/auth/signin" });
     const { pendingShareId } = useLocation().state;
     const router = useRouter();
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const { t: translate } = useTranslation();
 
-    const login = async (): Promise<void> => {
+    const signIn = async (): Promise<void> => {
         setBusy(true);
         setError(null);
 
@@ -24,7 +24,7 @@ const LoginPage = (): ReactNode => {
             const result = await authClient.signIn.passkey();
 
             if (result.error) {
-                setError(authErrorMessage(result.error, "auth.loginFailed"));
+                setError(authErrorMessage(result.error, "auth.signInFailed"));
             } else {
                 clearAuthState();
                 if (hasPendingShare(pendingShareId)) {
@@ -39,30 +39,30 @@ const LoginPage = (): ReactNode => {
                 }
             }
         } catch {
-            setError(translate("auth.loginFailed"));
+            setError(translate("auth.signInFailed"));
         }
 
         setBusy(false);
     };
 
-    const handleLogin = (): void => {
-        void login();
+    const handleSignIn = (): void => {
+        void signIn();
     };
 
     return (
         <div className="space-y-6">
             <div className="space-y-2">
-                <h1 className="text-xl font-semibold">{translate("auth.loginTitle")}</h1>
-                <p className="text-muted-foreground">{translate("auth.loginDescription")}</p>
+                <h1 className="text-xl font-semibold">{translate("auth.signInTitle")}</h1>
+                <p className="text-muted-foreground">{translate("auth.signInDescription")}</p>
             </div>
-            <Button className="w-full" disabled={busy} onClick={handleLogin}>
-                {translate("auth.loginButton")}
+            <Button className="w-full" disabled={busy} onClick={handleSignIn}>
+                {translate("auth.signInButton")}
             </Button>
-            {needsSetup || signupEnabled ? (
+            {needsSetup || signUpEnabled ? (
                 <p className="text-center text-sm text-muted-foreground">
                     {translate("auth.noAccount")}{" "}
                     <Link className="underline" state={{ pendingShareId }} to="/signup">
-                        {translate("auth.signupLink")}
+                        {translate("auth.signUpLink")}
                     </Link>
                 </p>
             ) : null}
@@ -71,4 +71,4 @@ const LoginPage = (): ReactNode => {
     );
 };
 
-export { LoginPage };
+export { SignInPage };

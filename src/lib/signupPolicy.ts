@@ -24,9 +24,9 @@ const needsSetup = async (): Promise<boolean> => {
     return needsSetupCache && needsSetupCache.expiresAt > now ? needsSetupCache.value : refreshSetupCache(now);
 };
 
-const signupAllowed = async (): Promise<boolean> => (await db.$count(user)) === noAccounts || env.ENABLE_SIGNUP;
+const signUpAllowed = async (): Promise<boolean> => (await db.$count(user)) === noAccounts || env.ENABLE_SIGNUP;
 
 const emailTaken = async (email: string): Promise<boolean> =>
     (await db.$count(user, eq(user.email, email))) > noAccounts;
 
-export { emailTaken, needsSetup, signupAllowed };
+export { emailTaken, needsSetup, signUpAllowed };

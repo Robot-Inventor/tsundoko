@@ -2,7 +2,7 @@ import { type AsyncMutation, authClient, clearAuthState, idParam, queryKeys } fr
 import { apiErrorMessage, authErrorMessage } from "../lib/i18n";
 import { useEffect, useState } from "react";
 import { meClient } from "../lib/tagClient";
-import { signupContextMarker } from "../lib/signupContext";
+import { signUpContextMarker } from "../lib/signUpContext";
 import { type } from "arktype";
 import { useInvalidatingMutation } from "./useAccount";
 import { useLocale } from "./useLocale";
@@ -69,12 +69,12 @@ const useRevokeSession = (): AsyncMutation<void, string> =>
         }
     });
 
-const useSignup = (): AsyncMutation<void, { email: string; name: string }> => {
+const useSignUp = (): AsyncMutation<void, { email: string; name: string }> => {
     const { locale } = useLocale();
 
     return useMutation({
         mutationFn: async ({ email, name }: { email: string; name: string }): Promise<void> => {
-            const response = await fetch("/api/auth/signup-context", {
+            const response = await fetch("/api/auth/sign-up-context", {
                 body: JSON.stringify({ email, locale, name }),
                 headers: {
                     "content-type": "application/json"
@@ -83,16 +83,16 @@ const useSignup = (): AsyncMutation<void, { email: string; name: string }> => {
             });
 
             if (!response.ok) {
-                throw new Error(apiErrorMessage(await response.json().catch(() => null), "signup.startFailed"));
+                throw new Error(apiErrorMessage(await response.json().catch(() => null), "signUp.startFailed"));
             }
 
-            const result = await authClient.passkey.addPasskey({ context: signupContextMarker, createSession: true });
+            const result = await authClient.passkey.addPasskey({ context: signUpContextMarker, createSession: true });
 
-            if (result.error) throw new Error(authErrorMessage(result.error, "auth.signupFailed"));
+            if (result.error) throw new Error(authErrorMessage(result.error, "auth.signUpFailed"));
 
             clearAuthState();
         }
     });
 };
 
-export { useFreshSignIn, type SessionSummary, useSessions, useRevokeOtherSessions, useRevokeSession, useSignup };
+export { useFreshSignIn, type SessionSummary, useSessions, useRevokeOtherSessions, useRevokeSession, useSignUp };

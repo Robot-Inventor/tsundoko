@@ -73,9 +73,6 @@ const pages = {
         label: "page.archive",
         searchLabel: "page.archiveSearch"
     },
-    "/login": {
-        label: "auth.loginTitle"
-    },
     "/reader": {
         label: "page.reader"
     },
@@ -85,8 +82,11 @@ const pages = {
     "/share": {
         label: "bookmark.addTitle"
     },
+    "/signin": {
+        label: "auth.signInTitle"
+    },
     "/signup": {
-        label: "auth.signupTitle"
+        label: "auth.signUpTitle"
     },
     "/tags": {
         label: "page.tags",

@@ -34,7 +34,7 @@ Run `bun run contents:backfill` to re-fetch article bodies for bookmarks saved w
 
 Run `bun run migrate:apply` to apply the latest migrations, and run `bun run build` to produce `dist/`. Then `bun run start` starts the server to serve the built UI and the API together from one process on port 3300. The app needs PostgreSQL and the environment variables above.
 
-On first launch with no accounts, the app asks you to create the first account with an email address, a display name, and a passkey. Later signups are only offered when `ENABLE_SIGNUP=true`.
+On first launch with no accounts, the app asks you to create the first account with an email address, a display name, and a passkey. Later sign-ups are only offered when `ENABLE_SIGNUP=true`.
 
 Keep the `data/` directory across restarts to retain the cached thumbnails and favicons. Health checks are available at `/api/health`.
 

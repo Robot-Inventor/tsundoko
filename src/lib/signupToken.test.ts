@@ -6,7 +6,7 @@ const oneMinuteMs = 60_000;
 const threeMinutesMs = 180_000;
 const sixMinutesMs = 360_000;
 
-const signup = {
+const signUp = {
     email: "a@example.com",
     locale: "en",
     name: "A"
@@ -17,10 +17,10 @@ process.env.BETTER_AUTH_URL = "http://localhost:3300";
 process.env.DATABASE_URL = "postgresql://user:password@127.0.0.1:5432/test";
 vi.resetModules();
 
-const { createSignupToken, readSignupToken, readSignupTokenFromRequest, signupCookieName } =
-    await import("./signupToken");
+const { createSignUpToken, readSignUpToken, readSignUpTokenFromRequest, signUpCookieName } =
+    await import("./signUpToken");
 
-const token = createSignupToken(signup);
+const token = createSignUpToken(signUp);
 
 it("rejects a tampered token", () => {
     const [payload, signature] = token.split(".");
@@ -31,20 +31,20 @@ it("rejects a tampered token", () => {
     const first = signature.slice(firstIndex, oneCharacter);
     const tampered = `${payload}.${first === "a" ? "b" : "a"}${signature.slice(oneCharacter)}`;
 
-    expect(readSignupToken(tampered)).toBeNull();
+    expect(readSignUpToken(tampered)).toBeNull();
 });
 
 it("rejects an expired token", () => {
     vi.useFakeTimers();
     vi.setSystemTime(Date.now() + sixMinutesMs);
 
-    expect(readSignupToken(token)).toBeNull();
+    expect(readSignUpToken(token)).toBeNull();
 
     vi.useRealTimers();
 });
 
 it("accepts a valid token", () => {
-    expect(readSignupToken(token)).toStrictEqual(signup);
+    expect(readSignUpToken(token)).toStrictEqual(signUp);
 });
 
 it("expires within three minutes", () => {
@@ -53,11 +53,11 @@ it("expires within three minutes", () => {
     vi.useFakeTimers();
     vi.setSystemTime(now + oneMinuteMs);
 
-    expect(readSignupToken(token)).not.toBeNull();
+    expect(readSignUpToken(token)).not.toBeNull();
 
     vi.setSystemTime(now + threeMinutesMs);
 
-    expect(readSignupToken(token)).toBeNull();
+    expect(readSignUpToken(token)).toBeNull();
 
     vi.useRealTimers();
 });
@@ -70,8 +70,8 @@ it("reads the token from the cookie and never from the query string", () => {
             }
         });
 
-    expect(readSignupTokenFromRequest(requestWithCookie(signupCookieName))).toStrictEqual(signup);
-    expect(readSignupTokenFromRequest(new Request("https://example.com"))).toBeNull();
-    expect(readSignupTokenFromRequest(new Request(`https://example.com?context=${token}`))).toBeNull();
-    expect(readSignupTokenFromRequest(requestWithCookie("other"))).toBeNull();
+    expect(readSignUpTokenFromRequest(requestWithCookie(signUpCookieName))).toStrictEqual(signUp);
+    expect(readSignUpTokenFromRequest(new Request("https://example.com"))).toBeNull();
+    expect(readSignUpTokenFromRequest(new Request(`https://example.com?context=${token}`))).toBeNull();
+    expect(readSignUpTokenFromRequest(requestWithCookie("other"))).toBeNull();
 });

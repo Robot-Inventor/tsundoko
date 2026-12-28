@@ -7,10 +7,10 @@ import { parse as parseCookie } from "hono/utils/cookie";
 import { setCookie } from "hono/cookie";
 import { type } from "arktype";
 
-const signupCookieName = "signup-context";
+const signUpCookieName = "sign-up-context";
 const tokenTtlMinutes = 2;
 
-const signupTokenTtlSeconds = tokenTtlMinutes * secondsPerMinute;
+const signUpTokenTtlSeconds = tokenTtlMinutes * secondsPerMinute;
 
 const tokenPayload = type({
     email: "string >= 1",
@@ -19,7 +19,7 @@ const tokenPayload = type({
     name: "string >= 1"
 });
 
-type SignupInfo = Omit<typeof tokenPayload.infer, "expiresAt">;
+type SignUpInfo = Omit<typeof tokenPayload.infer, "expiresAt">;
 
 const decodeTokenPayload = type("string")
     .pipe((encoded) => Buffer.from(encoded, "base64url").toString("utf8"))
@@ -29,11 +29,11 @@ const decodeTokenPayload = type("string")
 const sign = (payload: string): string =>
     createHmac("sha256", env.BETTER_AUTH_SECRET).update(payload).digest("base64url");
 
-const createSignupToken = ({ email, locale, name }: SignupInfo): string => {
+const createSignUpToken = ({ email, locale, name }: SignUpInfo): string => {
     const payload = Buffer.from(
         JSON.stringify({
             email,
-            expiresAt: Date.now() + signupTokenTtlSeconds * millisecondsPerSecond,
+            expiresAt: Date.now() + signUpTokenTtlSeconds * millisecondsPerSecond,
             locale,
             name
         })
@@ -42,17 +42,17 @@ const createSignupToken = ({ email, locale, name }: SignupInfo): string => {
     return `${payload}.${sign(payload)}`;
 };
 
-const setSignupCookie = (context: Context, token: string, secure: boolean): void => {
-    setCookie(context, signupCookieName, token, {
+const setSignUpCookie = (context: Context, token: string, secure: boolean): void => {
+    setCookie(context, signUpCookieName, token, {
         httpOnly: true,
-        maxAge: signupTokenTtlSeconds,
+        maxAge: signUpTokenTtlSeconds,
         path: "/",
         sameSite: "Lax",
         secure
     });
 };
 
-const readSignupToken = (token: string): SignupInfo | null => {
+const readSignUpToken = (token: string): SignUpInfo | null => {
     const [payload, signature] = token.split(".");
 
     if (!payload || !signature) return null;
@@ -73,20 +73,20 @@ const readSignupToken = (token: string): SignupInfo | null => {
     };
 };
 
-const readSignupTokenFromRequest = (request: Request | undefined): SignupInfo | null => {
+const readSignUpTokenFromRequest = (request: Request | undefined): SignUpInfo | null => {
     const cookie = request?.headers.get("cookie") ?? "";
-    const token = parseCookie(cookie, signupCookieName)[signupCookieName];
+    const token = parseCookie(cookie, signUpCookieName)[signUpCookieName];
 
-    return token ? readSignupToken(token) : null;
+    return token ? readSignUpToken(token) : null;
 };
 
 export {
-    createSignupToken,
+    createSignUpToken,
     localeSchema,
-    readSignupToken,
-    readSignupTokenFromRequest,
-    setSignupCookie,
-    signupCookieName,
-    type SignupInfo,
-    signupTokenTtlSeconds
+    readSignUpToken,
+    readSignUpTokenFromRequest,
+    setSignUpCookie,
+    signUpCookieName,
+    type SignUpInfo,
+    signUpTokenTtlSeconds
 };

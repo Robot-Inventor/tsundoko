@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { clearAuthState } from "../lib/client";
 import { useCallback } from "react";
 
-const useLoginRedirect = (): (() => void) => {
+const useSignInRedirect = (): (() => void) => {
     const navigate = useNavigate();
     const { href, pathname, search } = useLocation();
     const version = isSharePath(pathname) ? getShareVersion() : null;
@@ -14,7 +14,7 @@ const useLoginRedirect = (): (() => void) => {
             if (!state) return;
 
             clearAuthState();
-            void navigate({ state, to: "/login" });
+            void navigate({ state, to: "/signin" });
 
             return;
         }
@@ -24,9 +24,9 @@ const useLoginRedirect = (): (() => void) => {
             search: {
                 redirect: href
             },
-            to: "/login"
+            to: "/signin"
         });
     }, [href, navigate, search, version]);
 };
 
-export { useLoginRedirect };
+export { useSignInRedirect };

@@ -1,3 +1,3 @@
-const signupContextMarker = "cookie";
+const signUpContextMarker = "cookie";
 
-export { signupContextMarker };
+export { signUpContextMarker };

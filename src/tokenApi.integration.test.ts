@@ -15,7 +15,7 @@ vi.mock("./spaStatic", () => ({
 
 const userId = "user-a";
 const otherUserId = "user-b";
-const staleSigninMilliseconds = 960_000;
+const staleSignInMilliseconds = 960_000;
 const tokenFields = {
     createdAt: "string",
     expiresAt: "string | null",
@@ -96,7 +96,7 @@ it("keeps one user's token hidden from another", async () => {
 });
 
 it("rejects token creation when the sign-in is stale", async () => {
-    const staleApp = await buildApp(userId, new Date(Date.now() - staleSigninMilliseconds));
+    const staleApp = await buildApp(userId, new Date(Date.now() - staleSignInMilliseconds));
     const idsBefore = await listTokenIds(staleApp);
 
     const response = await postToken(staleApp, testTokenBody);

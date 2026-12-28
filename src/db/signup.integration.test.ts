@@ -4,7 +4,7 @@ import { setupTestDatabase } from "./testDatabase";
 
 const getDatabase = setupTestDatabase([]);
 
-describe("initial signup", () => {
+describe("initial sign-up", () => {
     it("allows only one claim", async () => {
         const database = getDatabase();
         const guard = {
@@ -18,10 +18,10 @@ describe("initial signup", () => {
         await expect(database.insert(verification).values({ ...guard, id: crypto.randomUUID() })).rejects.toThrow();
     });
 
-    it("allows the first account only, unless signups are enabled", async () => {
-        const { signupAllowed } = await import("../lib/signupPolicy");
+    it("allows the first account only, unless sign-ups are enabled", async () => {
+        const { signUpAllowed } = await import("../lib/signUpPolicy");
 
-        expect(await signupAllowed()).toBe(true);
+        expect(await signUpAllowed()).toBe(true);
 
         await getDatabase().insert(user).values({
             email: "a@example.com",
@@ -29,12 +29,12 @@ describe("initial signup", () => {
             name: "A"
         });
 
-        expect(await signupAllowed()).toBe(false);
+        expect(await signUpAllowed()).toBe(false);
 
         vi.stubEnv("ENABLE_SIGNUP", "true");
         vi.resetModules();
-        const reloaded = await import("../lib/signupPolicy");
+        const reloaded = await import("../lib/signUpPolicy");
 
-        expect(await reloaded.signupAllowed()).toBe(true);
+        expect(await reloaded.signUpAllowed()).toBe(true);
     });
 });

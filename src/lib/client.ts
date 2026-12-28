@@ -125,7 +125,7 @@ const authClient = createAuthClient({
     plugins: [passkeyClient()]
 });
 
-const authStatus = type({ needsSetup: "boolean", signupEnabled: "boolean" });
+const authStatus = type({ needsSetup: "boolean", signUpEnabled: "boolean" });
 
 type AuthState = typeof authStatus.infer & { signedIn: boolean };
 
@@ -144,8 +144,8 @@ const getAuthState = (): Promise<AuthState> =>
 
             return {
                 needsSetup: status.needsSetup,
-                signedIn: Boolean(session.data?.session),
-                signupEnabled: status.signupEnabled
+                signUpEnabled: status.signUpEnabled,
+                signedIn: Boolean(session.data?.session)
             };
         },
         queryKey: queryKeys.auth

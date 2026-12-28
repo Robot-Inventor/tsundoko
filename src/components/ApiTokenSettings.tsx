@@ -3,7 +3,7 @@ import { CreateTokenDialog, CreatedTokenDialog } from "./CreateTokenDialog";
 import { DeleteTokenDialog, TokenListItem } from "./TokenList";
 import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
-import { ReloginBanner } from "./ReloginBanner";
+import { SignInAgainBanner } from "./SignInAgainBanner";
 import { useAccountContext } from "../hooks/useAccount";
 import { useApiTokens } from "./useApiTokens";
 import { useFreshSignIn } from "../hooks/useSessions";
@@ -25,8 +25,8 @@ const ApiTokenSettings = (): ReactNode => {
                 <p className="text-sm text-muted-foreground">{translate("settings.tokenDescription")}</p>
             </div>
             {account && !createAllowed ? (
-                <ReloginBanner
-                    actionLabel={translate("settings.tokenRelogin")}
+                <SignInAgainBanner
+                    actionLabel={translate("settings.tokenSignInAgain")}
                     message={translate("settings.tokenReauthenticate")}
                 />
             ) : null}

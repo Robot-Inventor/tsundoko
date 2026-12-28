@@ -1,6 +1,6 @@
 import { apiError, httpStatus, requestBodyLimit } from "./lib/http";
-import { createSignupToken, localeSchema, setSignupCookie } from "./lib/signupToken";
-import { needsSetup, signupAllowed } from "./lib/signupPolicy";
+import { createSignUpToken, localeSchema, setSignUpCookie } from "./lib/signUpToken";
+import { needsSetup, signUpAllowed } from "./lib/signUpPolicy";
 import { Hono } from "hono";
 import { auth } from "./lib/auth";
 import { createRateLimit } from "./lib/serverNetwork";
@@ -19,7 +19,7 @@ interface AuthEnv {
 const requireAuth = defineMiddleware<AuthEnv>(async (context, next) => {
     const session = await auth.api.getSession({ headers: context.req.raw.headers });
 
-    if (!session) return context.json(apiError("auth.loginRequired"), httpStatus.unauthorized);
+    if (!session) return context.json(apiError("auth.signInRequired"), httpStatus.unauthorized);
 
     context.set("sessionStartedAt", new Date(session.session.createdAt));
     context.set("sessionToken", session.session.token);
@@ -28,7 +28,7 @@ const requireAuth = defineMiddleware<AuthEnv>(async (context, next) => {
     return next();
 });
 
-const signupRequest = type({
+const signUpRequest = type({
     email: type("string.trim").to("string.email"),
     locale: localeSchema,
     name: type("string.trim").to("string >= 1")
@@ -46,24 +46,24 @@ const authApi = new Hono()
     .get("/api/auth/status", authRateLimit, async (context) => {
         context.header("Cache-Control", "no-store");
 
-        return context.json({ needsSetup: await needsSetup(), signupEnabled: env.ENABLE_SIGNUP }, httpStatus.ok);
+        return context.json({ needsSetup: await needsSetup(), signUpEnabled: env.ENABLE_SIGNUP }, httpStatus.ok);
     })
-    .post("/api/auth/signup-context", authRateLimit, requestBodyLimit("auth.tooLong"), async (context) => {
+    .post("/api/auth/sign-up-context", authRateLimit, requestBodyLimit("auth.tooLong"), async (context) => {
         context.header("Cache-Control", "no-store");
 
-        const parsed = signupRequest(await context.req.json().catch(() => null));
+        const parsed = signUpRequest(await context.req.json().catch(() => null));
 
         if (parsed instanceof type.errors) {
-            return context.json(apiError("auth.invalidSignupInput"), httpStatus.badRequest);
+            return context.json(apiError("auth.invalidSignUpInput"), httpStatus.badRequest);
         }
 
-        if (!(await signupAllowed())) {
-            return context.json(apiError("auth.signupClosed"), httpStatus.forbidden);
+        if (!(await signUpAllowed())) {
+            return context.json(apiError("auth.signUpClosed"), httpStatus.forbidden);
         }
 
-        setSignupCookie(
+        setSignUpCookie(
             context,
-            createSignupToken({
+            createSignUpToken({
                 email: parsed.email.toLowerCase(),
                 locale: parsed.locale,
                 name: parsed.name

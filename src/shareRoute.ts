@@ -55,7 +55,7 @@ const shareRoute = createRoute({
         redirect({
             state: pending ?? {},
             throw: true,
-            to: state.needsSetup ? "/signup" : "/login"
+            to: state.needsSetup ? "/signup" : "/signin"
         });
     },
     component: SharePage,
