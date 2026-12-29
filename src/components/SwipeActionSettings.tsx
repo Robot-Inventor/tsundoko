@@ -39,15 +39,15 @@ const SwipeActionSettings = (): ReactNode => {
     ] as const;
 
     return (
-        <div className="space-y-2">
+        <div className="space-y-3 py-4">
             <p className="text-sm font-medium">{translate("settings.swipeActionLabel")}</p>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-3">
                 {selects.map((select) => (
-                    <div className="space-y-1" key={select.field}>
-                        <p className="text-xs text-muted-foreground">{select.label}</p>
+                    <div className="space-y-1.5" key={select.field}>
+                        <p className="text-sm text-muted-foreground">{select.label}</p>
                         <OptionSelect
                             ariaLabel={select.label}
-                            className="w-36"
+                            className="w-full"
                             items={options}
                             onValueChange={(value) => {
                                 change(select.field, value);

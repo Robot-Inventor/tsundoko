@@ -12,11 +12,11 @@ const AccountLanguageSettings = (): ReactNode => {
     const { t: translate } = useTranslation();
 
     return (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm font-medium">{translate("settings.languageLabel")}</p>
             <OptionSelect
                 ariaLabel={translate("settings.languageLabel")}
-                className="w-40"
+                className="w-full sm:w-40"
                 items={
                     [
                         {
