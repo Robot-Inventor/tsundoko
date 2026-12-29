@@ -18,8 +18,8 @@ const AppWorkspace = ({
     const bookmarkActions = useBookmarkActionsState();
 
     return (
-        <div className="flex min-h-[calc(100dvh_-_3.5rem_-_env(safe-area-inset-top))]">
-            <aside className="sticky top-[calc(3.5rem_+_env(safe-area-inset-top))] hidden h-[calc(100dvh_-_3.5rem_-_env(safe-area-inset-top))] w-56 shrink-0 flex-col overflow-y-auto border-e bg-sidebar text-sidebar-foreground md:flex dark:[--sidebar:oklch(0.105_0_0)] dark:[--sidebar-accent:oklch(0.195_0_0)]">
+        <div className="flex min-h-[calc(100dvh_-_3.5rem_-_env(safe-area-inset-top))] md:bg-sidebar">
+            <aside className="sticky top-[calc(3.5rem_+_env(safe-area-inset-top))] hidden h-[calc(100dvh_-_3.5rem_-_env(safe-area-inset-top))] w-56 shrink-0 flex-col overflow-y-auto text-sidebar-foreground md:flex">
                 <MainNavigation
                     homeLinkRef={desktopHomeLink}
                     onEditTag={onEditTag}
@@ -32,7 +32,7 @@ const AppWorkspace = ({
                     </div>
                 )}
             </aside>
-            <main className="min-w-0 flex-1 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] md:p-6 md:pb-6">
+            <main className="min-w-0 flex-1 bg-background p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] md:mt-2 md:rounded-tl-xl md:p-6 md:pb-6">
                 <SearchContext value={search}>
                     <BookmarkActionsContext value={bookmarkActions}>
                         <Outlet />
