@@ -38,20 +38,10 @@ const ReaderModeSettings = (): ReactNode => {
 
     return (
         <div className="flex items-center justify-between gap-4 py-4">
-            <div className="space-y-1">
-                <label className="block cursor-pointer text-sm font-medium" htmlFor="reader-mode">
-                    {translate("settings.readerModeLabel")}
-                </label>
-                <p className="text-sm text-muted-foreground" id="reader-mode-description">
-                    {translate("settings.readerModeDescription")}
-                </p>
-            </div>
-            <Switch
-                aria-describedby="reader-mode-description"
-                checked={checked}
-                id="reader-mode"
-                onCheckedChange={change}
-            />
+            <label className="block cursor-pointer text-sm font-medium" htmlFor="reader-mode">
+                {translate("settings.readerModeLabel")}
+            </label>
+            <Switch checked={checked} id="reader-mode" onCheckedChange={change} />
         </div>
     );
 };
