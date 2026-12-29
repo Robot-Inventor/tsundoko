@@ -24,13 +24,17 @@ const TokenListItem = ({ editAllowed, onDelete, onEdit, onReauthenticate, token 
     const unknownDate = translate("common.unknownDate");
     const neverUsed = translate("common.neverUsed");
 
-    const description = [
-        translate("settings.tokenCreatedAt", { date: formatDateTime(locale, token.createdAt, unknownDate) }),
-        token.expiresAt
-            ? translate("settings.tokenExpiresAt", { date: formatDateTime(locale, token.expiresAt, unknownDate) })
-            : translate("settings.tokenNeverExpires"),
-        translate("common.lastUsedAt", { date: formatDateTime(locale, token.lastRequest, neverUsed) })
-    ].join(" · ");
+    const createdAt = translate("common.createdAt", {
+        date: formatDateTime(locale, token.createdAt, unknownDate)
+    });
+
+    const expiresAt = token.expiresAt
+        ? translate("settings.tokenExpiresAt", { date: formatDateTime(locale, token.expiresAt, unknownDate) })
+        : translate("settings.tokenNeverExpires");
+
+    const lastUsedAt = translate("common.lastUsedAt", {
+        date: formatDateTime(locale, token.lastRequest, neverUsed)
+    });
 
     const permissions = token.permissions.bookmarks
         .map((action) => translate(tokenPermissionLabelKeys[action]))
@@ -69,7 +73,9 @@ const TokenListItem = ({ editAllowed, onDelete, onEdit, onReauthenticate, token 
             <p className="text-xs text-muted-foreground">
                 {token.start ?? ""}… · {permissions}
             </p>
-            <p className="text-xs text-muted-foreground">{description}</p>
+            <p className="whitespace-nowrap text-xs text-muted-foreground">{createdAt}</p>
+            <p className="whitespace-nowrap text-xs text-muted-foreground">{expiresAt}</p>
+            <p className="whitespace-nowrap text-xs text-muted-foreground">{lastUsedAt}</p>
         </ListItemRow>
     );
 };
