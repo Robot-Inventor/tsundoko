@@ -19,7 +19,7 @@ const AppWorkspace = ({
 
     return (
         <div className="flex min-h-[calc(100dvh_-_3.5rem_-_env(safe-area-inset-top))]">
-            <aside className="sticky top-[calc(3.5rem_+_env(safe-area-inset-top))] hidden h-[calc(100dvh_-_3.5rem_-_env(safe-area-inset-top))] w-56 shrink-0 flex-col overflow-y-auto border-e bg-sidebar text-sidebar-foreground md:flex">
+            <aside className="sticky top-[calc(3.5rem_+_env(safe-area-inset-top))] hidden h-[calc(100dvh_-_3.5rem_-_env(safe-area-inset-top))] w-56 shrink-0 flex-col overflow-y-auto border-e bg-sidebar text-sidebar-foreground md:flex dark:[--sidebar:oklch(0.105_0_0)] dark:[--sidebar-accent:oklch(0.195_0_0)]">
                 <MainNavigation
                     homeLinkRef={desktopHomeLink}
                     onEditTag={onEditTag}
