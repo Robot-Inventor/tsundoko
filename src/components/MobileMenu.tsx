@@ -42,7 +42,7 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
                 aria-label={translate("common.openMenu")}
                 render=<Button
                     className={cn(
-                        "size-11 transition-opacity duration-200 md:hidden motion-reduce:transition-none",
+                        "size-11 transition-opacity duration-200 md:hidden md:hover:bg-sidebar-accent motion-reduce:transition-none",
                         searchOpen && "pointer-events-none opacity-0"
                     )}
                     inert={searchOpen}

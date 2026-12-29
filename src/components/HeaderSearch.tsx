@@ -47,7 +47,7 @@ const HeaderSearch = ({ search, visible }: { search: UseSearchResult; visible: b
             <Button
                 aria-label={label}
                 className={cn(
-                    "ms-auto size-11 transition-[opacity,rotate,scale] duration-200 ease-out md:hidden motion-reduce:transition-none",
+                    "ms-auto size-11 transition-[opacity,rotate,scale] duration-200 ease-out md:hidden md:hover:bg-sidebar-accent motion-reduce:transition-none",
                     active ? "rotate-0 scale-100 opacity-100" : "rotate-90 scale-50 opacity-0"
                 )}
                 inert={!active}
