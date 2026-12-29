@@ -2,7 +2,7 @@ import { type CreatedApiToken, TokenRequestError } from "../lib/tagClient";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { type ExpiryOption, defaultExpiry, maximumExpiryDays, minimumExpiryDays } from "./tokenExpiry";
 import { type ReactNode, useState } from "react";
-import { type TokenAction, normalizeTokenPermissions } from "../lib/tokenPermissions";
+import { type TokenAction, normalizeTokenPermissions, toggleTokenAction } from "../lib/tokenPermissions";
 import { TokenExpiryFields, TokenNameField, TokenPermissionFields } from "./TokenFields";
 import { notifyError, notifySuccess } from "../lib/client";
 import { Button } from "./ui/button";
@@ -83,11 +83,7 @@ const CreateTokenDialog = ({ onClose, onCreated, open }: CreateTokenDialogProps)
                     <TokenPermissionFields
                         actions={actions}
                         toggleAction={(action, checked) => {
-                            setActions((previous) => {
-                                const remaining = previous.filter((selected) => selected !== action);
-
-                                return checked ? [...remaining, action] : remaining;
-                            });
+                            setActions((previous) => toggleTokenAction(previous, action, checked));
                         }}
                     />
                     <TokenExpiryFields

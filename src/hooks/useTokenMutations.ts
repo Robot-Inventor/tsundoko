@@ -1,10 +1,23 @@
+import {
+    type ApiToken,
+    type CreateTokenRequest,
+    type CreatedApiToken,
+    type UpdateTokenRequest,
+    createToken,
+    deleteToken,
+    updateToken
+} from "../lib/tagClient";
 import { type AsyncMutation, queryKeys } from "../lib/client";
-import { type CreateTokenRequest, type CreatedApiToken, createToken, deleteToken } from "../lib/tagClient";
 import { useInvalidatingMutation } from "./useAccount";
 
 const useCreateToken = (): AsyncMutation<CreatedApiToken, CreateTokenRequest> =>
     useInvalidatingMutation(queryKeys.tokens, createToken);
 
+const useUpdateToken = (): AsyncMutation<ApiToken, { id: string } & UpdateTokenRequest> =>
+    useInvalidatingMutation(queryKeys.tokens, ({ id, ...input }: { id: string } & UpdateTokenRequest) =>
+        updateToken(id, input)
+    );
+
 const useDeleteToken = (): AsyncMutation<void, string> => useInvalidatingMutation(queryKeys.tokens, deleteToken);
 
-export { useCreateToken, useDeleteToken };
+export { useCreateToken, useDeleteToken, useUpdateToken };
