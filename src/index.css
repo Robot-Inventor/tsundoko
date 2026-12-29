@@ -181,27 +181,12 @@ html:has([data-reader-gesture]) {
     inset: 0;
 }
 
-:root:active-view-transition-type(reader-close-scrolled) [data-reader-card-source] {
+:root:active-view-transition-type(reader-close) [data-reader-card-source] {
     view-transition-name: none;
 }
 
-:root:active-view-transition-type(reader-close-scrolled) [data-reader-card-source]::before {
+:root:active-view-transition-type(reader-close) [data-reader-card-source]::before {
     view-transition-name: reader-card;
-}
-
-:root:active-view-transition-type(reader-close-scrolled)::view-transition-old(reader-card) {
-    animation-name: reader-close-surface-out;
-}
-
-@keyframes reader-close-surface-out {
-    from {
-        opacity: 1;
-        box-shadow: 0 0 48px rgb(0 0 0 / 45%);
-    }
-    to {
-        opacity: 0;
-        box-shadow: 0 0 0 rgb(0 0 0 / 0%);
-    }
 }
 
 ::view-transition-old(reader-card) {
@@ -211,10 +196,16 @@ html:has([data-reader-gesture]) {
 }
 
 /* object-fit: none paints the pane at natural size, overflowing the group on both sides, and the
-   group does not clip by default; clip it so the surface expands from the card within the morphing
-   box instead of painting leftwards over the sidebar for cards left of the pane's center. */
-:root:has([data-reader-pane])::view-transition-group(reader-card) {
+   group does not clip by default; clip it so the surface stays within the morphing box between the
+   card and the pane instead of painting over the sidebar for cards left of the pane's center. */
+:root:active-view-transition::view-transition-group(reader-card) {
     overflow: clip;
+}
+
+/* While the surface shrinks it keeps a soft shadow, so its edges stay visible over the incoming
+   list; a drop shadow on the group is painted outside the clip and fades with the surface. */
+:root:active-view-transition-type(reader-close-scrolled)::view-transition-group(reader-card) {
+    filter: drop-shadow(0 0 48px rgb(0 0 0 / 45%));
 }
 
 /* Mobile cards have no background, so dim the list to keep the shrinking surface visible. */

@@ -37,7 +37,9 @@ const router = createRouter({
             document.documentElement.toggleAttribute("data-reader-cap", !toReader || shouldCapReaderPane(toKey));
             if (fromReader === null || fromReader === toReader) return false;
 
-            return fromReader && prepareReaderSurfaceCapture() ? ["reader-close-scrolled"] : [];
+            if (!fromReader) return [];
+
+            return prepareReaderSurfaceCapture() ? ["reader-close", "reader-close-scrolled"] : ["reader-close"];
         }
     },
     getScrollRestorationKey: (location) =>
