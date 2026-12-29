@@ -19,6 +19,8 @@ interface ReaderTouchOptions {
     returnToRest: () => void;
     setPaneDirection: (direction: gestures.NeighborDirection) => void;
     setPullingDown: (pulling: boolean) => void;
+    setPullingUp: (pulling: boolean) => void;
+    setPullUpArmed: (armed: boolean) => void;
     suppressClick: React.RefObject<boolean>;
 }
 
@@ -45,6 +47,11 @@ const onTouchStart = (event: TouchEvent, options: ReaderTouchOptions): void => {
 
     suppressClick.current = false;
     gesture.current = {
+        atScrollBottomAtStart: gestures.isAtScrollBottom(
+            window.scrollY,
+            window.innerHeight,
+            document.documentElement.scrollHeight
+        ),
         axis: null,
         identifier: touch.identifier,
         startX: touch.clientX,
@@ -52,13 +59,7 @@ const onTouchStart = (event: TouchEvent, options: ReaderTouchOptions): void => {
     };
 };
 
-const claimAxis = (
-    current: gestures.ActiveGesture,
-    axis: gestures.ActiveGesture["axis"],
-    options: ReaderTouchOptions
-): boolean => {
-    if (!axis) return false;
-
+const claimAxis = (current: gestures.ActiveGesture, axis: gestures.GestureAxis, options: ReaderTouchOptions): void => {
     current.axis = axis;
     options.suppressClick.current = true;
     options.applyTransition(true);
@@ -67,40 +68,31 @@ const claimAxis = (
         options.setPullingDown(true);
     }
 
-    return true;
+    if (axis === "pullUp") {
+        options.setPullingUp(true);
+    }
 };
 
-const onTouchMove = (event: TouchEvent, options: ReaderTouchOptions): void => {
-    const { applyOffset, applyPaneScroll, callbacks, gesture, setPaneDirection } = options;
-    const { current } = gesture;
-    const touch = current && gestures.touchByIdentifier(event, current.identifier);
-
-    if (!current || !touch) return;
-
-    const deltaX = touch.clientX - current.startX;
-    const deltaY = touch.clientY - current.startY;
-
-    if (event.cancelable && gestures.shouldClaimNativePull(deltaX, deltaY, window.scrollY <= restingOffsetPx)) {
+const applyVerticalMove = (event: TouchEvent, deltaY: number, options: ReaderTouchOptions): void => {
+    if (event.cancelable) {
         event.preventDefault();
     }
 
-    if (
-        current.axis === null &&
-        !claimAxis(current, gestures.resolveAxis(deltaX, deltaY, window.scrollY <= restingOffsetPx), options)
-    ) {
-        return;
+    options.applyOffset(restingOffsetPx, Math.max(deltaY, restingOffsetPx));
+};
+
+const applyPullUpMove = (event: TouchEvent, deltaY: number, options: ReaderTouchOptions): void => {
+    if (event.cancelable) {
+        event.preventDefault();
     }
 
-    if (current.axis === "vertical") {
-        if (event.cancelable) {
-            event.preventDefault();
-        }
+    const offsetY = gestures.clampPullUpOffset(deltaY, window.innerHeight);
+    options.applyOffset(restingOffsetPx, offsetY);
+    options.setPullUpArmed(gestures.isPullUpArmed(offsetY));
+};
 
-        applyOffset(restingOffsetPx, Math.max(deltaY, restingOffsetPx));
-
-        return;
-    }
-
+const applyHorizontalMove = (deltaX: number, options: ReaderTouchOptions): void => {
+    const { applyOffset, applyPaneScroll, callbacks, setPaneDirection } = options;
     const direction = deltaX < restingOffsetPx ? "next" : "prev";
     const hasNeighbor = direction === "next" ? callbacks.current.hasNext : callbacks.current.hasPrev;
 
@@ -109,11 +101,75 @@ const onTouchMove = (event: TouchEvent, options: ReaderTouchOptions): void => {
     applyOffset(hasNeighbor ? deltaX : deltaX * gestures.edgeResistance, restingOffsetPx);
 };
 
+const getScrollEdges = (): gestures.ScrollEdges => ({
+    atBottom: gestures.isAtScrollBottom(window.scrollY, window.innerHeight, document.documentElement.scrollHeight),
+    atTop: window.scrollY <= restingOffsetPx
+});
+
+const applyClaimedMove = (
+    event: TouchEvent,
+    { axis, deltaX, deltaY }: { axis: gestures.GestureAxis; deltaX: number; deltaY: number },
+    options: ReaderTouchOptions
+): void => {
+    if (axis === "vertical") {
+        applyVerticalMove(event, deltaY, options);
+
+        return;
+    }
+
+    if (axis === "pullUp") {
+        applyPullUpMove(event, deltaY, options);
+
+        return;
+    }
+
+    applyHorizontalMove(deltaX, options);
+};
+
+const onTouchMove = (event: TouchEvent, options: ReaderTouchOptions): void => {
+    const { current } = options.gesture;
+    const touch = current && gestures.touchByIdentifier(event, current.identifier);
+
+    if (!current || !touch) return;
+
+    const deltaX = touch.clientX - current.startX;
+    const deltaY = touch.clientY - current.startY;
+    const scrollEdges = getScrollEdges();
+
+    if (event.cancelable && gestures.shouldClaimNativePull(deltaX, deltaY, scrollEdges)) {
+        event.preventDefault();
+    }
+
+    const axis = current.axis ?? gestures.resolveAxis(deltaX, deltaY, scrollEdges);
+
+    if (axis === null) return;
+
+    if (current.axis === null) {
+        claimAxis(current, axis, options);
+
+        if (axis === "pullUp" && !current.atScrollBottomAtStart) {
+            current.startY = touch.clientY;
+
+            return;
+        }
+    }
+
+    applyClaimedMove(event, { axis, deltaX, deltaY }, options);
+};
+
 const finishTouch = (action: gestures.ReleaseAction, width: number, options: ReaderTouchOptions): void => {
     const { callbacks, commit, paneRef, reset, returnToRest } = options;
     if (action === "close") {
         commit(restingOffsetPx, window.innerHeight, () => {
             callbacks.current.onClose();
+        });
+
+        return;
+    }
+
+    if (action === "pullUp") {
+        commit(restingOffsetPx, -window.innerHeight, () => {
+            callbacks.current.onArchiveAction();
         });
 
         return;

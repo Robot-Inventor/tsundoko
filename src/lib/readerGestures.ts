@@ -8,7 +8,13 @@ const viewportTop = 0;
 const dragActivationPx = 8;
 const nativeClaimSlopPx = 4;
 const commitRatio = 0.25;
-const closeCommitRatio = 0.2;
+const verticalCommitRatio = 0.2;
+const relatedArticleItemHeightPx = 76;
+const pullUpCommitItems = 1.5;
+const pullUpCommitPx = relatedArticleItemHeightPx * pullUpCommitItems;
+const pullUpIconRatio = 0.5;
+const pullUpIconPx = pullUpCommitPx * pullUpIconRatio;
+const scrollBottomTolerancePx = 1;
 const edgeResistance = 0.3;
 
 const getReaderScrollOffset = (bookmarkId: string | null): number =>
@@ -93,15 +99,16 @@ const prepareReaderSurfaceCapture = (): boolean => {
     return true;
 };
 
-type GestureAxis = "horizontal" | "vertical";
+type GestureAxis = "horizontal" | "pullUp" | "vertical";
 
 type GesturePhase = "committing" | "idle" | "returning";
 
 type NeighborDirection = "next" | "prev";
 
-type ReleaseAction = "close" | "next" | "prev" | "rest";
+type ReleaseAction = "close" | "next" | "prev" | "pullUp" | "rest";
 
 interface ActiveGesture {
+    atScrollBottomAtStart: boolean;
     axis: GestureAxis | null;
     identifier: number;
     startX: number;
@@ -112,6 +119,7 @@ interface ReaderGestureOptions {
     getNeighborOffset: (direction: NeighborDirection) => number;
     hasNext: boolean;
     hasPrev: boolean;
+    onArchiveAction: () => void;
     onClose: () => void;
     onNext: () => void;
     onPrev: () => void;
@@ -123,6 +131,8 @@ interface ReaderGestureState {
     paneDirection: NeighborDirection | null;
     paneRef: RefObject<HTMLDivElement | null>;
     pullingDown: boolean;
+    pullingUp: boolean;
+    pullUpArmed: boolean;
     reset: () => void;
 }
 
@@ -147,17 +157,38 @@ const insideHorizontalScroller = (target: EventTarget | null, container: Element
     return false;
 };
 
-const resolveAxis = (deltaX: number, deltaY: number, atScrollTop: boolean): GestureAxis | null => {
+interface ScrollEdges {
+    atBottom: boolean;
+    atTop: boolean;
+}
+
+const isAtScrollBottom = (scrollY: number, innerHeight: number, scrollHeight: number): boolean =>
+    scrollY + innerHeight >= scrollHeight - scrollBottomTolerancePx;
+
+const clampPullUpOffset = (deltaY: number, height: number): number => Math.max(Math.min(deltaY, topOffset), -height);
+
+const isPullUpArmed = (offsetY: number): boolean => -offsetY >= pullUpIconPx;
+
+const resolveAxis = (deltaX: number, deltaY: number, { atBottom, atTop }: ScrollEdges): GestureAxis | null => {
     const horizontal = Math.abs(deltaX) > dragActivationPx && Math.abs(deltaX) > Math.abs(deltaY);
-    const vertical = atScrollTop && deltaY > dragActivationPx && Math.abs(deltaY) > Math.abs(deltaX);
 
     if (horizontal) return "horizontal";
 
-    return vertical ? "vertical" : null;
+    const verticalDominant = Math.abs(deltaY) > Math.abs(deltaX);
+    const closing = atTop && deltaY > dragActivationPx && verticalDominant;
+    const archiving = atBottom && deltaY < -dragActivationPx && verticalDominant;
+
+    if (closing) return "vertical";
+
+    return archiving ? "pullUp" : null;
 };
 
-const shouldClaimNativePull = (deltaX: number, deltaY: number, atScrollTop: boolean): boolean =>
-    atScrollTop && deltaY > nativeClaimSlopPx && Math.abs(deltaY) > Math.abs(deltaX);
+const shouldClaimNativePull = (deltaX: number, deltaY: number, { atBottom, atTop }: ScrollEdges): boolean => {
+    const downward = atTop && deltaY > nativeClaimSlopPx;
+    const upward = atBottom && deltaY < -nativeClaimSlopPx;
+
+    return Math.abs(deltaY) > Math.abs(deltaX) && (downward || upward);
+};
 
 const resolveRelease = ({
     axis,
@@ -172,7 +203,9 @@ const resolveRelease = ({
     offsetY: number;
     width: number;
 }): ReleaseAction => {
-    if (axis === "vertical") return offsetY >= height * closeCommitRatio ? "close" : "rest";
+    if (axis === "vertical") return offsetY >= height * verticalCommitRatio ? "close" : "rest";
+
+    if (axis === "pullUp") return offsetY <= -pullUpCommitPx ? "pullUp" : "rest";
 
     if (offsetX <= -width * commitRatio) return "next";
 
@@ -183,15 +216,20 @@ const resolveRelease = ({
 
 export {
     type ActiveGesture,
+    clampPullUpOffset,
     clearReaderScrollOffsets,
     edgeResistance,
+    type GestureAxis,
     type GesturePhase,
     getReaderScrollOffset,
     insideHorizontalScroller,
+    isAtScrollBottom,
+    isPullUpArmed,
     isReaderTransitionSource,
     markReaderTransitionSource,
     type NeighborDirection,
     prepareReaderSurfaceCapture,
+    pullUpIconPx,
     type ReaderGestureOptions,
     type ReaderGestureState,
     type ReleaseAction,
@@ -200,6 +238,7 @@ export {
     resolveRelease,
     revertReaderSurfaceCapture,
     saveReaderScrollOffset,
+    type ScrollEdges,
     shouldCapReaderPane,
     shouldClaimNativePull,
     syncReaderScrolledMark,

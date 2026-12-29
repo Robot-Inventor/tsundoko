@@ -19,17 +19,33 @@ interface BookmarkActionsValue {
 
 const BookmarkActionsContext = createContext<BookmarkActionsValue | null>(null);
 
-const useBookmarkActionCache = (
-    queryClient: QueryClient
-): readonly [
+type BookmarkActionCache = readonly [
     React.RefObject<Map<string, bookmark.PendingBookmarkAction>>,
     React.RefObject<readonly bookmark.QuerySnapshot[] | null>,
+    React.RefObject<readonly bookmark.ContentSnapshot[] | null>,
     () => void,
     (next: Bookmark) => void,
     (action: bookmark.PendingBookmarkAction) => void
-] => {
+];
+
+const applyActionToBaseSnapshots = (
+    baseSnapshotRef: React.RefObject<readonly bookmark.QuerySnapshot[] | null>,
+    baseContentSnapshotRef: React.RefObject<readonly bookmark.ContentSnapshot[] | null>,
+    action: bookmark.PendingBookmarkAction
+): void => {
+    if (baseSnapshotRef.current) {
+        baseSnapshotRef.current = bookmark.applyActionToSnapshots(baseSnapshotRef.current, action);
+    }
+
+    if (baseContentSnapshotRef.current) {
+        baseContentSnapshotRef.current = bookmark.applyActionToContentSnapshots(baseContentSnapshotRef.current, action);
+    }
+};
+
+const useBookmarkActionCache = (queryClient: QueryClient): BookmarkActionCache => {
     const pending = useRef(new Map<string, bookmark.PendingBookmarkAction>());
     const baseSnapshotRef = useRef<readonly bookmark.QuerySnapshot[] | null>(null);
+    const baseContentSnapshotRef = useRef<readonly bookmark.ContentSnapshot[] | null>(null);
     const searchesStale = useRef(false);
 
     const invalidateStaleSearches = useCallback((): void => {
@@ -47,6 +63,10 @@ const useBookmarkActionCache = (
         if (!base) return;
 
         bookmark.restoreBookmarkLists(queryClient, base);
+        if (baseContentSnapshotRef.current) {
+            bookmark.restoreBookmarkContents(queryClient, baseContentSnapshotRef.current);
+        }
+
         pending.current.forEach((action) => {
             bookmark.applyOptimisticAction(queryClient, action);
         });
@@ -69,6 +89,10 @@ const useBookmarkActionCache = (
             if (pending.current.get(action.bookmark.id) !== action) {
                 if (!pending.current.has(action.bookmark.id)) {
                     void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
+
+                    if (action.kind !== "delete") {
+                        void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkContent(action.bookmark.id) });
+                    }
                 }
 
                 return;
@@ -78,11 +102,10 @@ const useBookmarkActionCache = (
 
             if (action.kind !== "delete") {
                 searchesStale.current = true;
+                void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkContent(action.bookmark.id) });
             }
 
-            if (baseSnapshotRef.current) {
-                baseSnapshotRef.current = bookmark.applyActionToSnapshots(baseSnapshotRef.current, action);
-            }
+            applyActionToBaseSnapshots(baseSnapshotRef, baseContentSnapshotRef, action);
 
             if (pending.current.size) {
                 rebuild();
@@ -91,6 +114,7 @@ const useBookmarkActionCache = (
             }
 
             baseSnapshotRef.current = null;
+            baseContentSnapshotRef.current = null;
             bookmark.applyOptimisticAction(queryClient, action);
             invalidateStaleSearches();
 
@@ -112,12 +136,14 @@ const useBookmarkActionCache = (
         [rebuild]
     );
 
-    return [pending, baseSnapshotRef, rebuild, refreshPendingBookmark, mutate] as const;
+    return [pending, baseSnapshotRef, baseContentSnapshotRef, rebuild, refreshPendingBookmark, mutate] as const;
 };
 
 const useBookmarkActionsState = (): BookmarkActionsValue => {
     const queryClient = useQueryClient();
-    const [pending, baseSnapshotRef, rebuild, refreshPendingBookmark, mutate] = useBookmarkActionCache(queryClient);
+    const [pending, baseSnapshotRef, baseContentSnapshotRef, rebuild, refreshPendingBookmark, mutate] =
+        useBookmarkActionCache(queryClient);
+
     const toastOwner = useRef<bookmark.PendingBookmarkAction | null>(null);
 
     const undo = useCallback(
@@ -130,12 +156,13 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
 
             if (!pending.current.size) {
                 baseSnapshotRef.current = null;
+                baseContentSnapshotRef.current = null;
             }
 
             toastOwner.current = null;
             appToastManager.close(actionToastId);
         },
-        [baseSnapshotRef, pending, rebuild]
+        [baseContentSnapshotRef, baseSnapshotRef, pending, rebuild]
     );
 
     const commit = useCallback(
@@ -173,6 +200,7 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
             if (!pending.current.size) {
                 void queryClient.cancelQueries({ queryKey: queryKeys.bookmarkLists });
                 baseSnapshotRef.current = bookmark.captureBookmarkLists(queryClient);
+                baseContentSnapshotRef.current = bookmark.captureBookmarkContents(queryClient);
             }
 
             const action: bookmark.PendingBookmarkAction = {
@@ -203,7 +231,7 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
                 title: i18n.t(actionToasts[kind], { title: bookmarkInput.title })
             });
         },
-        [baseSnapshotRef, commit, pending, queryClient, rebuild, undo]
+        [baseContentSnapshotRef, baseSnapshotRef, commit, pending, queryClient, rebuild, undo]
     );
 
     return useMemo(() => ({ refreshPendingBookmark, requestAction }), [refreshPendingBookmark, requestAction]);

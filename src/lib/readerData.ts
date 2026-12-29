@@ -133,7 +133,7 @@ const loadReaderNeighbors = async ({
     return ids;
 };
 
-type ReaderContent = SavedBookmark & { content: string | null };
+type ReaderContent = SavedBookmark & { archived: boolean; content: string | null };
 
 const loadReaderContent = async (id: string): Promise<ReaderContent | null> => {
     const response = await bookmarkClient.api.bookmarks[":id"].content.$get(idParam(id));

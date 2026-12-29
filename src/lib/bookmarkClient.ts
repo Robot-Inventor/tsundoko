@@ -13,6 +13,7 @@ import { type BookmarkListData, insertBookmarkIntoPages, removeBookmarkFromPages
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { authFetch, idParam, parseBookmarkListFilter, queryKeys } from "./client";
 import type { BookmarkApi } from "../bookmarkApi";
+import type { ReaderContent } from "./readerData";
 import { hc } from "hono/client";
 import { tagNameKey } from "./tags";
 
@@ -21,6 +22,8 @@ const bookmarkClient = hc<BookmarkApi>("/", { fetch: authFetch });
 type BookmarkActionKind = "archive" | "unarchive" | "delete";
 
 type QuerySnapshot = readonly [QueryKey, BookmarkListData | undefined];
+
+type ContentSnapshot = readonly [QueryKey, ReaderContent | null | undefined];
 
 interface PendingBookmarkAction {
     bookmark: Bookmark;
@@ -42,6 +45,33 @@ interface ListChange {
 
 const captureBookmarkLists = (queryClient: QueryClient): readonly QuerySnapshot[] =>
     queryClient.getQueriesData<BookmarkListData>({ queryKey: queryKeys.bookmarkLists });
+
+const captureBookmarkContents = (queryClient: QueryClient): readonly ContentSnapshot[] =>
+    queryClient.getQueriesData<ReaderContent | null>({ queryKey: queryKeys.bookmarkContents });
+
+const isBookmarkContentKey = (key: QueryKey, contentKey: QueryKey): boolean =>
+    key.length === contentKey.length && key.every((part, index) => part === contentKey[index]);
+
+const applyActionToContentSnapshots = (
+    snapshots: readonly ContentSnapshot[],
+    action: ListChange
+): readonly ContentSnapshot[] => {
+    if (action.kind !== "archive" && action.kind !== "unarchive") return snapshots;
+
+    const contentKey = queryKeys.bookmarkContent(action.bookmark.id);
+
+    return snapshots.map(([key, data]) =>
+        isBookmarkContentKey(key, contentKey) && data
+            ? [
+                  key,
+                  {
+                      ...data,
+                      archived: action.kind === "archive"
+                  }
+              ]
+            : [key, data]
+    );
+};
 
 const applyActionToData = (key: QueryKey, data: BookmarkListData, { bookmark, kind }: ListChange): BookmarkListData => {
     const filter = parseBookmarkListFilter(key);
@@ -73,10 +103,23 @@ const applyOptimisticAction = (queryClient: QueryClient, action: ListChange): vo
             queryClient.setQueryData(key, next);
         }
     });
+
+    if (action.kind === "archive" || action.kind === "unarchive") {
+        const contentKey = queryKeys.bookmarkContent(action.bookmark.id);
+        const content = queryClient.getQueryData<ReaderContent>(contentKey);
+
+        if (content) {
+            queryClient.setQueryData<ReaderContent>(contentKey, { ...content, archived: action.kind === "archive" });
+        }
+    }
 };
 
 const restoreBookmarkLists = (queryClient: QueryClient, snapshots: readonly QuerySnapshot[]): void => {
     snapshots.forEach(([key, data]) => queryClient.setQueryData(key, data));
+};
+
+const restoreBookmarkContents = (queryClient: QueryClient, snapshots: readonly ContentSnapshot[]): void => {
+    snapshots.forEach(([key, data]) => queryClient.setQueryData<ReaderContent | null | undefined>(key, data));
 };
 
 const applyActionToSnapshots = (snapshots: readonly QuerySnapshot[], action: ListChange): readonly QuerySnapshot[] =>
@@ -223,18 +266,23 @@ const fetchBookmarks = async ({
 export {
     type AddBookmarkFailure,
     type AddBookmarkResult,
+    applyActionToContentSnapshots,
     applyActionToSnapshots,
     applyOptimisticAction,
     type BookmarkActionKind,
     bookmarkClient,
+    captureBookmarkContents,
     captureBookmarkLists,
+    type ContentSnapshot,
     fetchBookmarks,
     type PendingBookmarkAction,
     type QuerySnapshot,
     requestBookmark,
     requestBookmarkUpdate,
+    restoreBookmarkContents,
     restoreBookmarkLists,
     sendActionRequest,
+    toBookmark,
     type UpdateBookmarkFailure,
     type UpdateBookmarkInput,
     type UpdateBookmarkResult

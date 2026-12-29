@@ -1,26 +1,7 @@
-import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { exitAnimationMs, restingOffsetPx } from "../lib/swipe";
 import type { ReactNode } from "react";
 import type { SwipeTarget } from "../lib/swipeActions";
-
-const swipeStyles: Record<SwipeTarget, { backgroundClass: string; icon: typeof ArchiveIcon }> = {
-    archive: {
-        backgroundClass: "bg-green-600",
-        icon: ArchiveIcon
-    },
-    delete: {
-        backgroundClass: "bg-destructive",
-        icon: Trash2Icon
-    },
-    edit: {
-        backgroundClass: "bg-blue-600",
-        icon: PencilIcon
-    },
-    unarchive: {
-        backgroundClass: "bg-green-600",
-        icon: ArchiveRestoreIcon
-    }
-};
+import { swipeRevealStyles } from "./swipeRevealStyles";
 
 interface SwipeRevealProps {
     action: SwipeTarget | null;
@@ -36,7 +17,7 @@ const SwipeReveal = ({ action, anchor, collapsing, dragging, iconVisible, offset
 
     if (action === null || !revealActive) return null;
 
-    const style = swipeStyles[action];
+    const style = swipeRevealStyles[action];
 
     return (
         <div
