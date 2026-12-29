@@ -5,37 +5,26 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { DestructiveButton } from "./DestructiveButton";
 import { ReauthenticateDialog } from "./ReauthenticateDialog";
 import { SessionItem } from "./SessionItem";
-import { useAccountContext } from "../hooks/useAccount";
+import { SettingsListCard } from "./SettingsListCard";
 import { useTranslation } from "react-i18next";
 
-const SessionSettings = (): ReactNode => {
-    const { account } = useAccountContext();
+const SessionSettings = ({ sessionRevocableUntil }: { sessionRevocableUntil: string }): ReactNode => {
     const { error, sessions } = useSessions();
-    const revokeAllowed = useFreshSignIn(account?.sessionRevocableUntil ?? "");
+    const revokeAllowed = useFreshSignIn(sessionRevocableUntil);
     const [othersOpen, setOthersOpen] = useState(false);
     const [reauthOpen, setReauthOpen] = useState(false);
     const revokeOtherSessions = useRevokeOtherSessions();
     const { t: translate } = useTranslation();
 
     return (
-        <section className="space-y-4">
-            <div className="space-y-1">
-                <h2 className="text-lg font-semibold">{translate("settings.sessionTitle")}</h2>
-                <p className="text-sm text-muted-foreground">{translate("settings.sessionDescription")}</p>
-            </div>
-            {error && (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            )}
-            {sessions && !sessions.length && (
-                <p className="text-sm text-muted-foreground">{translate("settings.sessionEmpty")}</p>
-            )}
-            <ul className="divide-y">
-                {sessions?.map((session) => (
-                    <SessionItem key={session.id} revokeAllowed={revokeAllowed} session={session} />
-                ))}
-            </ul>
+        <>
+            <SettingsListCard
+                emptyMessage={translate("settings.sessionEmpty")}
+                error={error}
+                itemKey={(session) => session.id}
+                items={sessions}
+                renderItem={(session) => <SessionItem revokeAllowed={revokeAllowed} session={session} />}
+            />
             <DestructiveButton
                 onClick={() => {
                     if (revokeAllowed) {
@@ -76,7 +65,7 @@ const SessionSettings = (): ReactNode => {
                 title={translate("settings.sessionRevokeOthersTitle")}
                 variant="destructive"
             />
-        </section>
+        </>
     );
 };
 
