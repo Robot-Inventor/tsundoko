@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 
 const ApiTokenSettings = ({ account }: { account: Account }): ReactNode => {
     const { data: tokens, isError } = useApiTokens();
-    const createAllowed = useFreshSignIn(account.tokenCreatableUntil);
+    const sensitiveActionAllowed = useFreshSignIn(account.tokenCreatableUntil);
     const [createOpen, setCreateOpen] = useState(false);
     const [reauthOpen, setReauthOpen] = useState(false);
     const [created, setCreated] = useState<CreatedApiToken | null>(null);
@@ -19,13 +19,17 @@ const ApiTokenSettings = ({ account }: { account: Account }): ReactNode => {
     return (
         <>
             <TokenList
+                editAllowed={sensitiveActionAllowed}
                 emptyMessage={translate("settings.tokenEmpty")}
                 error={isError ? translate("errors.token.loadFailed") : null}
+                onReauthenticate={() => {
+                    setReauthOpen(true);
+                }}
                 tokens={tokens}
             />
             <Button
                 onClick={() => {
-                    if (createAllowed) {
+                    if (sensitiveActionAllowed) {
                         setCreateOpen(true);
                     } else {
                         setReauthOpen(true);

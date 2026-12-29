@@ -30,6 +30,12 @@ const normalizeTokenPermissions = (actions: TokenAction[]): TokenPermissions => 
     };
 };
 
+const toggleTokenAction = (actions: TokenAction[], action: TokenAction, checked: boolean): TokenAction[] => {
+    const remaining = actions.filter((selected) => selected !== action);
+
+    return checked ? [...remaining, action] : remaining;
+};
+
 const mcpScope = (action: TokenAction): string => `bookmarks:${action}`;
 
 const permissionsToScopes = (permissions: TokenPermissions): string[] =>
@@ -68,5 +74,6 @@ export {
     tokenActions,
     tokenPermissionLabelKeys,
     type TokenPermissions,
-    tokenPermissions
+    tokenPermissions,
+    toggleTokenAction
 };
