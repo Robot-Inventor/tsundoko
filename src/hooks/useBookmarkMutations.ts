@@ -5,8 +5,7 @@ import { isUrlDrag, urlsFromDrop, urlsFromPaste } from "../lib/share";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 const noDragDepth = 0;
-const modalSelector =
-    '[data-slot="alert-dialog-content"], [data-slot="dialog-content"], [data-slot="drawer-popup"], [data-slot="sheet-content"]';
+const modalSelector = '[data-slot="dialog-content"], [data-slot="drawer-popup"], [data-slot="sheet-content"]';
 
 interface BookmarkUrlCaptureOptions {
     dialogRef: RefObject<HTMLElement | null>;

@@ -1,13 +1,5 @@
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle
-} from "./ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Button } from "./ui/button";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -37,9 +29,9 @@ const ConfirmDialog = ({
     const { t: translate } = useTranslation();
 
     return (
-        <AlertDialog
+        <Dialog
             onOpenChange={(nextOpen) => {
-                if (!nextOpen) {
+                if (!nextOpen && !busy) {
                     onCancel();
                 }
             }}
@@ -50,19 +42,21 @@ const ConfirmDialog = ({
             }}
             open={open}
         >
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>{title}</AlertDialogTitle>
-                    <AlertDialogDescription>{description}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel disabled={busy}>{translate("common.cancel")}</AlertDialogCancel>
-                    <AlertDialogAction disabled={busy} onClick={onConfirm} variant={variant}>
+            <DialogContent showCloseButton={!busy}>
+                <DialogHeader>
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription>{description}</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button disabled={busy} onClick={onCancel} type="button" variant="outline">
+                        {translate("common.cancel")}
+                    </Button>
+                    <Button disabled={busy} onClick={onConfirm} type="button" variant={variant}>
                         {confirmLabel}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 };
 
