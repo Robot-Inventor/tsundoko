@@ -1,5 +1,15 @@
 # tsundoko
 
+## 0.6.0
+
+### Minor Changes
+
+- [#421](https://github.com/Robot-Inventor/tsundoko/pull/421) [`d5bab3b`](https://github.com/Robot-Inventor/tsundoko/commit/d5bab3b5a38f68bdcfaaa3d00457b0c2126e8cff) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: archive or unarchive bookmarks by pulling up at the end of the mobile reader
+
+### Patch Changes
+
+- [#423](https://github.com/Robot-Inventor/tsundoko/pull/423) [`a04e243`](https://github.com/Robot-Inventor/tsundoko/commit/a04e2436be0a8c52f9650fd8d7316f50b602aaf8) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: unify dialog layout, close button, and dismissal behavior across the app
+
 ## 0.5.9
 
 ### Patch Changes
