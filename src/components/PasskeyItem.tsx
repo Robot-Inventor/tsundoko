@@ -63,10 +63,10 @@ const PasskeyItem = ({
                         <PencilIcon aria-hidden="true" />
                     </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="whitespace-nowrap text-xs text-muted-foreground">
                     {translate("common.createdAt", { date: formatDateTime(locale, passkey.createdAt, unknownDate) })}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="whitespace-nowrap text-xs text-muted-foreground">
                     {translate("common.lastUsedAt", { date: formatDateTime(locale, passkey.lastUsedAt, unknownDate) })}
                 </p>
             </ListItemRow>
