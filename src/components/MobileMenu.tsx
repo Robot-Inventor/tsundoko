@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useState } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
 import { Button } from "./ui/button";
 import { MenuIcon } from "lucide-react";
+import { MobileMenuHeader } from "./MobileMenuHeader";
 import { cn } from "../lib/utils";
 import { desktopLayout } from "../hooks/useSearch";
 import { useSwipeToOpenMenu } from "../hooks/useSwipeToOpenMenu";
@@ -61,6 +62,11 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
                 }}
             >
                 <SheetTitle>{translate("common.menu")}</SheetTitle>
+                <MobileMenuHeader
+                    onNavigate={() => {
+                        onOpenChange(false);
+                    }}
+                />
                 {children}
             </SheetContent>
         </Sheet>
