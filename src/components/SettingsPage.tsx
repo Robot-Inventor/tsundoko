@@ -35,16 +35,10 @@ const SettingsPage = (): ReactNode => {
                         <SettingsSection title={translate("settings.preferencesTitle")}>
                             <PreferencesSettings />
                         </SettingsSection>
-                        <SettingsSection
-                            description={translate("passkey.description")}
-                            title={translate("passkey.title")}
-                        >
+                        <SettingsSection title={translate("passkey.title")}>
                             <PasskeySettings passkeyEditableUntil={account.passkeyEditableUntil} />
                         </SettingsSection>
-                        <SettingsSection
-                            description={translate("settings.sessionDescription")}
-                            title={translate("settings.sessionTitle")}
-                        >
+                        <SettingsSection title={translate("settings.sessionTitle")}>
                             <SessionSettings sessionRevocableUntil={account.sessionRevocableUntil} />
                         </SettingsSection>
                         <SettingsSection
