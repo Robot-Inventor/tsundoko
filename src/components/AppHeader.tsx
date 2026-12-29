@@ -1,13 +1,12 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { type UseSearchResult, desktopLayout } from "../hooks/useSearch";
 import { HeaderSearch } from "./HeaderSearch";
+import { LogoLink } from "./LogoLink";
 import { MainNavigation } from "./MainNavigation";
-import { MobileAccountMenu } from "./AccountMenu";
 import { MobileMenu } from "./MobileMenu";
 import { MobilePageTitle } from "./MobilePageTitle";
 import { SearchProgress } from "./SearchProgress";
 import type { TagSummary } from "../lib/tags";
-import { useAccountContext } from "../hooks/useAccount";
 
 interface LayoutNavigationProps {
     desktopHomeLink: React.RefObject<HTMLAnchorElement | null>;
@@ -26,8 +25,6 @@ const AppHeader = ({
     onRulesTag,
     search
 }: LayoutNavigationProps): ReactNode => {
-    const { account } = useAccountContext();
-
     const [menuOpen, setMenuOpen] = useState(false);
 
     const closeMenu = (): void => {
@@ -60,10 +57,6 @@ const AppHeader = ({
                 open={menuOpen}
                 searchOpen={search.searchOpen}
             >
-                <div className="mb-6 flex items-center justify-between gap-3 ps-6 pe-3">
-                    <img alt="Tsundoko" className="block h-auto w-1/2" height={370} src="/logo.svg" width={1666} />
-                    {account && <MobileAccountMenu account={account} onNavigate={closeMenu} />}
-                </div>
                 <MainNavigation
                     onEditTag={onEditTag}
                     onLongPressTag={onLongPressTag}
@@ -71,7 +64,7 @@ const AppHeader = ({
                     onRulesTag={onRulesTag}
                 />
             </MobileMenu>
-            <img alt="Tsundoko" className="hidden h-auto w-32 md:block" height={370} src="/logo.svg" width={1666} />
+            <LogoLink className="hidden w-32 md:block" />
             <MobilePageTitle query={search.query} searchOpen={search.searchOpen} />
             <HeaderSearch search={search} visible={isBookmarkListPage} />
             {isBookmarkListPage ? (
