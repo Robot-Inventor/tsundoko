@@ -32,7 +32,7 @@ const SheetContent = ({
             <Drawer.Popup
                 data-slot="sheet-content"
                 className={cn(
-                    "flex h-full w-3/4 max-w-xs flex-col pt-14 overflow-y-auto overscroll-contain touch-auto border-e bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg outline-none will-change-transform [transform:translateX(var(--drawer-swipe-movement-x))] transition-transform data-swiping:select-none data-starting-style:[transform:translateX(-100%)] data-ending-style:[transform:translateX(-100%)]",
+                    "flex h-full w-3/4 max-w-xs flex-col pt-14 overflow-y-auto overscroll-contain touch-auto border-e bg-background bg-clip-padding text-sm text-foreground shadow-lg outline-none will-change-transform [transform:translateX(var(--drawer-swipe-movement-x))] transition-transform data-swiping:select-none data-starting-style:[transform:translateX(-100%)] data-ending-style:[transform:translateX(-100%)]",
                     overlayTransition,
                     className
                 )}

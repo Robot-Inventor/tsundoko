@@ -38,7 +38,7 @@ const TagNavItem = ({ onEdit, onLongPress, onNavigate, onRules, tag }: TagNavIte
                 <DropdownMenuTrigger
                     aria-label={translate("tag.menuLabel", { name: tag.name })}
                     render=<Button
-                        className="pointer-events-none absolute end-1 top-1/2 size-9 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/tag:pointer-events-auto group-focus-within/tag:opacity-100 group-hover/tag:pointer-events-auto group-hover/tag:opacity-100 hover:bg-background focus-visible:pointer-events-auto focus-visible:opacity-100 aria-expanded:bg-background aria-expanded:pointer-events-auto aria-expanded:opacity-100 dark:hover:bg-background motion-reduce:transition-none"
+                        className="pointer-events-none absolute end-1 top-1/2 size-9 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/tag:pointer-events-auto group-focus-within/tag:opacity-100 group-hover/tag:pointer-events-auto group-hover/tag:opacity-100 hover:bg-muted focus-visible:pointer-events-auto focus-visible:opacity-100 aria-expanded:bg-muted aria-expanded:pointer-events-auto aria-expanded:opacity-100 motion-reduce:transition-none"
                         size="icon-sm"
                         variant="ghost"
                     />
