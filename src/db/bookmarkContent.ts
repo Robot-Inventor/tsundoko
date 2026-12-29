@@ -20,10 +20,11 @@ const getBookmarkMetadata = async (id: string, userId: string): Promise<SavedBoo
 const getBookmarkWithContent = async (
     id: string,
     userId: string
-): Promise<(SavedBookmark & { content: string | null }) | null> => {
+): Promise<(SavedBookmark & { archived: boolean; content: string | null }) | null> => {
     const [row] = await db
         .select({
             ...bookmarkListItemColumns,
+            archivedAt: bookmarks.archivedAt,
             content: bookmarks.content
         })
         .from(bookmarks)
@@ -35,6 +36,7 @@ const getBookmarkWithContent = async (
 
     return {
         ...toSavedBookmark(row, tags),
+        archived: row.archivedAt !== null,
         content: row.content
     };
 };

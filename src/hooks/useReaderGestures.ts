@@ -20,6 +20,8 @@ interface ReaderGestureRefs {
     phaseRef: RefObject<GesturePhase>;
     setPaneDirection: (value: NeighborDirection | null) => void;
     setPullingDown: (value: boolean) => void;
+    setPullingUp: (value: boolean) => void;
+    setPullUpArmed: (value: boolean) => void;
 }
 
 interface ReaderGestureAnimation {
@@ -50,6 +52,13 @@ const useReaderGestureStyles = ({
             };
 
             containerRef.current?.style.setProperty("--reader-pull", `${y.toString()}px`);
+            containerRef.current?.style.setProperty(
+                "--reader-pull-up",
+                `${Math.max(restingOffsetPx, -y).toString()}px`
+            );
+
+            containerRef.current?.style.setProperty("--reader-pull-up-visible", y < restingOffsetPx ? "1" : "0");
+
             containerRef.current?.style.setProperty("--reader-slide", `${x.toString()}px`);
 
             if (currentRef.current) {
@@ -103,7 +112,9 @@ const useReaderGestureAnimation = (options: ReaderGestureRefs): ReaderGestureAni
         pendingTimerRef,
         phaseRef,
         setPaneDirection,
-        setPullingDown
+        setPullingDown,
+        setPullingUp,
+        setPullUpArmed
     } = options;
 
     const { applyOffset, applyPaneScroll, applyTransition } = useReaderGestureStyles({
@@ -132,16 +143,20 @@ const useReaderGestureAnimation = (options: ReaderGestureRefs): ReaderGestureAni
             containerRef.current?.style.setProperty("--reader-scroll", "0px");
             setPaneDirection(null);
             setPullingDown(false);
+            setPullingUp(false);
+            setPullUpArmed(false);
         };
 
         const returnToRest = (): void => {
             phaseRef.current = "returning";
             applyTransition(false);
             applyOffset(restingOffsetPx, restingOffsetPx);
+            setPullUpArmed(false);
             pendingTimerRef.current = window.setTimeout(() => {
                 phaseRef.current = "idle";
                 setPaneDirection(null);
                 setPullingDown(false);
+                setPullingUp(false);
             }, exitAnimationMs);
         };
 
@@ -170,26 +185,38 @@ const useReaderGestureAnimation = (options: ReaderGestureRefs): ReaderGestureAni
         pendingTimerRef,
         phaseRef,
         setPaneDirection,
-        setPullingDown
+        setPullingDown,
+        setPullingUp,
+        setPullUpArmed
     ]);
 };
 
 const useReaderGestures = (options: ReaderGestureOptions): ReaderGestureState => {
-    const { getNeighborOffset, hasNext, hasPrev, onClose, onNext, onPrev } = options;
+    const { getNeighborOffset, hasNext, hasPrev, onArchiveAction, onClose, onNext, onPrev } = options;
     const containerRef = useRef<HTMLDivElement>(null);
     const currentRef = useRef<HTMLDivElement>(null);
     const paneRef = useRef<HTMLDivElement>(null);
     const [paneDirection, setPaneDirection] = useState<NeighborDirection | null>(null);
     const [pullingDown, setPullingDown] = useState(false);
+    const [pullingUp, setPullingUp] = useState(false);
+    const [pullUpArmed, setPullUpArmed] = useState(false);
     const gesture = useRef<ActiveGesture | null>(null);
     const offset = useRef({ x: restingOffsetPx, y: restingOffsetPx });
     const phase = useRef<GesturePhase>("idle");
     const suppressClick = useRef(false);
     const pendingTimer = useRef<number | null>(null);
-    const callbacks = useRef({ getNeighborOffset, hasNext, hasPrev, onClose, onNext, onPrev });
+    const callbacks = useRef({ getNeighborOffset, hasNext, hasPrev, onArchiveAction, onClose, onNext, onPrev });
 
     useEffect(() => {
-        Object.assign(callbacks.current, { getNeighborOffset, hasNext, hasPrev, onClose, onNext, onPrev });
+        Object.assign(callbacks.current, {
+            getNeighborOffset,
+            hasNext,
+            hasPrev,
+            onArchiveAction,
+            onClose,
+            onNext,
+            onPrev
+        });
     });
 
     const { applyOffset, applyPaneScroll, applyTransition, clearPendingTimer, commit, reset, returnToRest } =
@@ -203,7 +230,9 @@ const useReaderGestures = (options: ReaderGestureOptions): ReaderGestureState =>
             pendingTimerRef: pendingTimer,
             phaseRef: phase,
             setPaneDirection,
-            setPullingDown
+            setPullUpArmed,
+            setPullingDown,
+            setPullingUp
         });
 
     useEffect(() => {
@@ -225,7 +254,9 @@ const useReaderGestures = (options: ReaderGestureOptions): ReaderGestureState =>
             reset,
             returnToRest,
             setPaneDirection,
+            setPullUpArmed,
             setPullingDown,
+            setPullingUp,
             suppressClick
         });
 
@@ -243,7 +274,9 @@ const useReaderGestures = (options: ReaderGestureOptions): ReaderGestureState =>
         reset,
         returnToRest,
         setPaneDirection,
-        setPullingDown
+        setPullingDown,
+        setPullingUp,
+        setPullUpArmed
     ]);
 
     return {
@@ -251,7 +284,9 @@ const useReaderGestures = (options: ReaderGestureOptions): ReaderGestureState =>
         currentRef,
         paneDirection,
         paneRef,
+        pullUpArmed,
         pullingDown,
+        pullingUp,
         reset
     };
 };
