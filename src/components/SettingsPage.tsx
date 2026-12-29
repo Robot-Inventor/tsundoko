@@ -15,8 +15,8 @@ const SettingsPage = (): ReactNode => {
 
     return (
         <>
-            <h1 className="hidden text-xl font-semibold md:block">{translate("page.settings")}</h1>
-            <div className="mt-4 max-w-2xl space-y-10">
+            <h1 className="mx-auto hidden max-w-2xl text-xl font-semibold md:block">{translate("page.settings")}</h1>
+            <div className="mx-auto mt-4 max-w-2xl space-y-10">
                 {failed && (
                     <div className="space-y-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
                         <p className="text-sm text-destructive" role="alert">
