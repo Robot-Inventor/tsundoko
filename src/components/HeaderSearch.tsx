@@ -74,7 +74,7 @@ const HeaderSearch = ({ search, visible }: { search: UseSearchResult; visible: b
                     <ExternalLinkIcon aria-hidden="true" className={iconClass(onReader)} />
                 </span>
             </Button>
-            <div className="absolute left-1/2 top-[calc(env(safe-area-inset-top)_+_1.75rem)] hidden w-full max-w-xl -translate-x-1/2 -translate-y-1/2 md:block">
+            <div className="absolute left-1/2 top-[calc(env(safe-area-inset-top)_+_2rem)] hidden w-full max-w-xl -translate-x-1/2 -translate-y-1/2 md:block">
                 <div
                     className={cn(
                         "transition-[opacity,translate,scale] duration-200 ease-out motion-reduce:transition-none",
