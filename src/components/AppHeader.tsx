@@ -64,7 +64,7 @@ const AppHeader = ({
                     onRulesTag={onRulesTag}
                 />
             </MobileMenu>
-            <LogoLink className="hidden w-32 md:block" />
+            <LogoLink className="hidden w-32 md:block md:translate-y-1" />
             <MobilePageTitle query={search.query} searchOpen={search.searchOpen} />
             <HeaderSearch search={search} visible={isBookmarkListPage} />
             {isBookmarkListPage ? (
