@@ -75,7 +75,11 @@ const SidebarAccountMenu = ({ account }: { account: Account }): ReactNode => {
                 <AccountNames account={account} />
                 <DropdownMenuTrigger
                     aria-label={translate("common.accountMenuLabel", { name: account.name })}
-                    render=<Button className="size-11" size="icon" variant="ghost" />
+                    render=<Button
+                        className="size-11 hover:bg-sidebar-accent dark:hover:bg-sidebar-accent"
+                        size="icon"
+                        variant="ghost"
+                    />
                 >
                     <EllipsisVerticalIcon aria-hidden="true" />
                 </DropdownMenuTrigger>
