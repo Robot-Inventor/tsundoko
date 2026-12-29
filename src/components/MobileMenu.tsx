@@ -53,7 +53,7 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
                 <MenuIcon aria-hidden="true" />
             </SheetTrigger>
             <SheetContent
-                className="pt-[calc(2rem_+_env(safe-area-inset-top))]"
+                className="pt-[calc(1.5rem_+_env(safe-area-inset-top))]"
                 finalFocus={(closeType) => {
                     const staysMobile = !window.matchMedia(desktopLayout).matches;
                     const suppressReturnFocus = openedBySwipe && closeType !== "keyboard" && staysMobile;
