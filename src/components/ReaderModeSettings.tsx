@@ -39,7 +39,7 @@ const ReaderModeSettings = (): ReactNode => {
     return (
         <div className="flex items-center justify-between gap-4 py-4">
             <div className="space-y-1">
-                <label className="block text-sm font-medium" htmlFor="reader-mode">
+                <label className="block cursor-pointer text-sm font-medium" htmlFor="reader-mode">
                     {translate("settings.readerModeLabel")}
                 </label>
                 <p className="text-sm text-muted-foreground" id="reader-mode-description">
