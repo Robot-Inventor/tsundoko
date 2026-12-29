@@ -18,10 +18,13 @@ const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; sessi
 
     const unknownDate = translate("common.unknownDate");
 
-    const activity = [
-        translate("settings.sessionSignedInAt", { date: formatDateTime(locale, session.createdAt, unknownDate) }),
-        translate("settings.sessionLastActive", { date: formatDateTime(locale, session.updatedAt, unknownDate) })
-    ].join(" · ");
+    const signedInAt = translate("settings.sessionSignedInAt", {
+        date: formatDateTime(locale, session.createdAt, unknownDate)
+    });
+
+    const lastActive = translate("settings.sessionLastActive", {
+        date: formatDateTime(locale, session.updatedAt, unknownDate)
+    });
 
     return (
         <>
@@ -58,7 +61,8 @@ const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; sessi
                         {translate("settings.sessionIp", { ip: session.ipAddress })}
                     </p>
                 )}
-                <p className="text-xs text-muted-foreground">{activity}</p>
+                <p className="whitespace-nowrap text-xs text-muted-foreground">{signedInAt}</p>
+                <p className="whitespace-nowrap text-xs text-muted-foreground">{lastActive}</p>
             </ListItemRow>
             <ConfirmDialog
                 busy={revokeSession.isPending}
