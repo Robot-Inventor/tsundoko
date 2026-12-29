@@ -1,4 +1,4 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import type { ReactNode } from "react";
 
 interface OptionSelectProps<T extends string> {
@@ -34,11 +34,13 @@ const OptionSelect = <T extends string>({
             <SelectValue />
         </SelectTrigger>
         <SelectContent>
-            {items.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                </SelectItem>
-            ))}
+            <SelectGroup>
+                {items.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                    </SelectItem>
+                ))}
+            </SelectGroup>
         </SelectContent>
     </Select>
 );
