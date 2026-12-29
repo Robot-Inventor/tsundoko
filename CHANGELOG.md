@@ -1,5 +1,45 @@
 # tsundoko
 
+## 0.7.0
+
+### Minor Changes
+
+- [#434](https://github.com/Robot-Inventor/tsundoko/pull/434) [`dadfc0a`](https://github.com/Robot-Inventor/tsundoko/commit/dadfc0a7cf1953d843c47858091af8947a8ee907) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - style: unify the desktop sidebar and header surface
+
+### Patch Changes
+
+- [#428](https://github.com/Robot-Inventor/tsundoko/pull/428) [`239d504`](https://github.com/Robot-Inventor/tsundoko/commit/239d504c16099e275e6ca3d7b680f8549941057f) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: show pointer cursor on the reader mode switch and its label
+
+- [#440](https://github.com/Robot-Inventor/tsundoko/pull/440) [`237dcf1`](https://github.com/Robot-Inventor/tsundoko/commit/237dcf16fc454dbb3db23d4afb6bbf1898169d18) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: use background color for dialog and mobile action drawer surfaces
+
+- [#439](https://github.com/Robot-Inventor/tsundoko/pull/439) [`8aef1c7`](https://github.com/Robot-Inventor/tsundoko/commit/8aef1c741c20854ebbb95bfc37a5794b813a5206) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: align the mobile menu logo and tighten its header spacing
+
+- [#430](https://github.com/Robot-Inventor/tsundoko/pull/430) [`6f6d098`](https://github.com/Robot-Inventor/tsundoko/commit/6f6d098c08bca1af5ad6efd18c863f84abacbc93) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - chore: remove redundant settings descriptions
+
+- [#433](https://github.com/Robot-Inventor/tsundoko/pull/433) [`60f5697`](https://github.com/Robot-Inventor/tsundoko/commit/60f569722e15dcbbe27f9dc48595b7d510f378bb) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: keep settings timestamps on one line and unify their labels
+
+- [#438](https://github.com/Robot-Inventor/tsundoko/pull/438) [`bf4e12d`](https://github.com/Robot-Inventor/tsundoko/commit/bf4e12de086def85dea234b584ff0fb9215f264f) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: add margin between bookmark title and site name on mobile
+
+- [#436](https://github.com/Robot-Inventor/tsundoko/pull/436) [`7380b52`](https://github.com/Robot-Inventor/tsundoko/commit/7380b52eef357fae3c83605696157de716ce8183) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: refine surface colors in light and dark modes
+
+- [#435](https://github.com/Robot-Inventor/tsundoko/pull/435) [`e7dadf6`](https://github.com/Robot-Inventor/tsundoko/commit/e7dadf60db65fa05d9b68bed8bd36d8e9d2fb0b5) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: allow editing personal access token names and permissions
+
+- [#443](https://github.com/Robot-Inventor/tsundoko/pull/443) [`235f2b2`](https://github.com/Robot-Inventor/tsundoko/commit/235f2b20e1a8d524d9f93c973a2c0b47c4ce3bee) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: restore bookmark card menu clicks after closing the reader view
+
+- [#429](https://github.com/Robot-Inventor/tsundoko/pull/429) [`d1c82a6`](https://github.com/Robot-Inventor/tsundoko/commit/d1c82a610b88491d551d742293eb4995980af4ce) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: align select menu with its trigger
+
+- [#437](https://github.com/Robot-Inventor/tsundoko/pull/437) [`24d55b1`](https://github.com/Robot-Inventor/tsundoko/commit/24d55b1fb771d510242789e23b68e92885d75d28) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: center the desktop header logo and search bar vertically
+
+- [#441](https://github.com/Robot-Inventor/tsundoko/pull/441) [`23f539f`](https://github.com/Robot-Inventor/tsundoko/commit/23f539f8bde324ca609606d3d9179b9462e50a6f) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: remove the stretched ghost card during the reader close transition
+
+- [#427](https://github.com/Robot-Inventor/tsundoko/pull/427) [`e9b92e5`](https://github.com/Robot-Inventor/tsundoko/commit/e9b92e50d59afe399d171d558c6699d9397c615c) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: make the logo link back to the home page
+
+- [#424](https://github.com/Robot-Inventor/tsundoko/pull/424) [`1e69e23`](https://github.com/Robot-Inventor/tsundoko/commit/1e69e23fe1731f710f46fcb480a00ca06d713e25) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: make the settings page layout consistent and easier to scan
+
+- [#431](https://github.com/Robot-Inventor/tsundoko/pull/431) [`24393d3`](https://github.com/Robot-Inventor/tsundoko/commit/24393d3877d272deb55ed9f3398937b46718dbef) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: center the settings page content and title
+
+- [#432](https://github.com/Robot-Inventor/tsundoko/pull/432) [`ec50d80`](https://github.com/Robot-Inventor/tsundoko/commit/ec50d80964eb8d41f978ab2c0bcdc6c245ba9224) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: make the sidebar darker than the main content in dark mode
+
 ## 0.6.0
 
 ### Minor Changes
