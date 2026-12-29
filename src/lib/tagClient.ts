@@ -124,6 +124,11 @@ interface CreateTokenRequest {
     permissions: TokenPermissions;
 }
 
+interface UpdateTokenRequest {
+    name: string;
+    permissions: TokenPermissions;
+}
+
 const request = async (input: string, init?: RequestInit): Promise<unknown> => {
     const response = await fetch(input, init);
 
@@ -155,6 +160,20 @@ const createToken = async ({ expiresInDays, name, permissions }: CreateTokenRequ
         "Invalid token response."
     );
 
+const updateToken = async (id: string, { name, permissions }: UpdateTokenRequest): Promise<ApiToken> =>
+    parseOrThrow(
+        apiToken(
+            await request(`/api/tokens/${encodeURIComponent(id)}`, {
+                body: JSON.stringify({ name, permissions }),
+                headers: {
+                    "content-type": "application/json"
+                },
+                method: "PATCH"
+            })
+        ),
+        "Invalid token response."
+    );
+
 const deleteToken = async (id: string): Promise<void> => {
     await request(`/api/tokens/${encodeURIComponent(id)}`, { method: "DELETE" });
 };
@@ -179,5 +198,7 @@ export {
     type TagRulesApplyResult,
     type TagRulesUpdateInput,
     type TagUpdateInput,
-    TokenRequestError
+    TokenRequestError,
+    type UpdateTokenRequest,
+    updateToken
 };

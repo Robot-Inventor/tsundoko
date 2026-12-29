@@ -36,13 +36,22 @@ const listTokenRows = async (userId: string): Promise<TokenRow[]> =>
         .where(eq(apikey.referenceId, userId))
         .orderBy(desc(apikey.createdAt));
 
+const tokenName = type("string.trim").to(
+    type("string").atLeastLength(minimumTokenNameLength).atMostLength(maxTokenNameLength)
+);
+
 const createTokenRequest = type({
     expiresInDays: type("number.integer")
         .atLeast(minimumTokenExpiryDays)
         .atMost(maxTokenExpiryDays)
         .or("null")
         .default(defaultTokenExpiryDays),
-    name: type("string.trim").to(type("string").atLeastLength(minimumTokenNameLength).atMostLength(maxTokenNameLength)),
+    name: tokenName,
+    permissions: tokenPermissions
+});
+
+const updateTokenRequest = type({
+    name: tokenName,
     permissions: tokenPermissions
 });
 
@@ -137,6 +146,49 @@ const tokenApi = new Hono<AuthEnv>()
             },
             httpStatus.created
         );
+    })
+    .patch("/api/tokens/:id", requestBodyLimit("token.invalid"), async (context) => {
+        if (!isSessionFresh(context.get("sessionStartedAt"))) {
+            return context.json(apiError("token.reauthenticate"), httpStatus.forbidden);
+        }
+
+        const parsed = updateTokenRequest(await context.req.json().catch(() => null));
+
+        if (parsed instanceof type.errors) {
+            return context.json(apiError("token.invalid"), httpStatus.badRequest);
+        }
+
+        const permissions = normalizeTokenPermissions(parsed.permissions.bookmarks);
+
+        if (!permissions.bookmarks.length) {
+            return context.json(apiError("token.invalid"), httpStatus.badRequest);
+        }
+
+        const [updated] = await orThrow("token.saveFailed", () =>
+            db
+                .update(apikey)
+                .set({
+                    name: parsed.name,
+                    permissions: JSON.stringify(permissions),
+                    updatedAt: new Date()
+                })
+                .where(
+                    and(eq(apikey.id, context.req.param("id").trim()), eq(apikey.referenceId, context.get("userId")))
+                )
+                .returning({
+                    createdAt: apikey.createdAt,
+                    expiresAt: apikey.expiresAt,
+                    id: apikey.id,
+                    lastRequest: apikey.lastRequest,
+                    name: apikey.name,
+                    permissions: apikey.permissions,
+                    start: apikey.start
+                })
+        );
+
+        return updated
+            ? context.json(tokenResponse(updated, permissions), httpStatus.ok)
+            : context.json(apiError("token.notFound"), httpStatus.notFound);
     })
     .delete("/api/tokens/:id", async (context) => {
         const [deleted] = await orThrow("token.saveFailed", () =>

@@ -26,8 +26,9 @@ const tokenFields = {
     start: "string | null"
 } as const;
 
+const tokenResponse = type(tokenFields);
 const createdTokenResponse = type({ ...tokenFields, token: "string" });
-const tokenListResponse = type(tokenFields).array();
+const tokenListResponse = tokenResponse.array();
 
 setupTestDatabase([userId, otherUserId]);
 
@@ -61,8 +62,17 @@ const createToken = async (app: Hono<AuthEnv>): Promise<typeof createdTokenRespo
     return createdTokenResponse.assert(await response.json());
 };
 
-const listTokenIds = async (app: Hono<AuthEnv>): Promise<string[]> =>
-    tokenListResponse.assert(await (await app.request("/api/tokens")).json()).map((token) => token.id);
+const listTokens = async (app: Hono<AuthEnv>): Promise<typeof tokenListResponse.infer> =>
+    tokenListResponse.assert(await (await app.request("/api/tokens")).json());
+
+const listTokenIds = async (app: Hono<AuthEnv>): Promise<string[]> => (await listTokens(app)).map((token) => token.id);
+
+const patchToken = async (app: Hono<AuthEnv>, id: string, body: string): Promise<Response> =>
+    app.request(`/api/tokens/${id}`, {
+        body,
+        headers: [["content-type", "application/json"]],
+        method: "PATCH"
+    });
 
 const authenticate = async (token: string): Promise<McpAuthOutcome> =>
     (await import("./mcp/tokenAuth")).authenticateMcpToken(
@@ -84,11 +94,56 @@ it("creates, lists, and revokes a token", async () => {
     expect((await authenticate(created.token)).status).toBe("unauthorized");
 });
 
+it("updates a token's name and permissions", async () => {
+    const app = await buildApp();
+    const created = await createToken(app);
+
+    const response = await patchToken(
+        app,
+        created.id,
+        `{"name":"Renamed token","permissions":{"bookmarks":["delete"]}}`
+    );
+
+    expect(response.status).toBe(httpStatus.ok);
+    const updated = tokenResponse.assert(await response.json());
+    expect(updated.name).toBe("Renamed token");
+    expect(updated.permissions).toEqual({ bookmarks: ["read", "delete"] });
+    expect(updated.expiresAt).toBe(created.expiresAt);
+    expect(await listTokens(app)).toContainEqual(
+        expect.objectContaining({
+            id: created.id,
+            name: "Renamed token",
+            permissions: {
+                bookmarks: ["read", "delete"]
+            }
+        })
+    );
+});
+
+it("rejects an invalid token update", async () => {
+    const app = await buildApp();
+    const created = await createToken(app);
+    const response = await patchToken(app, created.id, `{"name":"Renamed token","permissions":{"bookmarks":[]}}`);
+
+    expect(response.status).toBe(httpStatus.badRequest);
+    expect(await response.json()).toHaveProperty("error.code", "token.invalid");
+    expect(await listTokens(app)).toContainEqual(expect.objectContaining({ id: created.id, name: "Test token" }));
+});
+
 it("keeps one user's token hidden from another", async () => {
     const created = await createToken(await buildApp());
     const strangerApp = await buildApp(otherUserId);
 
     expect(await listTokenIds(strangerApp)).not.toContain(created.id);
+
+    const updateResponse = await patchToken(
+        strangerApp,
+        created.id,
+        `{"name":"Stolen token","permissions":{"bookmarks":["write"]}}`
+    );
+
+    expect(updateResponse.status).toBe(httpStatus.notFound);
+    expect(await listTokens(strangerApp)).not.toContainEqual(expect.objectContaining({ name: "Stolen token" }));
 
     const deleteResponse = await strangerApp.request(`/api/tokens/${created.id}`, { method: "DELETE" });
 
@@ -105,6 +160,22 @@ it("rejects token creation when the sign-in is stale", async () => {
     expect(await response.json()).toHaveProperty("error.code", "token.reauthenticate");
 
     expect(await listTokenIds(staleApp)).toEqual(idsBefore);
+});
+
+it("rejects token updates when the sign-in is stale", async () => {
+    const app = await buildApp();
+    const created = await createToken(app);
+    const staleApp = await buildApp(userId, new Date(Date.now() - staleSignInMilliseconds));
+
+    const response = await patchToken(
+        staleApp,
+        created.id,
+        `{"name":"Renamed token","permissions":{"bookmarks":["read","write"]}}`
+    );
+
+    expect(response.status).toBe(httpStatus.forbidden);
+    expect(await response.json()).toHaveProperty("error.code", "token.reauthenticate");
+    expect(await listTokens(app)).toContainEqual(expect.objectContaining({ id: created.id, name: "Test token" }));
 });
 
 it("rejects an unauthenticated token request through the composed server", async () => {
