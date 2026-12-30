@@ -3,6 +3,7 @@ import { isPublicAddress, parseContentType, readCappedBody, userAgent } from "./
 import { decodeBuffer } from "encoding-sniffer";
 import { detect } from "chardet";
 import { httpStatus } from "./http";
+import { isXPostUrl } from "./bookmark";
 import { lookup } from "node:dns/promises";
 
 const bracketOffset = 1;
@@ -53,6 +54,10 @@ const fetchFromAddress = async (url: URL, address: string, init: RequestInit): P
 
     const headers = new Headers(init.headers);
     headers.set("host", url.host);
+    // X rejects combined user agents. Recheck each redirect before overriding the caller’s header.
+    if (isXPostUrl(url.href)) {
+        headers.set("user-agent", "Twitterbot/1.0");
+    }
 
     const options: RequestInit & { proxy: false; tls?: { serverName: string } } = {
         ...init,

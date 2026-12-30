@@ -109,3 +109,30 @@ it("stops following redirects at the hop limit", async () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(initialRequestPlusAllRedirects);
 });
+
+it("uses Twitterbot only for X post hops in a redirect chain", async () => {
+    const agents: Array<string | null> = [];
+    const responses = [
+        redirectResponse("https://x.com/jack/status/20"),
+        redirectResponse("https://example.com/"),
+        okResponse()
+    ];
+
+    vi.stubGlobal("fetch", (_input: URL, init: RequestInit) => {
+        agents.push(new Headers(init.headers).get("user-agent"));
+
+        return Promise.resolve(responses.shift());
+    });
+
+    await publicFetch(
+        new URL("https://t.co/example"),
+        {
+            headers: {
+                "user-agent": "tsundoko"
+            }
+        },
+        resolvePublic
+    );
+
+    expect(agents).toEqual(["tsundoko", "Twitterbot/1.0", "tsundoko"]);
+});

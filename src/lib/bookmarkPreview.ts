@@ -33,27 +33,40 @@ interface FetchedPreview {
 }
 
 const fetchPreview = async (userId: string, url: URL): Promise<FetchedPreview> => {
-    const [xPost, fetchedPage] = await Promise.all([
-        isXPostUrl(url.href)
-            ? runOutbound(userId, () => renderXPost(url)).catch((error: unknown) => {
-                  // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
-                  console.warn("X post thumbnail rendering failed:", error);
+    const fetchedPage = await runOutbound(userId, () => getPreview(url)).catch((error: unknown) => {
+        // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
+        console.warn("Page preview fetch failed:", url.hostname, error);
 
-                  return null;
-              })
-            : null,
-        runOutbound(userId, () => getPreview(url)).catch((error: unknown) => {
-            // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
-            console.warn("Page preview fetch failed:", url.hostname, error);
+        return null;
+    });
 
-            return null;
-        })
-    ]);
+    const pageUrl = fetchedPage?.pageUrl ?? url;
+    const preview = fetchedPage?.preview ?? null;
+
+    const isPost = preview && !preview.content && isXPostUrl(pageUrl.href);
+
+    if (!isPost) {
+        return {
+            preview,
+            url: pageUrl,
+            xPost: null
+        };
+    }
+
+    const xPost = await runOutbound(userId, () => renderXPost(preview)).catch((error: unknown) => {
+        // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
+        console.warn("X post thumbnail rendering failed:", error);
+
+        return null;
+    });
 
     return {
-        preview: fetchedPage?.preview ?? null,
-        url: fetchedPage?.pageUrl ?? url,
-        xPost: fetchedPage?.preview.content ? null : xPost
+        preview: {
+            ...preview,
+            thumbnailUrl: null
+        },
+        url: pageUrl,
+        xPost
     };
 };
 
