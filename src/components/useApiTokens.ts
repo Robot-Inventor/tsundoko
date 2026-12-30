@@ -1,7 +1,7 @@
-import { type ApiToken, listTokens } from "../lib/tagClient";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { queryKeys } from "../lib/client";
+import type { ApiToken } from "../lib/tagClient";
+import { tokensQuery } from "../lib/queries";
 
-const useApiTokens = (): UseQueryResult<ApiToken[]> => useQuery({ queryFn: listTokens, queryKey: queryKeys.tokens });
+const useApiTokens = (): UseQueryResult<ApiToken[]> => useQuery(tokensQuery);
 
 export { useApiTokens };

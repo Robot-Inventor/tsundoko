@@ -13,17 +13,17 @@ const SessionItem = ({ revokeAllowed, session }: { revokeAllowed: boolean; sessi
     const [revoking, setRevoking] = useState(false);
     const [reauthOpen, setReauthOpen] = useState(false);
     const revokeSession = useRevokeSession();
-    const { locale } = useLocale();
+    const { locale, timeZone } = useLocale();
     const { t: translate } = useTranslation();
 
     const unknownDate = translate("common.unknownDate");
 
     const signedInAt = translate("settings.sessionSignedInAt", {
-        date: formatDateTime(locale, session.createdAt, unknownDate)
+        date: formatDateTime({ locale, timeZone }, session.createdAt, unknownDate)
     });
 
     const lastActive = translate("settings.sessionLastActive", {
-        date: formatDateTime(locale, session.updatedAt, unknownDate)
+        date: formatDateTime({ locale, timeZone }, session.updatedAt, unknownDate)
     });
 
     return (

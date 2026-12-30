@@ -20,7 +20,7 @@ const BookmarkCardMetadata = ({
     showPublishedDate,
     showReadingTime
 }: BookmarkCardMetadataProps): ReactNode => {
-    const { locale } = useLocale();
+    const { locale, timeZone } = useLocale();
     const { t: translate } = useTranslation();
     const displayedAt = showPublishedDate ? bookmark.publishedAt : bookmark.addedAt;
     const formatDisplayedAt = showPublishedDate ? formatPublishedAt : formatDateTime;
@@ -38,7 +38,7 @@ const BookmarkCardMetadata = ({
                   )
                 : displayedAt && (
                       <time className="shrink-0" dateTime={displayedAt.toISOString()}>
-                          {formatDisplayedAt(locale, displayedAt.toISOString(), "")}
+                          {formatDisplayedAt({ locale, timeZone }, displayedAt.toISOString(), "")}
                       </time>
                   )}
         </CardFooter>

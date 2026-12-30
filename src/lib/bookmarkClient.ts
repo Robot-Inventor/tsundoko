@@ -11,13 +11,14 @@ import {
 } from "./bookmark";
 import { type BookmarkListData, insertBookmarkIntoPages, removeBookmarkFromPages } from "./bookmarkCache";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { authFetch, idParam, parseBookmarkListFilter, queryKeys } from "./client";
+import { idParam, parseBookmarkListFilter, queryKeys } from "./query";
 import type { BookmarkApi } from "../bookmarkApi";
 import type { ReaderContent } from "./readerData";
+import { apiFetch } from "./apiFetch";
 import { hc } from "hono/client";
 import { tagNameKey } from "./tags";
 
-const bookmarkClient = hc<BookmarkApi>("/", { fetch: authFetch });
+const bookmarkClient = hc<BookmarkApi>("/", { fetch: apiFetch });
 
 type BookmarkActionKind = "archive" | "unarchive" | "delete";
 

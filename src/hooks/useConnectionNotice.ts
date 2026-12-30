@@ -15,7 +15,12 @@ const offlineNotice: ConnectionNotice = {
 };
 
 const useConnectionNotice = (): ConnectionNotice | null => {
-    const [notice, setNotice] = useState<ConnectionNotice | null>(navigator.onLine ? null : offlineNotice);
+    const [notice, setNotice] = useState<ConnectionNotice | null>(() => {
+        if (typeof window === "undefined" || navigator.onLine) return null;
+
+        return offlineNotice;
+    });
+
     const wasOffline = useRef(notice?.kind === "offline");
     const timers = useRef<number[]>([]);
 

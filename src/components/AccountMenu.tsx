@@ -14,6 +14,7 @@ import type { Account } from "../lib/tagClient";
 import { Button } from "./ui/button";
 import type { ReactNode } from "react";
 import { signOut } from "../lib/client";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 const AccountAvatar = ({ account, size = "default" }: { account: Account; size?: "default" | "lg" }): ReactNode => (
@@ -36,10 +37,11 @@ const AccountNames = ({ account }: { account: Account }): ReactNode => (
 
 const AccountMenuItems = ({ onNavigate }: { onNavigate?: () => void }): ReactNode => {
     const router = useRouter();
+    const queryClient = useQueryClient();
     const { t: translate } = useTranslation();
 
     const handleSignOut = async (): Promise<void> => {
-        await signOut();
+        await signOut(queryClient);
         await router.invalidate();
         await router.navigate({ to: "/signin" });
     };

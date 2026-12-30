@@ -118,6 +118,9 @@ const getSearchLabel = (pathname: string): string => {
 
 const getPageTitle = (label: string, translate: TFunction): string => translate("page.title", { page: label });
 
+const getDocumentTitle = (pathname: string, isNotFound: boolean, translate: TFunction): string =>
+    getPageTitle(translate(isNotFound ? "page.notFound" : getPage(pathname).label), translate);
+
 const minimumItemCount = 1;
 const unmeasurableRowHeight = 0;
 
@@ -139,6 +142,7 @@ const countFirstViewItems = ({
 
 export {
     countFirstViewItems,
+    getDocumentTitle,
     getPage,
     getPageTitle,
     getSearchLabel,

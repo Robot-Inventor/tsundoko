@@ -1,8 +1,9 @@
 import * as bookmark from "../lib/bookmarkClient";
-import { type AsyncMutation, queryKeys } from "../lib/client";
 import { type RefObject, useEffect, useEffectEvent, useState } from "react";
 import { isUrlDrag, urlsFromDrop, urlsFromPaste } from "../lib/share";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { AsyncMutation } from "../lib/client";
+import { queryKeys } from "../lib/query";
 
 const noDragDepth = 0;
 const modalSelector = '[data-slot="dialog-content"], [data-slot="drawer-popup"], [data-slot="sheet-content"]';

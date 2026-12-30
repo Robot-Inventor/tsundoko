@@ -7,10 +7,13 @@ import { setupTestDatabase } from "./db/testDatabase";
 import { tokenPermissions } from "./lib/tokenPermissions";
 import { type } from "arktype";
 
-vi.mock("./spaStatic", () => ({
+vi.mock("./appServer", () => ({
     serveAppAssets: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),
-    serveAppHtml: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),
-    serveShareGate: async (_context: unknown, next: () => Promise<void>): Promise<void> => next()
+    serveShareGate: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),
+    serveStartApp:
+        () =>
+        async (_context: unknown, next: () => Promise<void>): Promise<void> =>
+            next()
 }));
 
 const userId = "user-a";

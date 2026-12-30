@@ -1,5 +1,5 @@
 import { type BookmarkListData, uniqueBookmarks } from "./bookmarkCache";
-import { type BookmarkListKeyFilter, idParam, queryKeys } from "./client";
+import { type BookmarkListKeyFilter, idParam, queryKeys } from "./query";
 import type { BookmarkPage, SavedBookmark } from "./bookmark";
 import { type ListSearch, parseListSearch } from "./search";
 import { type QueryClient, type UndefinedInitialDataOptions, queryOptions } from "@tanstack/react-query";

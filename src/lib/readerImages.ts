@@ -1,5 +1,5 @@
 import { type ReaderContent, readerContentQuery } from "./readerData";
-import { queryClient } from "./client";
+import type { QueryClient } from "@tanstack/react-query";
 
 interface ReaderImageSize {
     height: number;
@@ -147,7 +147,21 @@ const preloadAboveFoldImages = async (content: string, baseUrl?: string): Promis
     await Promise.all(aboveFoldReaderImageUrls(content, baseUrl).map(loadReaderImageSize));
 };
 
-const preloadBookmarkReaderImages = async (bookmarkId: string): Promise<void> => {
+const applyKnownImageDimensions = (container: ParentNode): void => {
+    for (const image of container.querySelectorAll("img")) {
+        const src = image.getAttribute("src");
+        const size = src ? knownSizes.get(src) : null;
+
+        const hasDimensions = image.hasAttribute("width") && image.hasAttribute("height");
+
+        if (size && !hasDimensions) {
+            image.setAttribute("width", String(size.width));
+            image.setAttribute("height", String(size.height));
+        }
+    }
+};
+
+const preloadBookmarkReaderImages = async (queryClient: QueryClient, bookmarkId: string): Promise<void> => {
     const content: ReaderContent | null = await queryClient.query(readerContentQuery(bookmarkId)).catch(() => null);
 
     if (content?.content) {
@@ -157,6 +171,7 @@ const preloadBookmarkReaderImages = async (bookmarkId: string): Promise<void> =>
 
 export {
     aboveFoldReaderImageUrls,
+    applyKnownImageDimensions,
     preloadAboveFoldImages,
     preloadBookmarkReaderImages,
     resolveRelativeUrls,

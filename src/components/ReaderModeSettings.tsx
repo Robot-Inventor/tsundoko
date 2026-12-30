@@ -1,9 +1,10 @@
-import { notifyError, queryKeys } from "../lib/client";
 import { useAccountContext, usePatchAccount } from "../hooks/useAccount";
 import type { Account } from "../lib/tagClient";
 import type { ReactNode } from "react";
 import { Switch } from "./ui/switch";
 import { errorMessage } from "../lib/i18n";
+import { notifyError } from "../lib/client";
+import { queryKeys } from "../lib/query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 

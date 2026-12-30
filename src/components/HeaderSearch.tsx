@@ -17,13 +17,13 @@ const iconClass = (active: boolean): string =>
 const HeaderSearch = ({ search, visible }: { search: UseSearchResult; visible: boolean }): ReactNode => {
     const buttonRef = useRef<HTMLButtonElement>(null);
     const wasOpen = useRef(false);
-    const readerId = useMatch({
-        from: "/app/reader/$bookmarkId",
-        select: (match) => match.params.bookmarkId,
+    const readerMatch = useMatch({
+        from: "/_app/reader/$bookmarkId",
         shouldThrow: false
     });
 
-    const readerUrl = useReaderContent(readerId ?? null)?.url ?? null;
+    const readerId = readerMatch?.params.bookmarkId ?? null;
+    const readerUrl = useReaderContent(readerId)?.url ?? null;
 
     const onReader = Boolean(readerUrl);
     const active = visible || onReader;

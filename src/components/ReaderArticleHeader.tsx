@@ -12,7 +12,7 @@ interface ReaderArticleHeaderProps {
 }
 
 const ReaderArticleHeader = ({ bookmark, headingRef }: ReaderArticleHeaderProps): ReactNode => {
-    const { locale } = useLocale();
+    const { locale, timeZone } = useLocale();
     const { t: translate } = useTranslation();
 
     return (
@@ -40,13 +40,17 @@ const ReaderArticleHeader = ({ bookmark, headingRef }: ReaderArticleHeaderProps)
                 {bookmark.publishedAt && (
                     <span>
                         {translate("reader.publishedAt", {
-                            date: formatPublishedAt(locale, bookmark.publishedAt, translate("common.unknownDate"))
+                            date: formatPublishedAt(
+                                { locale, timeZone },
+                                bookmark.publishedAt,
+                                translate("common.unknownDate")
+                            )
                         })}
                     </span>
                 )}
                 <span>
                     {translate("reader.addedAt", {
-                        date: formatDateTime(locale, bookmark.addedAt, translate("common.unknownDate"))
+                        date: formatDateTime({ locale, timeZone }, bookmark.addedAt, translate("common.unknownDate"))
                     })}
                 </span>
                 {bookmark.readingTime !== null && (

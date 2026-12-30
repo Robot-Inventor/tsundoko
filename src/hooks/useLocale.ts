@@ -1,12 +1,20 @@
 import { createContext, useContext, useEffect } from "react";
-import { getPage, getPageTitle } from "../lib/search";
+import { useLocation, useRouterState } from "@tanstack/react-router";
 import type { Locale } from "../lib/i18n";
-import { useLocation } from "@tanstack/react-router";
+import { getDocumentTitle } from "../lib/search";
 import { useTranslation } from "react-i18next";
 
-const LocaleContext = createContext<{ locale: Locale; setLocale: (locale: Locale) => void } | null>(null);
+interface LocaleContextValue {
+    locale: Locale;
+    setLocale: (locale: Locale) => void;
+    timeZone: string;
+}
 
-const useLocale = (): { locale: Locale; setLocale: (locale: Locale) => void } => {
+const LocaleContext = createContext<LocaleContextValue | null>(null);
+
+const lastMatchIndex = -1;
+
+const useLocale = (): LocaleContextValue => {
     const value = useContext(LocaleContext);
 
     if (!value) throw new Error("LocaleProvider is missing");
@@ -18,11 +26,19 @@ const useDocumentLocale = (): void => {
     const { pathname } = useLocation();
     const { locale } = useLocale();
     const { t: translate } = useTranslation();
+    const isNotFound = useRouterState({
+        select: (state) => {
+            const last = state.matches.at(lastMatchIndex);
+
+            // oxlint-disable-next-line no-underscore-dangle -- TanStack Router marks unmatched routes with `_notFound`.
+            return last?.status === "notFound" || last?._notFound === true;
+        }
+    });
 
     useEffect(() => {
         document.documentElement.lang = locale;
-        document.title = getPageTitle(translate(getPage(pathname).label), translate);
-    }, [locale, pathname, translate]);
+        document.title = getDocumentTitle(pathname, isNotFound, translate);
+    }, [isNotFound, locale, pathname, translate]);
 };
 
-export { LocaleContext, useLocale, useDocumentLocale };
+export { LocaleContext, useDocumentLocale, useLocale };

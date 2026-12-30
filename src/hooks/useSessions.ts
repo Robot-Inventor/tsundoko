@@ -1,13 +1,13 @@
-import { type AsyncMutation, authClient, clearAuthState, idParam, queryKeys } from "../lib/client";
+import { type AsyncMutation, authClient } from "../lib/client";
+import { type SessionSummary, revokeOtherSessionsRequest, revokeSessionRequest, sessionsQuery } from "../lib/queries";
 import { apiErrorMessage, authErrorMessage } from "../lib/i18n";
 import { useEffect, useState } from "react";
-import { meClient } from "../lib/tagClient";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../lib/query";
 import { signUpContextMarker } from "../lib/signUpContext";
-import { type } from "arktype";
 import { useInvalidatingMutation } from "./useAccount";
 import { useLocale } from "./useLocale";
-import { useMutation } from "@tanstack/react-query";
-import { useValidatedApiQuery } from "./useValidatedApiQuery";
+import { useTranslation } from "react-i18next";
 
 const noDelayMs = 0;
 
@@ -30,47 +30,31 @@ const useFreshSignIn = (deadlineIso: string): boolean => {
     return now < Date.parse(deadlineIso);
 };
 
-const sessionSummary = type({
-    createdAt: "string",
-    current: "boolean",
-    id: "string",
-    ipAddress: "string | null",
-    updatedAt: "string",
-    userAgent: "string | null"
-});
-
-const sessionList = sessionSummary.array();
-
-type SessionSummary = typeof sessionSummary.infer;
-
 const useSessions = (): { error: string | null; sessions: SessionSummary[] | null } => {
-    const { data, error } = useValidatedApiQuery({
-        errorCode: "session.loadFailed",
-        queryKey: queryKeys.sessions,
-        request: () => meClient.api.sessions.$get(),
-        schema: sessionList
-    });
+    const { data, isError } = useQuery(sessionsQuery);
+    const { t: translate } = useTranslation();
 
     return {
-        error,
-        sessions: data
+        error: isError ? translate("errors.session.loadFailed") : null,
+        sessions: data ?? null
     };
 };
 
 const useRevokeOtherSessions = (): AsyncMutation<void, void> =>
     useInvalidatingMutation(queryKeys.sessions, async () => {
-        if (!(await meClient.api.sessions.others.$delete()).ok) throw new Error("Could not revoke the session.");
+        if (!(await revokeOtherSessionsRequest()).ok) throw new Error("Could not revoke the session.");
     });
 
 const useRevokeSession = (): AsyncMutation<void, string> =>
     useInvalidatingMutation(queryKeys.sessions, async (id: string) => {
-        if (!(await meClient.api.sessions[":id"].$delete(idParam(id))).ok) {
+        if (!(await revokeSessionRequest(id)).ok) {
             throw new Error("Could not revoke the session.");
         }
     });
 
 const useSignUp = (): AsyncMutation<void, { email: string; name: string }> => {
     const { locale } = useLocale();
+    const queryClient = useQueryClient();
 
     return useMutation({
         mutationFn: async ({ email, name }: { email: string; name: string }): Promise<void> => {
@@ -90,7 +74,7 @@ const useSignUp = (): AsyncMutation<void, { email: string; name: string }> => {
 
             if (result.error) throw new Error(authErrorMessage(result.error, "auth.signUpFailed"));
 
-            clearAuthState();
+            queryClient.clear();
         }
     });
 };

@@ -1,20 +1,14 @@
 import * as tag from "../lib/tagClient";
-import { type AsyncMutation, queryKeys } from "../lib/client";
 import type { TagRuleCondition, TagSummary } from "../lib/tags";
 import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useState } from "react";
+import type { AsyncMutation } from "../lib/client";
+import { queryKeys } from "../lib/query";
+import { tagsQuery } from "../lib/queries";
 import { useTranslation } from "react-i18next";
 
 const useTagList = (): { tags: TagSummary[] } => {
-    const { data: tags } = useQuery({
-        queryFn: async (): Promise<TagSummary[]> => {
-            const response = await tag.tagClient.api.tags.$get();
-            if (!response.ok) throw new Error("Could not load tags.");
-
-            return (await response.json()).toSorted((left, right) => left.name.localeCompare(right.name));
-        },
-        queryKey: queryKeys.tags
-    });
+    const { data: tags } = useQuery(tagsQuery);
 
     return {
         tags: tags ?? []

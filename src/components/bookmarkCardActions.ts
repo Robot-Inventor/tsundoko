@@ -11,7 +11,7 @@ import {
 import { notifyError, notifySuccess } from "../lib/client";
 import type { Bookmark } from "../lib/bookmark";
 import type { BookmarkActionKind } from "../lib/bookmarkClient";
-import { i18n } from "../lib/i18n";
+import type { TFunction } from "i18next";
 
 interface BookmarkCardActionsInput {
     archived: boolean;
@@ -19,6 +19,7 @@ interface BookmarkCardActionsInput {
     onAction: (kind: BookmarkActionKind, bookmark: Bookmark) => void;
     onEdit: () => void;
     readerMode: boolean;
+    translate: TFunction;
 }
 
 interface BookmarkCardAction {
@@ -29,16 +30,16 @@ interface BookmarkCardAction {
     variant?: "default" | "destructive";
 }
 
-const copyBookmarkLink = async (bookmark: Bookmark): Promise<void> => {
+const copyBookmarkLink = async (bookmark: Bookmark, translate: TFunction): Promise<void> => {
     try {
         await navigator.clipboard.writeText(bookmark.url);
-        notifySuccess(i18n.t("bookmark.linkCopied"));
+        notifySuccess(translate("bookmark.linkCopied"));
     } catch {
-        notifyError(i18n.t("bookmark.linkCopyFailed"));
+        notifyError(translate("bookmark.linkCopyFailed"));
     }
 };
 
-const shareBookmark = async (bookmark: Bookmark): Promise<void> => {
+const shareBookmark = async (bookmark: Bookmark, translate: TFunction): Promise<void> => {
     try {
         await navigator.share({
             text: bookmark.title,
@@ -48,7 +49,7 @@ const shareBookmark = async (bookmark: Bookmark): Promise<void> => {
     } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return;
 
-        notifyError(i18n.t("bookmark.shareFailed"));
+        notifyError(translate("bookmark.shareFailed"));
     }
 };
 
@@ -57,14 +58,15 @@ const getBookmarkCardActions = ({
     bookmark,
     onAction,
     onEdit,
-    readerMode
+    readerMode,
+    translate
 }: BookmarkCardActionsInput): BookmarkCardAction[] => {
     const actions: BookmarkCardAction[] = [];
 
     if (readerMode) {
         actions.push({
             icon: ExternalLinkIcon,
-            label: i18n.t("bookmark.actionOpenOriginal"),
+            label: translate("bookmark.actionOpenOriginal"),
             onSelect: (): void => {
                 window.open(bookmark.url, "_blank", "noopener,noreferrer");
             }
@@ -73,18 +75,18 @@ const getBookmarkCardActions = ({
 
     actions.push({
         icon: LinkIcon,
-        label: i18n.t("bookmark.actionCopyLink"),
+        label: translate("bookmark.actionCopyLink"),
         onSelect: (): void => {
-            void copyBookmarkLink(bookmark);
+            void copyBookmarkLink(bookmark, translate);
         }
     });
 
-    if (typeof navigator.share === "function") {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         actions.push({
             icon: ShareIcon,
-            label: i18n.t("bookmark.actionShare"),
+            label: translate("bookmark.actionShare"),
             onSelect: (): void => {
-                void shareBookmark(bookmark);
+                void shareBookmark(bookmark, translate);
             }
         });
     }
@@ -93,19 +95,19 @@ const getBookmarkCardActions = ({
         {
             deferUntilClosed: true,
             icon: PencilIcon,
-            label: i18n.t("bookmark.actionEdit"),
+            label: translate("bookmark.actionEdit"),
             onSelect: onEdit
         },
         {
             icon: archived ? ArchiveRestoreIcon : ArchiveIcon,
-            label: archived ? i18n.t("bookmark.actionUnarchive") : i18n.t("bookmark.actionArchive"),
+            label: archived ? translate("bookmark.actionUnarchive") : translate("bookmark.actionArchive"),
             onSelect: (): void => {
                 onAction(archived ? "unarchive" : "archive", bookmark);
             }
         },
         {
             icon: Trash2Icon,
-            label: i18n.t("bookmark.actionDelete"),
+            label: translate("bookmark.actionDelete"),
             onSelect: (): void => {
                 onAction("delete", bookmark);
             },

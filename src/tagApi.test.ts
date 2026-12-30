@@ -3,10 +3,13 @@ import type { AuthEnv } from "./authApi";
 import { Hono } from "hono";
 import { httpStatus } from "./lib/http";
 
-vi.mock("./spaStatic", () => ({
+vi.mock("./appServer", () => ({
     serveAppAssets: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),
-    serveAppHtml: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),
-    serveShareGate: async (_context: unknown, next: () => Promise<void>): Promise<void> => next()
+    serveShareGate: async (_context: unknown, next: () => Promise<void>): Promise<void> => next(),
+    serveStartApp:
+        () =>
+        async (_context: unknown, next: () => Promise<void>): Promise<void> =>
+            next()
 }));
 
 const maxRuleCount = 20;

@@ -44,6 +44,7 @@
     "page.tagSearch": "Search bookmarks with this tag",
     "page.tags": "Tags",
     "page.title": "{{page}} | Tsundoko",
+    "page.notFound": "Page not found",
 
     "auth.backToSignIn": "Back to sign in",
     "auth.createAccount": "Create account",
@@ -329,5 +330,7 @@
     "errors.token.loadFailed": "Could not load tokens.",
     "errors.token.notFound": "Token not found.",
     "errors.token.reauthenticate": "Sign in again for security.",
-    "errors.token.saveFailed": "Could not save the token."
+    "errors.token.saveFailed": "Could not save the token.",
+
+    "errors.pageLoadFailed": "Could not load the page."
 }

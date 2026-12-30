@@ -3,6 +3,9 @@ import { type Account, meClient } from "../lib/tagClient";
 import { type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage, errorMessage } from "../lib/i18n";
 import { createContext, useCallback, useContext } from "react";
+import { accountQuery } from "../lib/queries";
+import { apiFetch } from "../lib/apiFetch";
+import { queryKeys } from "../lib/query";
 import { useRouter } from "@tanstack/react-router";
 
 interface AccountContextValue {
@@ -41,25 +44,25 @@ const usePatchAccount = (): client.AsyncMutation<Response, AccountPatch> => {
             return response;
         },
         onSuccess: (_response, json) => {
-            void queryClient.invalidateQueries({ queryKey: client.queryKeys.account });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.account });
 
             if ("sortByActive" in json || "sortByArchived" in json) {
-                void queryClient.invalidateQueries({ queryKey: client.queryKeys.bookmarkLists });
+                void queryClient.invalidateQueries({ queryKey: queryKeys.bookmarkLists });
             }
         }
     });
 };
 
 const useUpdateAccountName = (): client.AsyncMutation<void, string> =>
-    useInvalidatingMutation(client.queryKeys.account, async (name: string) => {
+    useInvalidatingMutation(queryKeys.account, async (name: string) => {
         const result = await client.authClient.updateUser({ name });
 
         if (result.error) throw new Error("Could not update the account name.");
     });
 
 const useUpdateAvatar = (): client.AsyncMutation<void, RequestInit> =>
-    useInvalidatingMutation(client.queryKeys.account, async (request: RequestInit) => {
-        const response = await client.authFetch("/api/me/avatar", request);
+    useInvalidatingMutation(queryKeys.account, async (request: RequestInit) => {
+        const response = await apiFetch("/api/me/avatar", request);
 
         if (!response.ok) {
             throw new Error(apiErrorMessage(await response.json().catch(() => null), "avatar.changeFailed"));
@@ -70,20 +73,10 @@ const AccountContext = createContext<AccountContextValue | null>(null);
 
 const useAccountState = (): AccountContextValue => {
     const queryClient = useQueryClient();
-    const { data: account, isError } = useQuery({
-        gcTime: client.longCacheTimeMs,
-        queryFn: async (): Promise<Account> => {
-            const response = await meClient.api.me.$get();
-
-            if (!response.ok) throw new Error("Could not load the account.");
-
-            return response.json();
-        },
-        queryKey: client.queryKeys.account
-    });
+    const { data: account, isError } = useQuery(accountQuery);
 
     const refresh = useCallback((): void => {
-        void queryClient.invalidateQueries({ queryKey: client.queryKeys.account });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.account });
     }, [queryClient]);
 
     return {
@@ -95,10 +88,11 @@ const useAccountState = (): AccountContextValue => {
 
 const useSignInAgain = (): (() => Promise<void>) => {
     const router = useRouter();
+    const queryClient = useQueryClient();
 
     return useCallback(async (): Promise<void> => {
         try {
-            await client.signOut();
+            await client.signOut(queryClient);
             await router.navigate({
                 search: {
                     redirect: "/settings"
@@ -108,7 +102,7 @@ const useSignInAgain = (): (() => Promise<void>) => {
         } catch {
             client.notifyError(errorMessage("auth.signInAgainFailed"));
         }
-    }, [router]);
+    }, [queryClient, router]);
 };
 
 const useAccountContext = (): AccountContextValue => {

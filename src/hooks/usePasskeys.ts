@@ -1,13 +1,13 @@
-import { type AsyncMutation, authClient, idParam, notifyError, notifySuccess, queryKeys } from "../lib/client";
+import { type AsyncMutation, authClient, notifyError, notifySuccess } from "../lib/client";
 import { type PasskeyError, type PasskeySummary, toPasskeyError } from "../lib/passkey";
 import { apiErrorCode, authErrorMessage } from "../lib/i18n";
-import { meClient } from "../lib/tagClient";
-import { type } from "arktype";
+import { deletePasskeyRequest, passkeysQuery } from "../lib/queries";
+import { queryKeys } from "../lib/query";
 import { useFreshSignIn } from "./useSessions";
 import { useInvalidatingMutation } from "./useAccount";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useValidatedApiQuery } from "./useValidatedApiQuery";
 
 type DeleteResult = { code: string; ok: false } | { ok: true };
 
@@ -22,7 +22,7 @@ const useRenamePasskey = (): AsyncMutation<{ error: unknown }, { id: string; nam
 const useDeletePasskey = (): AsyncMutation<DeleteResult, string> =>
     useInvalidatingMutation(queryKeys.passkeys, async (id: string): Promise<DeleteResult> => {
         try {
-            const response = await meClient.api.passkeys[":id"].$delete(idParam(id));
+            const response = await deletePasskeyRequest(id);
 
             if (response.ok) return { ok: true };
 
@@ -38,24 +38,13 @@ const useDeletePasskey = (): AsyncMutation<DeleteResult, string> =>
         }
     });
 
-const passkeyList = type({
-    createdAt: "string | null",
-    id: "string",
-    lastUsedAt: "string | null",
-    name: "string"
-}).array();
-
 const usePasskeys = (): { error: string | null; passkeys: PasskeySummary[] | null } => {
-    const { data, error } = useValidatedApiQuery({
-        errorCode: "passkey.loadFailed",
-        queryKey: queryKeys.passkeys,
-        request: () => meClient.api.passkeys.$get(),
-        schema: passkeyList
-    });
+    const { data, isError } = useQuery(passkeysQuery);
+    const { t: translate } = useTranslation();
 
     return {
-        error,
-        passkeys: data
+        error: isError ? translate("errors.passkey.loadFailed") : null,
+        passkeys: data ?? null
     };
 };
 

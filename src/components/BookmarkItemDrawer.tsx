@@ -3,6 +3,7 @@ import type { Bookmark } from "../lib/bookmark";
 import type { ReactNode } from "react";
 import { getBookmarkCardActions } from "./bookmarkCardActions";
 import { useBookmarkActions } from "../hooks/useBookmarkActions";
+import { useTranslation } from "react-i18next";
 
 interface BookmarkItemDrawerProps {
     archived: boolean;
@@ -22,6 +23,7 @@ const BookmarkItemDrawer = ({
     readerMode
 }: BookmarkItemDrawerProps): ReactNode => {
     const { requestAction } = useBookmarkActions();
+    const { t: translate } = useTranslation();
 
     return (
         <ActionDrawer
@@ -30,7 +32,8 @@ const BookmarkItemDrawer = ({
                 bookmark,
                 onAction: requestAction,
                 onEdit,
-                readerMode
+                readerMode,
+                translate
             })}
             onOpenChange={onOpenChange}
             open={open}

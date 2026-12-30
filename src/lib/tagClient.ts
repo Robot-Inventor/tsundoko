@@ -1,16 +1,17 @@
 import type { Account, AccountApi } from "../accountApi";
 import { type TokenPermissions, tokenPermissions } from "./tokenPermissions";
-import { authFetch, idParam } from "./client";
 import type { TagApi } from "../tagApi";
 import type { TagRuleCondition } from "./tags";
 import { apiErrorCode } from "./i18n";
+import { apiFetch } from "./apiFetch";
 import { hc } from "hono/client";
 import { httpStatus } from "./http";
+import { idParam } from "./query";
 import { type } from "arktype";
 
-const tagClient = hc<TagApi>("/", { fetch: authFetch });
+const tagClient = hc<TagApi>("/", { fetch: apiFetch });
 
-const meClient = hc<AccountApi>("/", { fetch: authFetch });
+const meClient = hc<AccountApi>("/", { fetch: apiFetch });
 
 type TagMutationFailure = "invalid" | "mergeBlocked" | "notFound" | "rateLimit" | "save";
 
@@ -130,7 +131,7 @@ interface UpdateTokenRequest {
 }
 
 const request = async (input: string, init?: RequestInit): Promise<unknown> => {
-    const response = await fetch(input, init);
+    const response = await apiFetch(input, init);
 
     if (!response.ok) throw new TokenRequestError(apiErrorCode(await response.json().catch(() => null)));
 

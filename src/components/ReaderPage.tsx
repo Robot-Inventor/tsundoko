@@ -1,4 +1,4 @@
-import { useReaderContent, useReaderScroll } from "../hooks/useReaderNeighbors";
+import { useReaderContent, useReaderImageSizes, useReaderScroll } from "../hooks/useReaderNeighbors";
 import type { ReactNode } from "react";
 import { ReaderArticle } from "./ReaderArticle";
 import { ReaderListPreview } from "./ReaderListPreview";
@@ -10,7 +10,7 @@ import { useReaderPageNavigation } from "../hooks/useReaderNavigation";
 import { useTranslation } from "react-i18next";
 
 const ReaderPage = (): ReactNode => {
-    const { bookmarkId } = useParams({ from: "/app/reader/$bookmarkId" });
+    const { bookmarkId } = useParams({ from: "/_app/reader/$bookmarkId" });
     const bookmark = useReaderContent(bookmarkId);
     const { t: translate } = useTranslation();
     const { context, gestures, neighbors } = useReaderPageNavigation(bookmarkId, bookmark);
@@ -19,6 +19,8 @@ const ReaderPage = (): ReactNode => {
     const prevContent = useReaderContent(neighbors.prev);
     const headingRef = useReaderScroll(bookmarkId, gestures.reset);
     const pane = gestures.paneDirection;
+
+    useReaderImageSizes(bookmark, gestures.containerRef);
 
     if (!bookmark) return <p className="text-muted-foreground">{translate("reader.notFound")}</p>;
 
