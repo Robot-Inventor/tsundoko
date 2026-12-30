@@ -57,8 +57,6 @@ const useReaderGestureStyles = ({
                 `${Math.max(restingOffsetPx, -y).toString()}px`
             );
 
-            containerRef.current?.style.setProperty("--reader-pull-up-visible", y < restingOffsetPx ? "1" : "0");
-
             containerRef.current?.style.setProperty("--reader-slide", `${x.toString()}px`);
 
             if (currentRef.current) {
