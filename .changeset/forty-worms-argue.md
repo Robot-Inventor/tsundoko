@@ -2,4 +2,4 @@
 tsundoko: patch
 ---
 
-fix: fetch Open Graph metadata for X posts with Twitterbot/1.0
+fix: use Open Graph metadata from X instead of FxTwitter for post previews

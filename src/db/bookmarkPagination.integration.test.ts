@@ -64,8 +64,7 @@ const seedBookmark = async (index: number): Promise<void> => {
             title: `${titlePrefix} ${String(Math.floor(index / timestampTieSize)).padStart(titleNumberWidth, "0")}`
         },
         url: new URL(`https://example.com/pagination/${String(index)}`),
-        userId: pagerUserId,
-        xPost: null
+        userId: pagerUserId
     });
 
     if (!saved) throw new Error("Bookmark was not saved.");
@@ -91,8 +90,7 @@ const seedSharedTitleBookmark = async (index: number): Promise<void> => {
             title: sharedTitle
         },
         url: new URL(`https://example.com/shared-title/${String(index)}`),
-        userId: pagerUserId,
-        xPost: null
+        userId: pagerUserId
     });
 
     if (!saved) throw new Error("Bookmark was not saved.");
