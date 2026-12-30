@@ -10,7 +10,7 @@ import {
 import { QueryClient } from "@tanstack/react-query";
 import type { ReaderContent } from "./readerData";
 import { bookmark } from "./bookmarkFixture";
-import { queryKeys } from "./client";
+import { queryKeys } from "./query";
 
 const unauthorized = 401;
 const forbidden = 403;

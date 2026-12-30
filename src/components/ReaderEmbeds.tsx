@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import LiteYouTubeEmbed from "react-lite-youtube-embed";
 import { currentTheme } from "../lib/i18n";
 import { type } from "arktype";
@@ -42,9 +42,22 @@ const resizeHeight = (data: unknown): number | null => {
     return null;
 };
 
+const subscribeTheme = (onChange: () => void): (() => void) => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+    media.addEventListener("change", onChange);
+
+    return (): void => {
+        media.removeEventListener("change", onChange);
+    };
+};
+
+const serverTheme = (): "light" => "light";
+
 const XPostEmbed = ({ title, tweetId }: { title: string; tweetId: string }): ReactNode => {
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const [height, setHeight] = useState(defaultXEmbedHeight);
+    const theme = useSyncExternalStore(subscribeTheme, currentTheme, serverTheme);
 
     useEffect(() => {
         const onMessage = (event: MessageEvent): void => {
@@ -74,7 +87,7 @@ const XPostEmbed = ({ title, tweetId }: { title: string; tweetId: string }): Rea
             loading="lazy"
             // oxlint-disable-next-line iframe-missing-sandbox react-doctor/iframe-missing-sandbox -- The embed is cross-origin, so it cannot strip its own sandbox; dropping allow-same-origin would break its storage access.
             sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
-            src={`https://platform.twitter.com/embed/Tweet.html?dnt=true&id=${encodeURIComponent(tweetId)}&theme=${currentTheme()}`}
+            src={`https://platform.twitter.com/embed/Tweet.html?dnt=true&id=${encodeURIComponent(tweetId)}&theme=${theme}`}
             style={{ height }}
             title={title}
         />

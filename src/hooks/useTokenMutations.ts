@@ -7,7 +7,8 @@ import {
     deleteToken,
     updateToken
 } from "../lib/tagClient";
-import { type AsyncMutation, queryKeys } from "../lib/client";
+import type { AsyncMutation } from "../lib/client";
+import { queryKeys } from "../lib/query";
 import { useInvalidatingMutation } from "./useAccount";
 
 const useCreateToken = (): AsyncMutation<CreatedApiToken, CreateTokenRequest> =>

@@ -1,7 +1,6 @@
 import * as bookmark from "../lib/bookmark";
-import { longCacheTimeMs, queryKeys } from "../lib/client";
 import { useCallback, useEffect, useRef } from "react";
-import { fetchBookmarks } from "../lib/bookmarkClient";
+import { bookmarksInfiniteQuery } from "../lib/queries";
 import { uniqueBookmarks } from "../lib/bookmarkCache";
 import { useAccountContext } from "./useAccount";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -22,28 +21,14 @@ interface UseBookmarkListInput extends bookmark.BookmarkListFilter {
     sortBy: bookmark.SortBy | null;
 }
 
-const firstPageCursor: string | null = null;
-
 const useBookmarkList = (options: UseBookmarkListInput): BookmarkListResult => {
     const { onSettled, onSortStart, query, readingTime, scope, sortBy, tag = "" } = options;
     const previousSortBy = useRef(sortBy);
     const sort = sortBy ?? bookmark.defaultSortBy;
-    const filter = {
-        query,
-        readingTime: readingTime ?? null,
-        scope,
-        sortBy: sort,
-        tag
-    } as const;
 
     const result = useInfiniteQuery({
-        enabled: sortBy !== null,
-        gcTime: longCacheTimeMs,
-        getNextPageParam: (lastPage) => lastPage.nextCursor,
-        initialPageParam: firstPageCursor,
-        queryFn: ({ pageParam }: { pageParam: string | null }): Promise<bookmark.BookmarkPage> =>
-            fetchBookmarks({ ...filter, cursor: pageParam }),
-        queryKey: queryKeys.bookmarkList(filter)
+        ...bookmarksInfiniteQuery({ query, readingTime: readingTime ?? null, scope, sortBy: sort, tag }),
+        enabled: sortBy !== null
     });
 
     useEffect(() => {

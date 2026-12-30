@@ -44,6 +44,7 @@
     "page.tagSearch": "タグのブックマークを検索",
     "page.tags": "タグ",
     "page.title": "{{page}} | Tsundoko",
+    "page.notFound": "ページが見つかりません",
 
     "auth.backToSignIn": "ログインに戻る",
     "auth.createAccount": "アカウントを作成",
@@ -329,5 +330,7 @@
     "errors.token.loadFailed": "トークンを読み込めませんでした。",
     "errors.token.notFound": "トークンが見つかりませんでした。",
     "errors.token.reauthenticate": "セキュリティのため再ログインが必要です。",
-    "errors.token.saveFailed": "トークンを保存できませんでした。"
+    "errors.token.saveFailed": "トークンを保存できませんでした。",
+
+    "errors.pageLoadFailed": "ページを読み込めませんでした。"
 }

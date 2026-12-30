@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import type { BookmarkPage } from "./bookmark";
 import { QueryClient } from "@tanstack/react-query";
 import { loadReaderNeighbors } from "./readerData";
-import { queryKeys } from "./client";
+import { queryKeys } from "./query";
 
 const filter = {
     query: "",

@@ -22,10 +22,11 @@ const responseHeaders: MiddlewareHandler<SecurityEnv> = async (context, next) =>
         "content-security-policy",
         [
             "default-src 'self'",
-            "script-src 'self' 'wasm-unsafe-eval'",
+            `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`,
             "img-src 'self' data: https:",
             "frame-src 'self' https://platform.twitter.com https://platform.x.com https://www.youtube-nocookie.com",
             `style-src 'self' 'nonce-${nonce}'`,
+            "style-src-attr 'unsafe-inline'",
             "frame-ancestors 'none'",
             "base-uri 'self'",
             "object-src 'none'"

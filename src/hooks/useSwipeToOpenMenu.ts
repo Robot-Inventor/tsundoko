@@ -1,10 +1,11 @@
 import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react";
-import { notifyError, queryKeys } from "../lib/client";
 import { openOverlaySelector, touchPointerType } from "../lib/swipe";
 import type { Account } from "../lib/tagClient";
 import { desktopLayout } from "./useSearch";
 import { errorMessage } from "../lib/i18n";
+import { notifyError } from "../lib/client";
 import { parseSwipeAction } from "../lib/swipeActions";
+import { queryKeys } from "../lib/query";
 import { usePatchAccount } from "./useAccount";
 import { useQueryClient } from "@tanstack/react-query";
 

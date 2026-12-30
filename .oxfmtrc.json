@@ -3,7 +3,7 @@
     "printWidth": 120,
     "tabWidth": 4,
     "trailingComma": "none",
-    "ignorePatterns": ["src/components/ui/**"],
+    "ignorePatterns": ["src/components/ui/**", "src/routeTree.gen.ts"],
     "overrides": [
         {
             "files": ["package.json"],

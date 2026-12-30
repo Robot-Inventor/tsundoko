@@ -1,9 +1,9 @@
 import { type Bookmark, parseBookmarkUrl } from "../lib/bookmark";
 import type { AddBookmarkFailure } from "../lib/bookmarkClient";
 import type { RefObject } from "react";
-import { i18n } from "../lib/i18n";
 import { useAddBookmark } from "../hooks/useBookmarkMutations";
 import { useSignInRedirect } from "../hooks/useSignInRedirect";
+import { useTranslation } from "react-i18next";
 
 const formErrorKeys = {
     duplicate: "errors.bookmark.duplicate",
@@ -32,6 +32,7 @@ const useAddBookmarkSubmission = ({
 }: AddBookmarkSubmission): { addBookmark: () => Promise<void>; pending: boolean } => {
     const addBookmarkMutation = useAddBookmark();
     const redirectToSignIn = useSignInRedirect();
+    const { t: translate } = useTranslation();
 
     const addBookmark = async (): Promise<void> => {
         if (addBookmarkMutation.isPending) return;
@@ -40,7 +41,7 @@ const useAddBookmarkSubmission = ({
         const parsed = parseBookmarkUrl(url);
 
         if (!parsed) {
-            setError(i18n.t("errors.bookmark.invalidUrl"));
+            setError(translate("errors.bookmark.invalidUrl"));
             urlInput.current?.focus();
 
             return;
@@ -52,7 +53,7 @@ const useAddBookmarkSubmission = ({
             if (result.failure === "auth") {
                 redirectToSignIn();
             } else {
-                setError(i18n.t(formErrorKeys[result.failure]));
+                setError(translate(formErrorKeys[result.failure]));
             }
 
             return;

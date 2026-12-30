@@ -18,22 +18,24 @@ interface TokenListItemProps {
 }
 
 const TokenListItem = ({ editAllowed, onDelete, onEdit, onReauthenticate, token }: TokenListItemProps): ReactNode => {
-    const { locale } = useLocale();
+    const { locale, timeZone } = useLocale();
     const { t: translate } = useTranslation();
 
     const unknownDate = translate("common.unknownDate");
     const neverUsed = translate("common.neverUsed");
 
     const createdAt = translate("common.createdAt", {
-        date: formatDateTime(locale, token.createdAt, unknownDate)
+        date: formatDateTime({ locale, timeZone }, token.createdAt, unknownDate)
     });
 
     const expiresAt = token.expiresAt
-        ? translate("settings.tokenExpiresAt", { date: formatDateTime(locale, token.expiresAt, unknownDate) })
+        ? translate("settings.tokenExpiresAt", {
+              date: formatDateTime({ locale, timeZone }, token.expiresAt, unknownDate)
+          })
         : translate("settings.tokenNeverExpires");
 
     const lastUsedAt = translate("common.lastUsedAt", {
-        date: formatDateTime(locale, token.lastRequest, neverUsed)
+        date: formatDateTime({ locale, timeZone }, token.lastRequest, neverUsed)
     });
 
     const permissions = token.permissions.bookmarks

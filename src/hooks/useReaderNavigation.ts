@@ -98,7 +98,7 @@ const useReaderPageNavigation = (
     bookmarkId: string,
     bookmark: ReaderContent | null | undefined
 ): ReaderNavigationState => {
-    const listSearch = useSearch({ from: "/app/reader/$bookmarkId" });
+    const listSearch = useSearch({ from: "/_app/reader/$bookmarkId" });
 
     const context = useMemo(() => toReaderListContext(listSearch), [listSearch]);
     const navigate = useNavigate();

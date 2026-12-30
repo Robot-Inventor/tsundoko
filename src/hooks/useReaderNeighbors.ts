@@ -1,6 +1,7 @@
 import * as data from "../lib/readerData";
 import * as gestureState from "../lib/readerGestures";
-import { type BookmarkListKeyFilter, queryKeys } from "../lib/client";
+import { type BookmarkListKeyFilter, queryKeys } from "../lib/query";
+import { applyKnownImageDimensions, preloadAboveFoldImages } from "../lib/readerImages";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { listSortBy } from "../lib/bookmark";
@@ -15,6 +16,29 @@ const useReaderContent = (id: string | null): data.ReaderContent | null | undefi
         queryFn: () => data.loadReaderContent(contentId),
         queryKey: queryKeys.bookmarkContent(contentId)
     }).data;
+};
+
+const useReaderImageSizes = (
+    bookmark: data.ReaderContent | null | undefined,
+    containerRef: React.RefObject<HTMLElement | null>
+): void => {
+    useEffect(() => {
+        if (!bookmark?.content) return;
+
+        let cancelled = false;
+
+        void preloadAboveFoldImages(bookmark.content, bookmark.url).then(() => {
+            const container = containerRef.current;
+
+            if (!cancelled && container) {
+                applyKnownImageDimensions(container);
+            }
+        });
+
+        return (): void => {
+            cancelled = true;
+        };
+    }, [bookmark?.content, bookmark?.url, containerRef]);
 };
 
 const useReaderScroll = (bookmarkId: string, reset: () => void): React.RefObject<HTMLHeadingElement | null> => {
@@ -116,4 +140,4 @@ const useReaderNeighbors = (bookmarkId: string, context: data.ReaderListContext)
     return resolved?.bookmarkId === bookmarkId && resolved.filter === filter ? resolved.ids : noNeighbors;
 };
 
-export { useReaderContent, useReaderScroll, useReaderNeighbors };
+export { useReaderContent, useReaderImageSizes, useReaderScroll, useReaderNeighbors };

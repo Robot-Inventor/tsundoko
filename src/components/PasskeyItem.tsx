@@ -25,7 +25,7 @@ const PasskeyItem = ({
     passkey
 }: PasskeyItemProps): ReactNode => {
     const [renaming, setRenaming] = useState(false);
-    const { locale } = useLocale();
+    const { locale, timeZone } = useLocale();
     const { t: translate } = useTranslation();
     const name = formatPasskeyName(passkey.name, locale, translate("passkey.defaultName"));
     const unknownDate = translate("common.unknownDate");
@@ -64,10 +64,14 @@ const PasskeyItem = ({
                     </Button>
                 </div>
                 <p className="whitespace-nowrap text-xs text-muted-foreground">
-                    {translate("common.createdAt", { date: formatDateTime(locale, passkey.createdAt, unknownDate) })}
+                    {translate("common.createdAt", {
+                        date: formatDateTime({ locale, timeZone }, passkey.createdAt, unknownDate)
+                    })}
                 </p>
                 <p className="whitespace-nowrap text-xs text-muted-foreground">
-                    {translate("common.lastUsedAt", { date: formatDateTime(locale, passkey.lastUsedAt, unknownDate) })}
+                    {translate("common.lastUsedAt", {
+                        date: formatDateTime({ locale, timeZone }, passkey.lastUsedAt, unknownDate)
+                    })}
                 </p>
             </ListItemRow>
             <PasskeyRenameDialog

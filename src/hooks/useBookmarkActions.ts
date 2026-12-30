@@ -1,9 +1,11 @@
 import * as bookmark from "../lib/bookmarkClient";
 import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
-import { appToastManager, notifyError, parseBookmarkListFilter, queryKeys, toastTimeoutMs } from "../lib/client";
+import { appToastManager, notifyError, toastTimeoutMs } from "../lib/client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
-import { errorMessage, i18n } from "../lib/i18n";
+import { parseBookmarkListFilter, queryKeys } from "../lib/query";
 import type { Bookmark } from "../lib/bookmark";
+import { errorMessage } from "../lib/i18n";
+import { useTranslation } from "react-i18next";
 
 const actionToastId = "bookmark-action";
 const actionToasts = {
@@ -141,6 +143,7 @@ const useBookmarkActionCache = (queryClient: QueryClient): BookmarkActionCache =
 
 const useBookmarkActionsState = (): BookmarkActionsValue => {
     const queryClient = useQueryClient();
+    const { t: translate } = useTranslation();
     const [pending, baseSnapshotRef, baseContentSnapshotRef, rebuild, refreshPendingBookmark, mutate] =
         useBookmarkActionCache(queryClient);
 
@@ -215,7 +218,7 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
 
             appToastManager.add({
                 actionProps: {
-                    children: i18n.t("common.undo"),
+                    children: translate("common.undo"),
                     onClick: () => {
                         undo(action);
                     }
@@ -228,10 +231,10 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
                     commit(action);
                 },
                 timeout: 0,
-                title: i18n.t(actionToasts[kind], { title: bookmarkInput.title })
+                title: translate(actionToasts[kind], { title: bookmarkInput.title })
             });
         },
-        [baseContentSnapshotRef, baseSnapshotRef, commit, pending, queryClient, rebuild, undo]
+        [baseContentSnapshotRef, baseSnapshotRef, commit, pending, queryClient, rebuild, translate, undo]
     );
 
     return useMemo(() => ({ refreshPendingBookmark, requestAction }), [refreshPendingBookmark, requestAction]);

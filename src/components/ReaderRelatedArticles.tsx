@@ -1,21 +1,12 @@
 import { BookmarkSite, BookmarkThumbnail } from "./BookmarkImages";
-import { idParam, queryKeys } from "../lib/client";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { SavedBookmark } from "../lib/bookmark";
-import { bookmarkClient } from "../lib/bookmarkClient";
+import { relatedBookmarksQuery } from "../lib/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 const ReaderRelatedArticles = ({ bookmarkId }: { bookmarkId: string }): ReactNode => {
-    const related = useQuery({
-        queryFn: async (): Promise<SavedBookmark[]> => {
-            const response = await bookmarkClient.api.bookmarks[":id"].related.$get(idParam(bookmarkId));
-
-            return response.ok ? response.json() : [];
-        },
-        queryKey: queryKeys.relatedBookmarkList(bookmarkId)
-    }).data;
+    const related = useQuery(relatedBookmarksQuery(bookmarkId)).data;
 
     const { t: translate } = useTranslation();
 

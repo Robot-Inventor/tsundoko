@@ -31,7 +31,8 @@ const BookmarkCardMenu = ({ archived, bookmark, onEdit, readerMode }: BookmarkCa
                     bookmark,
                     onAction: requestAction,
                     onEdit,
-                    readerMode
+                    readerMode,
+                    translate
                 }).map(({ icon: Icon, label, onSelect, variant }) => (
                     <DropdownMenuItem key={label} onClick={onSelect} variant={variant ?? "default"}>
                         <Icon aria-hidden="true" />

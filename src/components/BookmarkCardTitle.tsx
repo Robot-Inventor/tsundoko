@@ -5,6 +5,7 @@ import { getTagParam } from "../lib/search";
 import { markReaderTransitionSource } from "../lib/readerGestures";
 import { preloadBookmarkReaderImages } from "../lib/readerImages";
 import { serializeReaderListContext } from "../lib/readerData";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchContext } from "../hooks/useSearch";
 import { useTranslation } from "react-i18next";
 
@@ -19,12 +20,13 @@ interface BookmarkCardTitleProps {
 const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitleProps): ReactNode => {
     const navigate = useNavigate();
     const router = useRouter();
+    const queryClient = useQueryClient();
     const { query, readingTime } = useSearchContext();
     const { t: translate } = useTranslation();
 
     const preloadReaderImages = (): void => {
         if (readerMode) {
-            void preloadBookmarkReaderImages(bookmark.id);
+            void preloadBookmarkReaderImages(queryClient, bookmark.id);
         }
     };
 

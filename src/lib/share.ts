@@ -27,15 +27,19 @@ const isSharePath = (path: string): boolean => {
 
 const isTrustedShareLaunch = (path: string, site: string | undefined): boolean => site === "none" && isSharePath(path);
 
-const requiresShareConfirmation = (search: { confirm?: string }, trustedLaunch: boolean): boolean =>
+const requiresShareConfirmation = (search: { confirm?: string | undefined }, trustedLaunch: boolean): boolean =>
     search.confirm === "1" || !trustedLaunch;
 
+let trustedShareLaunchConsumed = false;
+
 const takeTrustedShareLaunch = (): boolean => {
+    if (trustedShareLaunchConsumed) return false;
+
     const meta = document.querySelector(`meta[name="${shareLaunchMetaName}"][content="${trustedShareLaunchContent}"]`);
 
     if (!meta) return false;
 
-    meta.remove();
+    trustedShareLaunchConsumed = true;
 
     return true;
 };
@@ -184,6 +188,30 @@ const takePendingShare = (id: string | undefined): ShareRequest | null => {
     };
 };
 
+const resolveShareRequest = ({
+    deps,
+    state
+}: {
+    deps: SharedContent & { confirm?: string | undefined; tags?: string | undefined };
+    state: { internalShare?: boolean | undefined; pendingShareId?: string | undefined };
+}): ShareRequest => {
+    const trustedLaunch = takeTrustedShareLaunch();
+
+    if (Object.keys(deps).length) {
+        return {
+            requiresConfirmation: isInternalShare(state) ? false : requiresShareConfirmation(deps, trustedLaunch),
+            urls: extractSharedUrls(deps).map((url) => url.href)
+        };
+    }
+
+    return (
+        takePendingShare(state.pendingShareId) ?? {
+            requiresConfirmation: false,
+            urls: []
+        }
+    );
+};
+
 const urlDragTypes = ["text/uri-list", "text/plain"] as const;
 
 const isUrlDrag = (types: readonly string[]): boolean => urlDragTypes.some((candidate) => types.includes(candidate));
@@ -225,6 +253,7 @@ export {
     isUrlDrag,
     pickSharedContent,
     requiresShareConfirmation,
+    resolveShareRequest,
     savePendingShare,
     type SharedContent,
     shareLaunchMetaName,

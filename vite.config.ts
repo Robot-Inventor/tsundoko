@@ -1,8 +1,9 @@
-import type { Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
+import type { Plugin } from "vite";
+import { apiPort } from "./src/apiPort.ts";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { apiPort } from "./src/apiPort.ts";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 
 // ArkType 2 probes eval support before it reads any jitless config, and the blocked attempt is
 // reported as a CSP violation even though it is caught. Make the probe report a restricted
@@ -21,7 +22,19 @@ const arktypeCspProbe = {
 const integrationTests = "**/*.integration.test.ts";
 
 export default defineConfig({
-    plugins: [react({ compiler: true }), tailwindcss(), arktypeCspProbe],
+    plugins: [
+        tanstackStart({
+            router: {
+                routeTreeFileHeader: ["/* eslint-disable */", "// @ts-nocheck", "// noinspection JSUnusedGlobalSymbols"]
+            },
+            server: {
+                entry: "./startEntry.ts"
+            }
+        }),
+        react({ compiler: true }),
+        tailwindcss(),
+        arktypeCspProbe
+    ],
     test: {
         projects: [
             {

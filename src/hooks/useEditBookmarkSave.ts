@@ -1,9 +1,9 @@
 import { type Bookmark, maxBookmarkTitleLength } from "../lib/bookmark";
 import type { RefObject } from "react";
 import type { UpdateBookmarkFailure } from "../lib/bookmarkClient";
-import { i18n } from "../lib/i18n";
 import { useBookmarkActions } from "./useBookmarkActions";
 import { useSignInRedirect } from "./useSignInRedirect";
+import { useTranslation } from "react-i18next";
 import { useUpdateBookmark } from "./useBookmarkMutations";
 
 const failureKeys = {
@@ -37,6 +37,7 @@ const useEditBookmarkSave = (options: EditBookmarkSaveParams): (() => Promise<vo
     const { refreshPendingBookmark } = useBookmarkActions();
     const redirectToSignIn = useSignInRedirect();
     const updateBookmark = useUpdateBookmark();
+    const { t: translate } = useTranslation();
 
     return async (): Promise<void> => {
         if (updateBookmark.isPending) return;
@@ -46,7 +47,7 @@ const useEditBookmarkSave = (options: EditBookmarkSaveParams): (() => Promise<vo
 
         if (failureKey) {
             setInvalid(true);
-            setError(i18n.t(failureKey));
+            setError(translate(failureKey));
             titleInput.current?.focus();
 
             return;
@@ -64,7 +65,7 @@ const useEditBookmarkSave = (options: EditBookmarkSaveParams): (() => Promise<vo
             if (result.failure === "auth") {
                 redirectToSignIn();
             } else {
-                setError(i18n.t(failureKeys[result.failure]));
+                setError(translate(failureKeys[result.failure]));
             }
 
             return;

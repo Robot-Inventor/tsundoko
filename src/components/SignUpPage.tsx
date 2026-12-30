@@ -1,4 +1,4 @@
-import { Link, useLoaderData, useLocation, useRouter } from "@tanstack/react-router";
+import { Link, useLoaderData, useLocation, useRouter, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { Button } from "./ui/button";
 import { FormError } from "./FormError";
@@ -8,7 +8,8 @@ import { useSignUp } from "../hooks/useSessions";
 import { useTranslation } from "react-i18next";
 
 const SignUpPage = (): ReactNode => {
-    const { needsSetup } = useLoaderData({ from: "/auth/signup" });
+    const { needsSetup } = useLoaderData({ from: "/_auth/signup" });
+    const { redirect } = useSearch({ from: "/_auth/signup" });
     const { pendingShareId } = useLocation().state;
     const router = useRouter();
     const [email, setEmail] = useState("");
@@ -35,10 +36,11 @@ const SignUpPage = (): ReactNode => {
                         try {
                             await signUpMutation.mutateAsync({ email, name });
                             await router.navigate({
+                                href: redirect ?? (hasPendingShare(pendingShareId) ? "/share" : "/"),
                                 state: {
                                     pendingShareId
                                 },
-                                to: hasPendingShare(pendingShareId) ? "/share" : "/"
+                                to: "/"
                             });
                         } catch (cause) {
                             setError(cause instanceof Error ? cause.message : translate("auth.signUpFailed"));
@@ -81,7 +83,18 @@ const SignUpPage = (): ReactNode => {
             </form>
             {!needsSetup && (
                 <p className="text-center text-sm text-muted-foreground">
-                    <Link className="underline" state={{ pendingShareId }} to="/signin">
+                    <Link
+                        className="underline"
+                        search={
+                            redirect
+                                ? {
+                                      redirect
+                                  }
+                                : {}
+                        }
+                        state={{ pendingShareId }}
+                        to="/signin"
+                    >
                         {translate("auth.backToSignIn")}
                     </Link>
                 </p>

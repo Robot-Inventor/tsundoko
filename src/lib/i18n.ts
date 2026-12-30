@@ -1,7 +1,6 @@
 import { type ErrorCode, isErrorCode, secondsPerYear } from "./http";
-import i18n, { use as registerPlugin, t as translate } from "i18next";
+import { type i18n as I18n, type TOptions, createInstance } from "i18next";
 import en from "../locales/en.json";
-import { initReactI18next } from "react-i18next";
 import ja from "../locales/ja.json";
 import { type } from "arktype";
 
@@ -14,8 +13,32 @@ const localeStorageKey = "locale";
 
 const isLocale = (value: unknown): value is Locale => localeSchema.allows(value);
 
-const detectLocale = (): Locale => {
-    if (typeof window === "undefined") return "en";
+const readCookieValue = (name: string): string | null => {
+    if (typeof document === "undefined") return null;
+
+    for (const part of document.cookie.split(";")) {
+        const [rawName, ...rawValue] = part.trim().split("=");
+
+        if (rawName === name) {
+            try {
+                return decodeURIComponent(rawValue.join("="));
+            } catch {
+                return null;
+            }
+        }
+    }
+
+    return null;
+};
+
+const readBrowserLocale = (): Locale | null => {
+    if (typeof document !== "undefined") {
+        const cookieValue = readCookieValue(localeCookieName);
+
+        if (isLocale(cookieValue)) return cookieValue;
+    }
+
+    if (typeof window === "undefined") return null;
 
     try {
         const saved = window.localStorage.getItem(localeStorageKey);
@@ -25,12 +48,24 @@ const detectLocale = (): Locale => {
         // Storage may be unavailable; the cookie still records the choice.
     }
 
+    return null;
+};
+
+const detectLocale = (): Locale => {
+    if (typeof window === "undefined") return "en";
+
+    const saved = readBrowserLocale();
+
+    if (saved) return saved;
+
     const preferred = navigator.languages[0] ?? navigator.language;
 
     return preferred.toLowerCase().startsWith("ja") ? "ja" : "en";
 };
 
 const saveLocale = (locale: Locale): void => {
+    if (typeof window === "undefined") return;
+
     try {
         window.localStorage.setItem(localeStorageKey, locale);
     } catch {
@@ -40,26 +75,86 @@ const saveLocale = (locale: Locale): void => {
     document.cookie = `${localeCookieName}=${locale}; path=/; max-age=${String(secondsPerYear)}; samesite=lax`;
 };
 
-const dateTimeFormatters = {
-    en: new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }),
-    ja: new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium", timeStyle: "short" })
-} as const satisfies Record<Locale, Intl.DateTimeFormat>;
+const timeZoneCookieName = "tz";
+const defaultTimeZone = "UTC";
+const browserTimeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+const validationTimestampMs = 0;
+
+const parseTimeZone = (value: unknown): string => {
+    if (typeof value !== "string" || value === "") return defaultTimeZone;
+
+    try {
+        const formatter = new Intl.DateTimeFormat("en-US", { timeZone: value });
+        formatter.format(validationTimestampMs);
+
+        return value;
+    } catch {
+        return defaultTimeZone;
+    }
+};
+
+const readBrowserTimeZone = (): string => {
+    if (typeof window === "undefined") return defaultTimeZone;
+
+    return parseTimeZone(browserTimeZone);
+};
+
+const saveTimeZone = (timeZone: string): void => {
+    if (typeof window === "undefined") return;
+
+    document.cookie = `${timeZoneCookieName}=${parseTimeZone(timeZone)}; path=/; max-age=${String(secondsPerYear)}; samesite=lax`;
+};
+
+const localeTags = {
+    en: "en-US",
+    ja: "ja-JP"
+} as const satisfies Record<Locale, string>;
+
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+const dateTimeFormatter = (locale: Locale, timeZone: string): Intl.DateTimeFormat => {
+    const key = `${locale}:${timeZone}`;
+    const cached = dateTimeFormatters.get(key);
+
+    if (cached) return cached;
+
+    const formatter = new Intl.DateTimeFormat(localeTags[locale], {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone
+    });
+
+    dateTimeFormatters.set(key, formatter);
+
+    return formatter;
+};
 
 const calendarDateFormatters = {
     en: new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }),
     ja: new Intl.DateTimeFormat("ja-JP", { dateStyle: "medium", timeZone: "UTC" })
 } as const satisfies Record<Locale, Intl.DateTimeFormat>;
 
-const formatDateTime = (locale: Locale, isoDate: string | null, emptyLabel: string): string =>
-    isoDate ? dateTimeFormatters[locale].format(new Date(isoDate)) : emptyLabel;
+interface DateFormatContext {
+    locale: Locale;
+    timeZone: string;
+}
 
-const formatPublishedAt = (locale: Locale, isoDate: string | null, emptyLabel: string): string => {
+const formatDateTime = ({ locale, timeZone }: DateFormatContext, isoDate: string | null, emptyLabel: string): string =>
+    isoDate ? dateTimeFormatter(locale, timeZone).format(new Date(isoDate)) : emptyLabel;
+
+const formatPublishedAt = (
+    { locale, timeZone }: DateFormatContext,
+    isoDate: string | null,
+    emptyLabel: string
+): string => {
     if (!isoDate) return emptyLabel;
 
     const date = new Date(isoDate);
     const isCalendarDate = date.getTime() === Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 
-    return isCalendarDate ? calendarDateFormatters[locale].format(date) : dateTimeFormatters[locale].format(date);
+    return isCalendarDate
+        ? calendarDateFormatters[locale].format(date)
+        : dateTimeFormatter(locale, timeZone).format(date);
 };
 
 const apiErrorBody = type({
@@ -68,27 +163,10 @@ const apiErrorBody = type({
     }
 });
 
-const errorMessage = (code: ErrorCode): string => translate(`errors.${code}`);
-
 const apiErrorCode = (body: unknown): string => {
     const parsed = apiErrorBody(body);
 
     return parsed instanceof type.errors ? "" : parsed.error.code;
-};
-
-const apiErrorMessage = (body: unknown, fallback: ErrorCode): string => {
-    const code = apiErrorCode(body);
-
-    return errorMessage(isErrorCode(code) ? code : fallback);
-};
-
-const authErrorMessage = (
-    error: { code?: string | undefined; message?: string | undefined },
-    fallback: ErrorCode
-): string => {
-    if (error.code && isErrorCode(error.code)) return errorMessage(error.code);
-
-    return error.message?.length ? error.message : errorMessage(fallback);
 };
 
 const xHandle = /^X ?[（(]@(?<handle>[^)）]+)[)）]$/u;
@@ -108,9 +186,15 @@ type AppTheme = "light" | "dark";
 
 const themeCookieName = "theme";
 
-const currentTheme = (): AppTheme => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+const currentTheme = (): AppTheme => {
+    if (typeof window === "undefined") return "light";
+
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+};
 
 const syncThemeCookie = (): void => {
+    if (typeof window === "undefined") return;
+
     document.cookie = `${themeCookieName}=${currentTheme()}; path=/; max-age=${String(secondsPerYear)}; samesite=lax`;
 };
 
@@ -123,22 +207,64 @@ const resources = {
     }
 } as const;
 
-registerPlugin(initReactI18next)
-    .init({
+const createI18n = (locale: Locale): I18n => {
+    const instance = createInstance();
+
+    void instance.init({
         fallbackLng: "en",
+        initAsync: false,
         interpolation: {
             escapeValue: false
         },
         keySeparator: false,
-        lng: detectLocale(),
+        lng: locale,
         resources
-    })
-    .catch(() => null);
+    });
+
+    return instance;
+};
+
+const i18nByLocale: Record<Locale, I18n> = {
+    en: createI18n("en"),
+    ja: createI18n("ja")
+};
+
+let activeLocale: Locale = "en";
+
+const getI18n = (locale: Locale): I18n => i18nByLocale[locale];
+
+const setActiveLocale = (locale: Locale): void => {
+    activeLocale = locale;
+};
+
+const translate = (key: string, options?: TOptions): string => {
+    const instance = i18nByLocale[activeLocale];
+
+    return options ? instance.t(key, options) : instance.t(key);
+};
+
+const errorMessage = (code: ErrorCode): string => translate(`errors.${code}`);
+
+const apiErrorMessage = (body: unknown, fallback: ErrorCode): string => {
+    const code = apiErrorCode(body);
+
+    return errorMessage(isErrorCode(code) ? code : fallback);
+};
+
+const authErrorMessage = (
+    error: { code?: string | undefined; message?: string | undefined },
+    fallback: ErrorCode
+): string => {
+    if (error.code && isErrorCode(error.code)) return errorMessage(error.code);
+
+    return error.message?.length ? error.message : errorMessage(fallback);
+};
 
 export {
     apiErrorCode,
     apiErrorMessage,
     type AppTheme,
+    type DateFormatContext,
     authErrorMessage,
     currentTheme,
     detectLocale,
@@ -147,13 +273,20 @@ export {
     formatPasskeyName,
     formatPublishedAt,
     formatSiteName,
-    i18n,
+    getI18n,
     isLocale,
     type Locale,
     localeCookieName,
     localeSchema,
+    parseTimeZone,
+    readBrowserLocale,
+    readBrowserTimeZone,
     resources,
     saveLocale,
+    saveTimeZone,
+    setActiveLocale,
     syncThemeCookie,
-    themeCookieName
+    themeCookieName,
+    timeZoneCookieName,
+    translate
 };
