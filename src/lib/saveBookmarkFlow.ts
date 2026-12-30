@@ -61,12 +61,13 @@ const saveBookmarkFromUrl = async (request: {
         if (!saved) return { status: "duplicate" };
 
         // 埋め込みAPIと画像の取得は秒単位でかかるため、保存応答を待たせずバックグラウンドで完了させる。
-        void Promise.all([saveInitialEmbedding(saved, fetched, request), warmImageCache(userId, saved)]).catch(
-            (error: unknown) => {
-                // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
-                console.warn("Bookmark finalization failed:", error);
-            }
-        );
+        void Promise.all([
+            saveInitialEmbedding(saved, fetched, request),
+            warmImageCache(userId, saved, fetched.xPost?.png ?? null)
+        ]).catch((error: unknown) => {
+            // oxlint-disable-next-line no-console -- Server-side diagnostics are console's legitimate use.
+            console.warn("Bookmark finalization failed:", error);
+        });
 
         return {
             bookmark: saved,

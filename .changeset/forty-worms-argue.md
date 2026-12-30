@@ -2,4 +2,4 @@
 tsundoko: patch
 ---
 
-fix: use Open Graph metadata from X instead of FxTwitter for post previews
+fix: render X post thumbnails with Xeet using Open Graph metadata from X

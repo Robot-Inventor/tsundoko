@@ -29,7 +29,7 @@ const makePreview = (overrides: Partial<PreviewData> = {}): PreviewData => ({
 const saveWithPreview = async (preview: PreviewData | null, path: string, owner = userId): Promise<SavedBookmark> => {
     const { saveBookmark } = await import("../db/bookmarks");
     const url = new URL(`https://example.com/${path}`);
-    const saved = await saveBookmark({ preview, url, userId: owner });
+    const saved = await saveBookmark({ preview, url, userId: owner, xPost: null });
 
     if (!saved) throw new Error("Bookmark was not saved.");
 

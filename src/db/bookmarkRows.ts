@@ -49,23 +49,26 @@ interface BookmarkInsertValues {
     publishedAt: Date | null;
     readingTime: number | null;
     siteName: string;
+    thumbnailFit: "top" | "center";
     thumbnailUrl: string | null;
     title: string;
     url: string;
 }
 
-const toBookmarkInsert = ({ preview, url }: FetchedPreview): BookmarkInsertValues => {
+const toBookmarkInsert = ({ preview, url, xPost }: FetchedPreview): BookmarkInsertValues => {
     const content = preview?.content ?? null;
+    const source = xPost ?? preview;
 
     return {
         content,
-        description: preview?.description ?? null,
+        description: source?.description ?? null,
         faviconUrl: preview?.faviconUrl ?? null,
         publishedAt: preview?.publishedAt ?? null,
         readingTime: readingTimeFromContent(content),
-        siteName: preview?.siteName ?? url.hostname,
+        siteName: source?.siteName ?? url.hostname,
+        thumbnailFit: xPost ? "top" : "center",
         thumbnailUrl: preview?.thumbnailUrl ?? null,
-        title: preview?.title ?? url.hostname,
+        title: source?.title ?? url.hostname,
         url: normalizeBookmarkUrl(url)
     };
 };

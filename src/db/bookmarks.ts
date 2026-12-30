@@ -37,9 +37,9 @@ const getBookmarkImageUrls = async (
 
 const saveBookmark = (input: bookmarkRows.SaveBookmarkInput): Promise<SavedBookmark | null> =>
     db.transaction(async (tx) => {
-        const { preview, tagNames = [], url: targetUrl, userId } = input;
+        const { preview, tagNames = [], url: targetUrl, userId, xPost } = input;
         const id = crypto.randomUUID();
-        const bookmark = bookmarkRows.toBookmarkInsert({ preview, url: targetUrl });
+        const bookmark = bookmarkRows.toBookmarkInsert({ preview, url: targetUrl, xPost });
 
         const [row] = await tx
             .insert(bookmarks)

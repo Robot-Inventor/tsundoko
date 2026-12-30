@@ -6,7 +6,8 @@ const saveTestBookmark = async (userId: string, path: string, tagNames: string[]
         preview: null,
         tagNames,
         url: new URL(`https://example.com/${path}`),
-        userId
+        userId,
+        xPost: null
     });
 
     if (!saved) throw new Error(`Bookmark was not saved: ${path}`);

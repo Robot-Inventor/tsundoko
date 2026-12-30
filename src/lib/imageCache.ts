@@ -162,6 +162,7 @@ const deleteFavicon = (hostname: string): Promise<void> => unlinkQuietly(favicon
 export {
     cacheRemoteFavicon,
     cacheRemoteThumbnail,
+    cacheRenderedThumbnail,
     deleteFavicon,
     deleteThumbnail,
     faviconCacheKey,

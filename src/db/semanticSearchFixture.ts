@@ -86,7 +86,8 @@ const saveSemanticBookmark = async ({ content, owner, path, tags = [], title }: 
         },
         tagNames: tags,
         url: new URL(`https://example.com/${path}`),
-        userId: owner
+        userId: owner,
+        xPost: null
     });
 
     if (!saved) throw new Error("テスト用ブックマークを保存できませんでした。");
