@@ -308,6 +308,7 @@ html:has([data-reader-gesture]) {
 
 button:not(:disabled),
 [role="button"]:not(:disabled),
-[role="menuitem"] {
+[role="menuitem"],
+[role="menuitemradio"] {
     cursor: pointer;
 }
