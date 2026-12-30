@@ -5,7 +5,7 @@ import { Outlet } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SearchContext } from "../hooks/useSearch";
 import { SearchProgress } from "./SearchProgress";
-import { SidebarAccountMenu } from "./AccountMenu";
+import { SidebarAccountMenu } from "./SidebarAccountMenu";
 import { useAccountContext } from "../hooks/useAccount";
 
 const AppWorkspace = ({

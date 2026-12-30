@@ -11,12 +11,22 @@ import { useTranslation } from "react-i18next";
 interface MobileMenuProps {
     children: ReactNode;
     finalFocus: (closeType: string) => HTMLElement | boolean | null;
+    onCloseComplete: () => void;
+    onNavigate: () => void;
     onOpenChange: (open: boolean) => void;
     open: boolean;
     searchOpen: boolean;
 }
 
-const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: MobileMenuProps): ReactNode => {
+const MobileMenu = ({
+    children,
+    finalFocus,
+    onCloseComplete,
+    onNavigate,
+    onOpenChange,
+    open,
+    searchOpen
+}: MobileMenuProps): ReactNode => {
     const [openedBySwipe, setOpenedBySwipe] = useState(false);
     const { t: translate } = useTranslation();
 
@@ -35,6 +45,11 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
                 }
 
                 onOpenChange(nextOpen);
+            }}
+            onOpenChangeComplete={(nextOpen) => {
+                if (!nextOpen) {
+                    onCloseComplete();
+                }
             }}
             open={open}
         >
@@ -62,11 +77,7 @@ const MobileMenu = ({ children, finalFocus, onOpenChange, open, searchOpen }: Mo
                 }}
             >
                 <SheetTitle>{translate("common.menu")}</SheetTitle>
-                <MobileMenuHeader
-                    onNavigate={() => {
-                        onOpenChange(false);
-                    }}
-                />
+                <MobileMenuHeader onNavigate={onNavigate} />
                 {children}
             </SheetContent>
         </Sheet>

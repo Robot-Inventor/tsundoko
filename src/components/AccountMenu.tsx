@@ -8,8 +8,8 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from "./ui/dropdown-menu";
-import { EllipsisVerticalIcon, LogOutIcon, SettingsIcon } from "lucide-react";
 import { Link, useRouter } from "@tanstack/react-router";
+import { LogOutIcon, SettingsIcon } from "lucide-react";
 import type { Account } from "../lib/tagClient";
 import { Button } from "./ui/button";
 import type { ReactNode } from "react";
@@ -67,32 +67,6 @@ const AccountMenuItems = ({ onNavigate }: { onNavigate?: () => void }): ReactNod
     );
 };
 
-const SidebarAccountMenu = ({ account }: { account: Account }): ReactNode => {
-    const { t: translate } = useTranslation();
-
-    return (
-        <DropdownMenu>
-            <div className="flex items-center gap-2">
-                <AccountAvatar account={account} />
-                <AccountNames account={account} />
-                <DropdownMenuTrigger
-                    aria-label={translate("common.accountMenuLabel", { name: account.name })}
-                    render=<Button
-                        className="size-11 hover:bg-sidebar-accent dark:hover:bg-sidebar-accent"
-                        size="icon"
-                        variant="ghost"
-                    />
-                >
-                    <EllipsisVerticalIcon aria-hidden="true" />
-                </DropdownMenuTrigger>
-            </div>
-            <DropdownMenuContent align="end" className="w-52" side="top">
-                <AccountMenuItems />
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-};
-
 const MobileAccountMenu = ({ account, onNavigate }: { account: Account; onNavigate: () => void }): ReactNode => {
     const { t: translate } = useTranslation();
 
@@ -117,4 +91,4 @@ const MobileAccountMenu = ({ account, onNavigate }: { account: Account; onNaviga
     );
 };
 
-export { AccountAvatar, MobileAccountMenu, SidebarAccountMenu };
+export { AccountAvatar, AccountMenuItems, AccountNames, MobileAccountMenu };
