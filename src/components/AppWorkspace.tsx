@@ -4,11 +4,13 @@ import { MainNavigation } from "./MainNavigation";
 import { Outlet } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SearchContext } from "../hooks/useSearch";
+import { SearchProgress } from "./SearchProgress";
 import { SidebarAccountMenu } from "./AccountMenu";
 import { useAccountContext } from "../hooks/useAccount";
 
 const AppWorkspace = ({
     desktopHomeLink,
+    isBookmarkListPage,
     onEditTag,
     onLongPressTag,
     onRulesTag,
@@ -32,12 +34,19 @@ const AppWorkspace = ({
                     </div>
                 )}
             </aside>
-            <main className="min-w-0 flex-1 bg-background p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] md:mt-2 md:rounded-tl-xl md:p-6 md:pb-6">
-                <SearchContext value={search}>
-                    <BookmarkActionsContext value={bookmarkActions}>
-                        <Outlet />
-                    </BookmarkActionsContext>
-                </SearchContext>
+            <main className="min-w-0 flex-1 bg-background md:mt-2 md:overflow-clip md:rounded-tl-xl">
+                {isBookmarkListPage ? (
+                    <div className="pointer-events-none sticky top-[calc(3.5rem_+_env(safe-area-inset-top))] z-10 h-0">
+                        <SearchProgress loading={search.isListLoading} searching={search.isSearching} />
+                    </div>
+                ) : null}
+                <div className="p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] md:p-6 md:pb-6">
+                    <SearchContext value={search}>
+                        <BookmarkActionsContext value={bookmarkActions}>
+                            <Outlet />
+                        </BookmarkActionsContext>
+                    </SearchContext>
+                </div>
             </main>
         </div>
     );

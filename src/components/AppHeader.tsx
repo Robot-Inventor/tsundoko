@@ -5,7 +5,6 @@ import { LogoLink } from "./LogoLink";
 import { MainNavigation } from "./MainNavigation";
 import { MobileMenu } from "./MobileMenu";
 import { MobilePageTitle } from "./MobilePageTitle";
-import { SearchProgress } from "./SearchProgress";
 import type { TagSummary } from "../lib/tags";
 
 interface LayoutNavigationProps {
@@ -67,9 +66,6 @@ const AppHeader = ({
             <LogoLink className="hidden w-32 md:block md:translate-y-1" />
             <MobilePageTitle query={search.query} searchOpen={search.searchOpen} />
             <HeaderSearch search={search} visible={isBookmarkListPage} />
-            {isBookmarkListPage ? (
-                <SearchProgress loading={search.isListLoading} searching={search.isSearching} />
-            ) : null}
         </header>
     );
 };
