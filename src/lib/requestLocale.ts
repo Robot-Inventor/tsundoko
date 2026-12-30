@@ -10,12 +10,6 @@ import {
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { shareLaunchMetaName } from "./share";
 
-const readFirstAcceptedLanguage = (header: string): Locale => {
-    const preferred = header.split(",")[0]?.trim().toLowerCase() ?? "";
-
-    return preferred.startsWith("ja") ? "ja" : "en";
-};
-
 const readFallbackLocale = createIsomorphicFn()
     .server(async (): Promise<Locale> => {
         const { getCookie, getRequestHeader } = await import("@tanstack/react-start/server");
@@ -23,7 +17,9 @@ const readFallbackLocale = createIsomorphicFn()
 
         if (isLocale(cookie)) return cookie;
 
-        return readFirstAcceptedLanguage(getRequestHeader("accept-language") ?? "");
+        const { preferredLocaleFromAcceptLanguage } = await import("./acceptLanguage");
+
+        return preferredLocaleFromAcceptLanguage(getRequestHeader("accept-language") ?? "");
     })
     .client((): Locale => detectLocale());
 

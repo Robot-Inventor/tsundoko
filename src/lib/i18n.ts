@@ -4,7 +4,9 @@ import en from "../locales/en.json";
 import ja from "../locales/ja.json";
 import { type } from "arktype";
 
-const localeSchema = type.enumerated("ja", "en");
+const locales = ["en", "ja"] as const;
+
+const localeSchema = type.enumerated(...locales);
 
 type Locale = typeof localeSchema.infer;
 
@@ -278,6 +280,7 @@ export {
     type Locale,
     localeCookieName,
     localeSchema,
+    locales,
     parseTimeZone,
     readBrowserLocale,
     readBrowserTimeZone,
