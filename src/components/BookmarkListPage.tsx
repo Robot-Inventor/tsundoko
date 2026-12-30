@@ -1,21 +1,12 @@
 import { useBookmarkList, useBookmarkSort } from "../hooks/useBookmarkList";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { AddBookmarkDialog } from "./AddBookmarkDialog";
-import { BookmarkFilterMenu } from "./BookmarkFilterMenu";
 import { BookmarkList } from "./BookmarkList";
-import { BookmarkSortMenu } from "./BookmarkSortMenu";
+import { BookmarkListControls } from "./BookmarkListControls";
 import type { ReactNode } from "react";
+import { readingTimeFilters } from "../lib/bookmark";
 import { useSearchContext } from "../hooks/useSearch";
 import { useTranslation } from "react-i18next";
-
-const readingTimeFilters = ["", "short", "medium", "long"] as const;
-
-const readingTimeLabelKeys = {
-    "": "bookmark.filterReadingTimeAll",
-    long: "bookmark.filterReadingTimeLong",
-    medium: "bookmark.filterReadingTimeMedium",
-    short: "bookmark.filterReadingTimeShort"
-} as const;
 
 const BookmarkListPage = ({ archived = false, tag }: { archived?: boolean; tag?: string }): ReactNode => {
     const search = useSearchContext();
@@ -76,17 +67,11 @@ const BookmarkListPage = ({ archived = false, tag }: { archived?: boolean; tag?:
                     />
                 </div>
                 {!search.query && (
-                    <div className="flex items-center gap-1">
-                        <BookmarkSortMenu scope={scope} />
-                        <BookmarkFilterMenu
-                            onChange={changeReadingTime}
-                            options={readingTimeFilters.map((value) => ({
-                                label: translate(readingTimeLabelKeys[value]),
-                                value
-                            }))}
-                            value={search.readingTime ?? ""}
-                        />
-                    </div>
+                    <BookmarkListControls
+                        onChangeReadingTime={changeReadingTime}
+                        readingTime={search.readingTime ?? ""}
+                        scope={scope}
+                    />
                 )}
             </div>
             <BookmarkList

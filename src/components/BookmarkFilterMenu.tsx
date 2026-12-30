@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 interface BookmarkFilterMenuProps {
-    onChange: (value: string) => void;
+    onChange?: ((value: string) => void) | undefined;
     options: Array<{ label: string; value: string }>;
     value: string;
 }
