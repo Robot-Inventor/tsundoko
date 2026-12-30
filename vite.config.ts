@@ -17,7 +17,7 @@ const arktypeCspProbe = {
 
         return code.replace('new Function("return false")()', "true");
     }
-} satisfies Plugin;
+} as const satisfies Plugin;
 
 const integrationTests = "**/*.integration.test.ts";
 
@@ -35,33 +35,33 @@ export default defineConfig({
         tailwindcss(),
         arktypeCspProbe
     ],
+    server: {
+        headers: {
+            "accept-ch": "Sec-CH-Prefers-Color-Scheme"
+        },
+        proxy: {
+            "/api": `http://127.0.0.1:${String(apiPort)}`,
+            "/manifest.webmanifest": `http://127.0.0.1:${String(apiPort)}`
+        }
+    },
     test: {
         projects: [
             {
                 extends: true,
                 test: {
-                    name: "unit",
                     exclude: [...configDefaults.exclude, integrationTests],
+                    name: "unit",
                     pool: "vmForks"
                 }
             },
             {
                 extends: true,
                 test: {
-                    name: "integration",
+                    globalSetup: "./src/db/testDatabaseSetup.ts",
                     include: [integrationTests],
-                    globalSetup: "./src/db/testDatabaseSetup.ts"
+                    name: "integration"
                 }
             }
         ]
-    },
-    server: {
-        headers: {
-            "accept-ch": "Sec-CH-Prefers-Color-Scheme"
-        },
-        proxy: {
-            "/api": `http://127.0.0.1:${apiPort}`,
-            "/manifest.webmanifest": `http://127.0.0.1:${apiPort}`
-        }
     }
 });

@@ -22,7 +22,7 @@
   "scripts": {
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "lint": "knip && oxlint --type-check src scripts",
+    "lint": "knip && oxlint --type-check src scripts *.ts",
     "dev": "bun run --parallel dev:ui dev:server",
     "dev:ui": "vite",
     "dev:server": "bun --watch src/server.ts",
