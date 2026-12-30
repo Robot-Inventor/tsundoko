@@ -225,6 +225,8 @@ const prefetchBookmarkList = async ({
     search: ListSearch;
     tag?: string;
 }): Promise<void> => {
+    if (typeof window !== "undefined") return;
+
     const account = await queryClient.query({ ...accountQuery, staleTime: "static" }).catch(() => null);
     const savedSort = scope === "archived" ? account?.sortByArchived : account?.sortByActive;
 
