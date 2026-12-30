@@ -1,5 +1,29 @@
 # tsundoko
 
+## 0.8.0
+
+### Minor Changes
+
+- [#454](https://github.com/Robot-Inventor/tsundoko/pull/454) [`36c8023`](https://github.com/Robot-Inventor/tsundoko/commit/36c80231afd33e5b7ba5a11ee9d14b4dbc1afbd9) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: make the reader pull-up action configurable
+
+- [#447](https://github.com/Robot-Inventor/tsundoko/pull/447) [`7ed6063`](https://github.com/Robot-Inventor/tsundoko/commit/7ed606368deea478fe2b8e82398d779e7d26b396) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - chore: use shadcn preset bIkez2m
+
+- [#451](https://github.com/Robot-Inventor/tsundoko/pull/451) [`812de10`](https://github.com/Robot-Inventor/tsundoko/commit/812de107238f6df2542141a53f7c938aff042103) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: migrate the app from SPA to server-side rendering with TanStack Start
+
+### Patch Changes
+
+- [#456](https://github.com/Robot-Inventor/tsundoko/pull/456) [`26fe4b5`](https://github.com/Robot-Inventor/tsundoko/commit/26fe4b5b80a856c0a59b9cb443657d4e1fe4aa6c) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: place the search progress bar at the top of the main content on desktop
+
+- [#457](https://github.com/Robot-Inventor/tsundoko/pull/457) [`8cf5206`](https://github.com/Robot-Inventor/tsundoko/commit/8cf52061da43f1fe36c82dc76baab8fb656b42e9) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: show sort and filter controls while swiping to close the reader
+
+- [#460](https://github.com/Robot-Inventor/tsundoko/pull/460) [`f5eafe5`](https://github.com/Robot-Inventor/tsundoko/commit/f5eafe5d96eed8a891add512b4abedd85f7e8acf) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: reset the destination page scroll position after navigating from menus
+
+- [#445](https://github.com/Robot-Inventor/tsundoko/pull/445) [`187b520`](https://github.com/Robot-Inventor/tsundoko/commit/187b52002fcd08f1b202fd049b62461be09773b2) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: keep the reader bottom padding visible while pulling up to archive
+
+- [#450](https://github.com/Robot-Inventor/tsundoko/pull/450) [`d16aa3d`](https://github.com/Robot-Inventor/tsundoko/commit/d16aa3ddbc10ac68e05cb81bfcad800cca195479) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: render X post thumbnails with Xeet using Open Graph metadata from X
+
+- [#455](https://github.com/Robot-Inventor/tsundoko/pull/455) [`1ad3ff2`](https://github.com/Robot-Inventor/tsundoko/commit/1ad3ff2fd9f033d3433e70075731ad54b272080e) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: show pointer cursor on sort and filter menu items
+
 ## 0.7.0
 
 ### Minor Changes
