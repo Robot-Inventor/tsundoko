@@ -46,6 +46,7 @@ const maxSearchQueryLength = 512;
 type BookmarkScope = "active" | "archived";
 
 const readingTimeValues = ["long", "medium", "short"] as const;
+const readingTimeFilters = ["", ...readingTimeValues] as const;
 
 type ReadingTimeFilter = (typeof readingTimeValues)[number];
 
@@ -222,6 +223,7 @@ export {
     parseImageUrl,
     parseSortBy,
     type ReadingTimeFilter,
+    readingTimeFilters,
     readingTimeMediumMax,
     readingTimeRange,
     readingTimeShortMax,

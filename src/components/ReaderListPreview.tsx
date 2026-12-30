@@ -1,6 +1,7 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useBookmarkList, useBookmarkSort } from "../hooks/useBookmarkList";
 import { BookmarkList } from "./BookmarkList";
+import { BookmarkListControls } from "./BookmarkListControls";
 import type { ReaderListContext } from "../lib/readerData";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -52,6 +53,11 @@ const ReaderListPreview = ({ context }: { context: ReaderListContext }): ReactNo
             ref={previewRef}
         >
             <div className="flow-root pb-[calc(1rem_+_env(safe-area-inset-bottom))] md:pb-6">
+                {!context.query && (
+                    <div className="flex justify-end">
+                        <BookmarkListControls readingTime={context.readingTime ?? ""} scope={context.scope} />
+                    </div>
+                )}
                 <BookmarkList
                     archived={archived}
                     autoLoad={false}

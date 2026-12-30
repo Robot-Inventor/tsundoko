@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 interface RadioMenuProps {
     groupLabel: string;
     icon: ReactNode;
-    onChange: (value: string) => void;
+    onChange?: ((value: string) => void) | undefined;
     options: Array<{ label: string; value: string }>;
     triggerLabel: string;
     value: string;
@@ -28,7 +28,7 @@ const RadioMenu = ({ groupLabel, icon, onChange, options, triggerLabel, value }:
             <DropdownMenuRadioGroup
                 onValueChange={(next) => {
                     if (typeof next === "string" && next !== value) {
-                        onChange(next);
+                        onChange?.(next);
                     }
                 }}
                 value={value}
