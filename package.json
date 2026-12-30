@@ -42,6 +42,7 @@
     "@better-auth/api-key": "^1.7.32",
     "@better-auth/core": "^1.7.32",
     "@better-auth/passkey": "^1.7.32",
+    "@fontsource-variable/noto-sans": "^6.0.1",
     "@fontsource-variable/noto-sans-jp": "^6.0.0",
     "@hono/bun": "^1.0.3",
     "@modelcontextprotocol/server": "^2.6.0",

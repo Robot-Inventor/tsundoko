@@ -19,7 +19,7 @@ const SettingsListCard = <T,>({
     if (!items && !error) return null;
 
     return (
-        <div className="divide-y rounded-xl bg-card ring-1 ring-foreground/10">
+        <div className="divide-y rounded-xl bg-card shadow-xs ring-1 ring-foreground/10">
             <FormError className="px-4 py-3">{error}</FormError>
             {items && !items.length ? (
                 <p className="px-4 py-8 text-center text-sm text-muted-foreground">{emptyMessage}</p>
