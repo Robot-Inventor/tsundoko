@@ -1,6 +1,6 @@
 import { type Locale, isLocale } from "./i18n";
 import { type SortBy, parseSortBy } from "./bookmark";
-import { type SwipeAction, defaultSwipeActions, parseSwipeAction } from "./swipeActions";
+import { type SwipeAction, defaultReaderSwipeAction, defaultSwipeActions, parseSwipeAction } from "./swipeActions";
 import {
     type TokenAction,
     type TokenPermissions,
@@ -29,6 +29,7 @@ interface Account {
     sortByActive: SortBy;
     sortByArchived: SortBy;
     swipeActionLeft: SwipeAction;
+    swipeActionReaderUp: SwipeAction;
     swipeActionRight: SwipeAction;
     tokenCreatableUntil: string;
 }
@@ -44,6 +45,7 @@ const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Acco
             sortByActive: user.sortByActive,
             sortByArchived: user.sortByArchived,
             swipeActionLeft: user.swipeActionLeft,
+            swipeActionReaderUp: user.swipeActionReaderUp,
             swipeActionRight: user.swipeActionRight
         })
         .from(user)
@@ -64,6 +66,7 @@ const readAccount = async (userId: string, sessionStartedAt: Date): Promise<Acco
         sortByActive: parseSortBy(row.sortByActive),
         sortByArchived: parseSortBy(row.sortByArchived),
         swipeActionLeft: parseSwipeAction(row.swipeActionLeft, defaultSwipeActions.left),
+        swipeActionReaderUp: parseSwipeAction(row.swipeActionReaderUp, defaultReaderSwipeAction),
         swipeActionRight: parseSwipeAction(row.swipeActionRight, defaultSwipeActions.right),
         tokenCreatableUntil: sensitiveActionsDeadline
     };

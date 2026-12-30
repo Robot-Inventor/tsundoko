@@ -45,14 +45,26 @@ it("rejects an unknown sort option", async () => {
 });
 
 it("returns the default actions for a new account", async () => {
-    expect(await me()).toMatchObject({ swipeActionLeft: "delete", swipeActionRight: "archive" });
+    expect(await me()).toMatchObject({
+        swipeActionLeft: "delete",
+        swipeActionReaderUp: "archive",
+        swipeActionRight: "archive"
+    });
 });
 
-it("saves each side's action, allowing the same one on both sides", async () => {
-    const saved = await patch({ swipeActionLeft: "edit", swipeActionRight: "edit" });
+it("saves each swipe action, allowing the same one on every gesture", async () => {
+    const saved = await patch({
+        swipeActionLeft: "edit",
+        swipeActionReaderUp: "delete",
+        swipeActionRight: "edit"
+    });
 
     expect(saved.status).toBe(httpStatus.noContent);
-    expect(await me()).toMatchObject({ swipeActionLeft: "edit", swipeActionRight: "edit" });
+    expect(await me()).toMatchObject({
+        swipeActionLeft: "edit",
+        swipeActionReaderUp: "delete",
+        swipeActionRight: "edit"
+    });
 });
 
 it("rejects an unknown swipe action", async () => {

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { ReaderArticle } from "./ReaderArticle";
 import { ReaderListPreview } from "./ReaderListPreview";
 import { ReaderNeighborPane } from "./ReaderNeighborPane";
+import { ReaderPullUp } from "./ReaderPullUp";
 import { getReaderScrollOffset } from "../lib/readerGestures";
-import { swipeRevealStyles } from "./swipeRevealStyles";
 import { useParams } from "@tanstack/react-router";
 import { useReaderPageNavigation } from "../hooks/useReaderNavigation";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,10 @@ const ReaderPage = (): ReactNode => {
     const { bookmarkId } = useParams({ from: "/_app/reader/$bookmarkId" });
     const bookmark = useReaderContent(bookmarkId);
     const { t: translate } = useTranslation();
-    const { context, gestures, neighbors } = useReaderPageNavigation(bookmarkId, bookmark);
+    const { context, editingBookmark, finishEditing, gestures, neighbors, pullUpTarget } = useReaderPageNavigation(
+        bookmarkId,
+        bookmark
+    );
 
     const nextContent = useReaderContent(neighbors.next);
     const prevContent = useReaderContent(neighbors.prev);
@@ -24,9 +27,6 @@ const ReaderPage = (): ReactNode => {
 
     if (!bookmark) return <p className="text-muted-foreground">{translate("reader.notFound")}</p>;
 
-    const revealStyle = swipeRevealStyles[bookmark.archived ? "unarchive" : "archive"];
-    const RevealIcon = revealStyle.icon;
-
     return (
         <div
             className="relative -mt-4 touch-pan-y overflow-x-clip [-webkit-touch-callout:none] max-md:select-none md:-mt-6"
@@ -35,20 +35,13 @@ const ReaderPage = (): ReactNode => {
             ref={gestures.containerRef}
         >
             {gestures.pullingDown && <ReaderListPreview context={context} />}
-            {gestures.pullingUp && (
-                <div
-                    aria-hidden="true"
-                    className={`fixed inset-x-0 bottom-0 flex h-(--reader-pull-up,0px) items-center justify-center transition-[height] duration-(--reader-reveal-duration) ease-out ${revealStyle.backgroundClass}`}
-                    inert
-                >
-                    <span
-                        className="grid place-items-center text-white transition-[opacity,scale] duration-200 ease-out data-[hidden=true]:scale-25 data-[hidden=true]:opacity-0"
-                        data-hidden={!gestures.pullUpArmed}
-                    >
-                        <RevealIcon aria-hidden="true" className="size-7" />
-                    </span>
-                </div>
-            )}
+            <ReaderPullUp
+                editingBookmark={editingBookmark}
+                finishEditing={finishEditing}
+                pullingUp={gestures.pullingUp}
+                pullUpArmed={gestures.pullUpArmed}
+                target={pullUpTarget}
+            />
             <div className="relative bg-background pt-4 md:pt-6" data-reader-pane="" ref={gestures.currentRef}>
                 <ReaderArticle bookmark={bookmark} headingRef={headingRef} showRelated />
             </div>

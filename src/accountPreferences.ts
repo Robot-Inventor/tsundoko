@@ -10,6 +10,7 @@ const accountPatchRequest = type({
     "sortByActive?": type.enumerated(...sortByValues),
     "sortByArchived?": type.enumerated(...sortByValues),
     "swipeActionLeft?": type.enumerated(...swipeActionValues),
+    "swipeActionReaderUp?": type.enumerated(...swipeActionValues),
     "swipeActionRight?": type.enumerated(...swipeActionValues)
 });
 
@@ -19,6 +20,7 @@ const patchFieldErrors = {
     sortByActive: "auth.invalidSortBy",
     sortByArchived: "auth.invalidSortBy",
     swipeActionLeft: "auth.invalidSwipeAction",
+    swipeActionReaderUp: "auth.invalidSwipeAction",
     swipeActionRight: "auth.invalidSwipeAction"
 } as const;
 

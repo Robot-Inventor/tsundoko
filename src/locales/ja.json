@@ -155,6 +155,7 @@
     "settings.readerModeLabel": "記事をリーダービューで表示",
     "settings.swipeActionLabel": "スワイプ操作",
     "settings.swipeActionLeft": "左スワイプ",
+    "settings.swipeActionReaderUp": "リーダービューで上スワイプ",
     "settings.swipeActionRight": "右スワイプ",
     "settings.sessionCurrent": "このデバイス",
     "settings.sessionEmpty": "アクティブなセッションはありません。",

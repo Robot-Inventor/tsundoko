@@ -169,7 +169,9 @@ const finishTouch = (action: gestures.ReleaseAction, width: number, options: Rea
 
     if (action === "pullUp") {
         commit(restingOffsetPx, -window.innerHeight, () => {
-            callbacks.current.onArchiveAction();
+            if (callbacks.current.onPullUpAction()) {
+                reset();
+            }
         });
 
         return;

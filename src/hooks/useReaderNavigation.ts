@@ -7,12 +7,11 @@ import {
     toReaderListContext
 } from "../lib/readerData";
 import { type ReaderGestureState, getReaderScrollOffset } from "../lib/readerGestures";
+import { type ReaderPullUpAction, useReaderPullUpAction } from "./useReaderPullUpAction";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import type { BookmarkListResult } from "./useBookmarkList";
 import { openOverlaySelector } from "../lib/swipe";
-import { toBookmark } from "../lib/bookmarkClient";
-import { useBookmarkActions } from "./useBookmarkActions";
 import { useReaderGestures } from "./useReaderGestures";
 import { useReaderNeighbors } from "./useReaderNeighbors";
 
@@ -46,7 +45,7 @@ const useReaderListScrollRestoration = (options: ScrollRestorationOptions): void
     }, [hasNextPage, isFetchNextPageError, isFetchingNextPage, loadState, onLoadMore, state]);
 };
 
-interface ReaderNavigationState {
+interface ReaderNavigationState extends ReaderPullUpAction {
     context: ReaderListContext;
     gestures: ReaderGestureState;
     neighbors: ReaderNeighborIds;
@@ -102,7 +101,6 @@ const useReaderPageNavigation = (
 
     const context = useMemo(() => toReaderListContext(listSearch), [listSearch]);
     const navigate = useNavigate();
-    const { requestAction } = useBookmarkActions();
     const search = useMemo(() => serializeReaderListContext(context), [context]);
 
     const open = useCallback(
@@ -140,18 +138,15 @@ const useReaderPageNavigation = (
         [context, navigate]
     );
 
+    const pullUpAction = useReaderPullUpAction(bookmark, () => {
+        close({ viewTransition: false });
+    });
+
     const neighbors = useReaderNeighbors(bookmarkId, context);
     const gestures = useReaderGestures({
         getNeighborOffset: (direction): number => getReaderScrollOffset(neighbors[direction]),
         hasNext: neighbors.next !== null,
         hasPrev: neighbors.prev !== null,
-        onArchiveAction: () => {
-            if (!bookmark) return;
-
-            const { archived, content: _content, ...saved } = bookmark;
-            requestAction(archived ? "unarchive" : "archive", toBookmark(saved));
-            close({ viewTransition: false });
-        },
         onClose: () => {
             close({ viewTransition: false });
         },
@@ -160,7 +155,8 @@ const useReaderPageNavigation = (
         },
         onPrev: () => {
             open(neighbors.prev);
-        }
+        },
+        onPullUpAction: pullUpAction.performAction
     });
 
     useReaderKeyboardNavigation({
@@ -171,6 +167,7 @@ const useReaderPageNavigation = (
     });
 
     return {
+        ...pullUpAction,
         context,
         gestures,
         neighbors
