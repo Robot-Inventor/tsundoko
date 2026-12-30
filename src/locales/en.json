@@ -155,6 +155,7 @@
     "settings.readerModeLabel": "Read articles in reader view",
     "settings.swipeActionLabel": "Swipe actions",
     "settings.swipeActionLeft": "Left swipe",
+    "settings.swipeActionReaderUp": "Swipe up in reader",
     "settings.swipeActionRight": "Right swipe",
     "settings.sessionCurrent": "This device",
     "settings.sessionEmpty": "No active sessions.",

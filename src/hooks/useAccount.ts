@@ -29,7 +29,16 @@ const useInvalidatingMutation = <TData, TVariables>(
 };
 
 type AccountPatch = Partial<
-    Pick<Account, "locale" | "readerMode" | "sortByActive" | "sortByArchived" | "swipeActionLeft" | "swipeActionRight">
+    Pick<
+        Account,
+        | "locale"
+        | "readerMode"
+        | "sortByActive"
+        | "sortByArchived"
+        | "swipeActionLeft"
+        | "swipeActionReaderUp"
+        | "swipeActionRight"
+    >
 >;
 
 const usePatchAccount = (): client.AsyncMutation<Response, AccountPatch> => {

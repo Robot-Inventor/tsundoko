@@ -12,6 +12,7 @@ export const user = pgTable("user", {
     sortByArchived: text("sort_by_archived").default("newest").notNull(),
     swipeActionLeft: text("swipe_action_left").default("delete").notNull(),
     swipeActionRight: text("swipe_action_right").default("archive").notNull(),
+    swipeActionReaderUp: text("swipe_action_reader_up").default("archive").notNull(),
     readerMode: boolean("reader_mode").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")

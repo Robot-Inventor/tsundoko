@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "swipe_action_reader_up" text DEFAULT 'archive' NOT NULL;

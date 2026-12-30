@@ -119,8 +119,8 @@ interface ReaderGestureOptions {
     getNeighborOffset: (direction: NeighborDirection) => number;
     hasNext: boolean;
     hasPrev: boolean;
-    onArchiveAction: () => void;
     onClose: () => void;
+    onPullUpAction: () => boolean;
     onNext: () => void;
     onPrev: () => void;
 }

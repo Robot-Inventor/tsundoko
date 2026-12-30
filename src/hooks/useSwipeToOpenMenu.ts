@@ -92,7 +92,7 @@ const useLongPress = (onLongPress: () => void): LongPressHandlers => {
     };
 };
 
-type SwipeActionField = "swipeActionLeft" | "swipeActionRight";
+type SwipeActionField = "swipeActionLeft" | "swipeActionReaderUp" | "swipeActionRight";
 
 const useSwipeActionChange = (account: Account | null): ((field: SwipeActionField, value: string | null) => void) => {
     const queryClient = useQueryClient();

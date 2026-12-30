@@ -190,7 +190,7 @@ const useReaderGestureAnimation = (options: ReaderGestureRefs): ReaderGestureAni
 };
 
 const useReaderGestures = (options: ReaderGestureOptions): ReaderGestureState => {
-    const { getNeighborOffset, hasNext, hasPrev, onArchiveAction, onClose, onNext, onPrev } = options;
+    const { getNeighborOffset, hasNext, hasPrev, onClose, onNext, onPrev, onPullUpAction } = options;
     const containerRef = useRef<HTMLDivElement>(null);
     const currentRef = useRef<HTMLDivElement>(null);
     const paneRef = useRef<HTMLDivElement>(null);
@@ -203,17 +203,17 @@ const useReaderGestures = (options: ReaderGestureOptions): ReaderGestureState =>
     const phase = useRef<GesturePhase>("idle");
     const suppressClick = useRef(false);
     const pendingTimer = useRef<number | null>(null);
-    const callbacks = useRef({ getNeighborOffset, hasNext, hasPrev, onArchiveAction, onClose, onNext, onPrev });
+    const callbacks = useRef({ getNeighborOffset, hasNext, hasPrev, onClose, onNext, onPrev, onPullUpAction });
 
     useEffect(() => {
         Object.assign(callbacks.current, {
             getNeighborOffset,
             hasNext,
             hasPrev,
-            onArchiveAction,
             onClose,
             onNext,
-            onPrev
+            onPrev,
+            onPullUpAction
         });
     });
 
