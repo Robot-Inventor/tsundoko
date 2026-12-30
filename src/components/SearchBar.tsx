@@ -67,7 +67,7 @@ const SearchBar = ({ mobile = false, search }: { mobile?: boolean; search: UseSe
                 {searchText !== "" && (
                     <button
                         aria-label={translate("common.clearSearch")}
-                        className="absolute end-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:focus-outline md:hover:bg-sidebar-accent dark:hover:bg-muted/50"
+                        className="absolute end-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-[min(var(--radius-md),10px)] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:focus-outline md:hover:bg-sidebar-accent dark:hover:bg-muted/50"
                         onClick={() => {
                             clearSearch();
                             inputRef.current?.focus();

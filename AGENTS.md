@@ -1,6 +1,6 @@
 # AGENTS.md
 
-- Use shadcn/ui components with the `style: "base-nova"` configuration, installed via `bunx shadcn add <item> --yes`.
+- This project uses shadcn/ui with the `bIkez2m` preset (`base-vega` style). Install components with `bunx shadcn add <item> --yes`. When updating the preset or theme, apply it with `bunx shadcn apply --preset bIkez2m --yes`.
 - Since new components are frequently added to shadcn/ui, do not rely on memory to determine whether a specific component is available; instead, verify it by checking the documentation: https://ui.shadcn.com/llms.txt
 - You may implement a custom component using Base UI only if an appropriate component is not available in shadcn/ui.
     - Base UI documentation: https://base-ui.com/llms.txt

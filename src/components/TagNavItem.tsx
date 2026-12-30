@@ -23,7 +23,7 @@ const TagNavItem = ({ onEdit, onLongPress, onNavigate, onRules, tag }: TagNavIte
 
     return (
         <div
-            className="group/tag relative select-none rounded-lg hover:bg-sidebar-accent [-webkit-touch-callout:none]"
+            className="group/tag relative select-none rounded-md hover:bg-sidebar-accent [-webkit-touch-callout:none]"
             {...longPress}
         >
             <Link className={cn(navLinkClass, "pe-10")} onClick={onNavigate} params={{ tag: tag.name }} to="/tags/$tag">
@@ -38,14 +38,14 @@ const TagNavItem = ({ onEdit, onLongPress, onNavigate, onRules, tag }: TagNavIte
                 <DropdownMenuTrigger
                     aria-label={translate("tag.menuLabel", { name: tag.name })}
                     render=<Button
-                        className="pointer-events-none absolute end-1 top-1/2 size-9 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/tag:pointer-events-auto group-focus-within/tag:opacity-100 group-hover/tag:pointer-events-auto group-hover/tag:opacity-100 hover:bg-muted focus-visible:pointer-events-auto focus-visible:opacity-100 aria-expanded:bg-muted aria-expanded:pointer-events-auto aria-expanded:opacity-100 motion-reduce:transition-none"
+                        className="pointer-events-none absolute end-1 top-1/2 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/tag:pointer-events-auto group-focus-within/tag:opacity-100 group-hover/tag:pointer-events-auto group-hover/tag:opacity-100 hover:bg-muted focus-visible:pointer-events-auto focus-visible:opacity-100 aria-expanded:bg-muted aria-expanded:pointer-events-auto aria-expanded:opacity-100 motion-reduce:transition-none"
                         size="icon-sm"
                         variant="ghost"
                     />
                 >
                     <EllipsisVerticalIcon aria-hidden="true" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" className="w-auto whitespace-nowrap">
                     <DropdownMenuItem onClick={onEdit}>
                         <PencilIcon aria-hidden="true" />
                         {translate("tag.edit")}
