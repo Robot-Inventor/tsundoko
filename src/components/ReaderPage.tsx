@@ -36,7 +36,7 @@ const ReaderPage = (): ReactNode => {
             {gestures.pullingUp && (
                 <div
                     aria-hidden="true"
-                    className={`fixed inset-x-0 bottom-0 flex h-[calc(var(--reader-pull-up,0px)_+_(1rem_+_env(safe-area-inset-bottom))*var(--reader-pull-up-visible,0))] items-center justify-center transition-[height] duration-(--reader-reveal-duration) ease-out md:h-[calc(var(--reader-pull-up,0px)_+_1.5rem*var(--reader-pull-up-visible,0))] ${revealStyle.backgroundClass}`}
+                    className={`fixed inset-x-0 bottom-0 flex h-(--reader-pull-up,0px) items-center justify-center transition-[height] duration-(--reader-reveal-duration) ease-out ${revealStyle.backgroundClass}`}
                     inert
                 >
                     <span
