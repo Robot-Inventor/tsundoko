@@ -6,6 +6,7 @@ import { MainNavigation } from "./MainNavigation";
 import { MobileMenu } from "./MobileMenu";
 import { MobilePageTitle } from "./MobilePageTitle";
 import type { TagSummary } from "../lib/tags";
+import { useNavigationScrollReset } from "../hooks/useNavigationScrollReset";
 
 interface LayoutNavigationProps {
     desktopHomeLink: React.RefObject<HTMLAnchorElement | null>;
@@ -25,9 +26,19 @@ const AppHeader = ({
     search
 }: LayoutNavigationProps): ReactNode => {
     const [menuOpen, setMenuOpen] = useState(false);
+    const scrollReset = useNavigationScrollReset();
 
     const closeMenu = (): void => {
+        scrollReset.onNavigate();
         setMenuOpen(false);
+    };
+
+    const handleMenuOpenChange = (nextOpen: boolean): void => {
+        if (nextOpen) {
+            scrollReset.onOpen();
+        }
+
+        setMenuOpen(nextOpen);
     };
 
     useEffect(() => {
@@ -52,7 +63,9 @@ const AppHeader = ({
         >
             <MobileMenu
                 finalFocus={() => (window.matchMedia(desktopLayout).matches ? desktopHomeLink.current : true)}
-                onOpenChange={setMenuOpen}
+                onCloseComplete={scrollReset.onCloseComplete}
+                onNavigate={closeMenu}
+                onOpenChange={handleMenuOpenChange}
                 open={menuOpen}
                 searchOpen={search.searchOpen}
             >
