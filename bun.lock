@@ -10,7 +10,7 @@
         "@better-auth/core": "^1.7.32",
         "@better-auth/passkey": "^1.7.32",
         "@fontsource-variable/noto-sans": "^6.0.1",
-        "@fontsource-variable/noto-sans-jp": "^6.0.0",
+        "@fontsource-variable/noto-sans-jp": "^6.0.1",
         "@hono/bun": "^1.0.3",
         "@modelcontextprotocol/server": "^2.6.0",
         "@mozilla/readability": "^0.6.0",
@@ -311,7 +311,7 @@
 
     "@fontsource-variable/noto-sans": ["@fontsource-variable/noto-sans@6.0.1", "", {}, "sha512-zl/s0uTGqGF5ghyVh0wxO8ERn2qj5i0DM8dJ4+G4ciSMFQm9V07HaqdXyvz3wsl+13D3yTeDycVtX1janVz2Ng=="],
 
-    "@fontsource-variable/noto-sans-jp": ["@fontsource-variable/noto-sans-jp@6.0.0", "", {}, "sha512-REF7DsBPeqQQQTVAngz/1Bg16+aPirMq9KcZogW1hdYk3tRHJXpSPl3h+xOQmtN7LDmV9hRVfZA1yUQBfwbiuw=="],
+    "@fontsource-variable/noto-sans-jp": ["@fontsource-variable/noto-sans-jp@6.0.1", "", {}, "sha512-kb9740Yiw2GVmFrVT9wXOgDYWzOdd2MvpFECIf4QoY7e7SxZi0re1Txdz5ZESQ6+qw4O15auxJgV0V2tsddpUw=="],
 
     "@grpc/grpc-js": ["@grpc/grpc-js@1.14.7", "", { "dependencies": { "@grpc/proto-loader": "^0.8.0", "@js-sdsl/ordered-map": "^4.4.2" } }, "sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ=="],
 
