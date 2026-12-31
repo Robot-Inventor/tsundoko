@@ -24,11 +24,13 @@ const SettingsListCard = <T,>({
             {items && !items.length ? (
                 <p className="px-4 py-8 text-center text-sm text-muted-foreground">{emptyMessage}</p>
             ) : null}
-            <ul className="divide-y empty:hidden">
-                {items?.map((item) => (
-                    <Fragment key={itemKey(item)}>{renderItem(item)}</Fragment>
-                ))}
-            </ul>
+            {items?.length ? (
+                <ul className="divide-y">
+                    {items.map((item) => (
+                        <Fragment key={itemKey(item)}>{renderItem(item)}</Fragment>
+                    ))}
+                </ul>
+            ) : null}
         </div>
     );
 };
