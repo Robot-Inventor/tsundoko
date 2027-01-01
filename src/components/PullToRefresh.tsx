@@ -217,13 +217,10 @@ const PullToRefresh = ({ children, disabled = false, onRefresh }: PullToRefreshP
             <PullIndicator {...state} />
             <div
                 className={cn(
-                    "transition-transform duration-200 ease-out motion-reduce:transition-none",
+                    "relative transition-[top] duration-200 ease-out motion-reduce:transition-none",
                     state.dragging && "transition-none"
                 )}
-                style={{
-                    transform:
-                        state.offsetPx === restingOffsetPx ? "none" : `translateY(${state.offsetPx.toString()}px)`
-                }}
+                style={{ top: state.offsetPx }}
             >
                 {children}
             </div>
