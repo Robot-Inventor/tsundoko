@@ -195,10 +195,17 @@ html:has([data-pull-to-refresh]) {
     view-transition-name: app-header;
 }
 
-:root:active-view-transition [data-reader-card-source] h2,
+:root:active-view-transition [data-reader-card-source] :is(h2, h3),
 [data-reader-pane]:not([data-reader-scrolled]) [data-reader-heading] {
     view-transition-name: reader-title;
     width: fit-content;
+}
+
+/* Related articles open inside an already mounted reader. While their item is the morph source,
+   the leaving pane stays unpaired so the item's own surface and title are the only old names. */
+:root:active-view-transition [data-reader-pane]:has([data-reader-card-source]),
+:root:active-view-transition [data-reader-pane]:has([data-reader-card-source]) [data-reader-heading] {
+    view-transition-name: none;
 }
 
 :root:active-view-transition [data-reader-card-source] [data-reader-card-thumb] {

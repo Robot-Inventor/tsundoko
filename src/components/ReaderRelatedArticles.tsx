@@ -1,4 +1,5 @@
 import { BookmarkSite, BookmarkThumbnail } from "./BookmarkImages";
+import { isPlainClick, isReaderTransitionSource, markReaderTransitionSourceElement } from "../lib/readerGestures";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { relatedBookmarksQuery } from "../lib/queries";
@@ -19,21 +20,35 @@ const ReaderRelatedArticles = ({ bookmarkId }: { bookmarkId: string }): ReactNod
                 {related.map((bookmark) => (
                     <li
                         className="relative flex h-[76px] gap-3 rounded-md py-2 transition-colors hover:bg-muted/50"
+                        data-reader-card-source={isReaderTransitionSource(bookmark.id) ? "" : null}
                         key={bookmark.id}
                     >
-                        <BookmarkThumbnail
-                            bookmark={bookmark}
-                            className="h-full aspect-video shrink-0 rounded-sm bg-muted object-cover"
-                            compact
-                        />
+                        <div className="h-full shrink-0" data-reader-card-thumb="">
+                            <BookmarkThumbnail
+                                bookmark={bookmark}
+                                className="h-full aspect-video rounded-sm bg-muted object-cover"
+                                compact
+                            />
+                        </div>
 
                         <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
                             <h3 className="text-sm leading-tight font-semibold">
                                 <Link
                                     className="rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:focus-outline"
+                                    onClick={(event) => {
+                                        if (!isPlainClick(event)) return;
+
+                                        markReaderTransitionSourceElement(
+                                            bookmark.id,
+                                            event.currentTarget.closest("li")
+                                        );
+                                    }}
                                     params={{ bookmarkId: bookmark.id }}
                                     search
-                                    state
+                                    state={(current) => ({
+                                        ...current,
+                                        readerRelatedOrigin: bookmarkId
+                                    })}
                                     to="/reader/$bookmarkId"
                                 >
                                     <span className="line-clamp-2 wrap-anywhere">{bookmark.title}</span>

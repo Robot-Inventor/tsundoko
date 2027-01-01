@@ -2,6 +2,7 @@ import {
     type ReleaseAction,
     clampPullUpOffset,
     isAtScrollBottom,
+    isPlainClick,
     isPullUpArmed,
     pullUpIconPx,
     resolveAxis,
@@ -112,4 +113,21 @@ it.each([
     ["treats sub-pixel rounding at the document end as the bottom", [documentEnd + subPixel, true]]
 ] as const)("isAtScrollBottom %s", (_name, [scrollHeight, expected]) => {
     expect(isAtScrollBottom(scrollY, viewportHeight, scrollHeight)).toBe(expected);
+});
+
+const plainClick = {
+    altKey: false,
+    button: noOffset,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false
+} as const;
+
+it("accepts only a plain primary-button click", () => {
+    expect(isPlainClick(plainClick)).toBe(true);
+    expect(isPlainClick({ ...plainClick, button: onePixel })).toBe(false);
+    expect(isPlainClick({ ...plainClick, ctrlKey: true })).toBe(false);
+    expect(isPlainClick({ ...plainClick, metaKey: true })).toBe(false);
+    expect(isPlainClick({ ...plainClick, shiftKey: true })).toBe(false);
+    expect(isPlainClick({ ...plainClick, altKey: true })).toBe(false);
 });

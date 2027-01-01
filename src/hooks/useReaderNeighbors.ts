@@ -8,6 +8,13 @@ import { listSortBy } from "../lib/bookmark";
 import { useBookmarkSort } from "./useBookmarkList";
 import { useRouter } from "@tanstack/react-router";
 
+const readerTopOffset = 0;
+
+const isViewTransitionActive = (): boolean =>
+    typeof CSS !== "undefined" &&
+    CSS.supports("selector(:active-view-transition)") &&
+    document.documentElement.matches(":active-view-transition");
+
 const useReaderContent = (id: string | null): data.ReaderContent | null | undefined => {
     const contentId = id ?? "";
 
@@ -60,14 +67,48 @@ const useReaderScroll = (bookmarkId: string, reset: () => void): React.RefObject
     useLayoutEffect(() => {
         if (previousId.current === bookmarkId) return;
 
+        const fromRelatedArticle = gestureState.isReaderTransitionSource(bookmarkId);
+
+        const targetTop = fromRelatedArticle ? readerTopOffset : gestureState.getReaderScrollOffset(bookmarkId);
+        const deferFocus = isViewTransitionActive();
+
         previousId.current = bookmarkId;
         gestureState.markReaderTransitionSource(bookmarkId);
         reset();
-        requestAnimationFrame(() => {
-            window.scrollTo({ behavior: "instant", top: gestureState.getReaderScrollOffset(bookmarkId) });
-        });
 
-        headingRef.current?.focus({ preventScroll: true });
+        if (deferFocus) {
+            gestureState.setPendingReaderScroll(targetTop);
+        }
+
+        let cancelled = false;
+        const settle = (): void => {
+            if (cancelled) return;
+
+            window.scrollTo({ behavior: "instant", top: targetTop });
+
+            if (isViewTransitionActive()) {
+                requestAnimationFrame(settle);
+
+                return;
+            }
+
+            gestureState.clearReaderTransitionSourceElements();
+
+            if (deferFocus) {
+                headingRef.current?.focus({ preventScroll: true });
+            }
+        };
+
+        requestAnimationFrame(settle);
+
+        if (!deferFocus) {
+            headingRef.current?.focus({ preventScroll: true });
+        }
+
+        return (): void => {
+            cancelled = true;
+            gestureState.clearPendingReaderScroll();
+        };
     }, [bookmarkId, reset]);
 
     useEffect(() => {
