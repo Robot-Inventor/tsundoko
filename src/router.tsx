@@ -43,6 +43,8 @@ const getRouter = () => {
 
                 if (!fromReader) return [];
 
+                if (changeInfo.toLocation.state.readerDismiss) return ["reader-dismiss"];
+
                 return prepareReaderSurfaceCapture() ? ["reader-close", "reader-close-scrolled"] : ["reader-close"];
             }
         },
@@ -69,6 +71,7 @@ const getRouter = () => {
 
     if (typeof window !== "undefined") {
         router.subscribe("onLoad", revertReaderSurfaceCapture);
+
         router.subscribe("onRendered", syncReaderScrolledMark);
         setUnauthorizedHandler(() => {
             queryClient.clear();
@@ -85,6 +88,7 @@ declare module "@tanstack/react-router" {
         readerSourceScrollKey?: string | undefined;
         readerSourceGridOffset?: number | undefined;
         readerSourceScrollY?: number | undefined;
+        readerDismiss?: boolean | undefined;
         restoredListScrollKey?: string | undefined;
         restoredListScrollY?: number | undefined;
     }

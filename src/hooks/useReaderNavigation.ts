@@ -124,22 +124,27 @@ const useReaderPageNavigation = (
     );
 
     const close = useCallback(
-        (options?: { viewTransition: false }): void => {
+        (options?: { readerDismiss?: boolean; viewTransition?: false }): void => {
+            const { readerDismiss = false, ...navigationOptions } = options ?? {};
+
             void navigate({
                 ...readerListPath(context),
                 replace: true,
                 state: (current) => ({
+                    ...(readerDismiss && {
+                        readerDismiss
+                    }),
                     restoredListScrollKey: current.readerSourceScrollKey,
                     restoredListScrollY: current.readerSourceScrollY
                 }),
-                ...options
+                ...navigationOptions
             });
         },
         [context, navigate]
     );
 
     const pullUpAction = useReaderPullUpAction(bookmark, () => {
-        close({ viewTransition: false });
+        close({ readerDismiss: true });
     });
 
     const neighbors = useReaderNeighbors(bookmarkId, context);
