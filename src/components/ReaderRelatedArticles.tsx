@@ -1,5 +1,5 @@
 import { BookmarkSite, BookmarkThumbnail } from "./BookmarkImages";
-import { isPlainClick, markReaderTransitionSourceElement } from "../lib/readerGestures";
+import { isPlainClick, isReaderTransitionSource, markReaderTransitionSourceElement } from "../lib/readerGestures";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { relatedBookmarksQuery } from "../lib/queries";
@@ -20,6 +20,7 @@ const ReaderRelatedArticles = ({ bookmarkId }: { bookmarkId: string }): ReactNod
                 {related.map((bookmark) => (
                     <li
                         className="relative flex h-[76px] gap-3 rounded-md py-2 transition-colors hover:bg-muted/50"
+                        data-reader-card-source={isReaderTransitionSource(bookmark.id) ? "" : null}
                         key={bookmark.id}
                     >
                         <div className="h-full shrink-0" data-reader-card-thumb="">
@@ -44,7 +45,10 @@ const ReaderRelatedArticles = ({ bookmarkId }: { bookmarkId: string }): ReactNod
                                     }}
                                     params={{ bookmarkId: bookmark.id }}
                                     search
-                                    state
+                                    state={(current) => ({
+                                        ...current,
+                                        readerRelatedOrigin: bookmarkId
+                                    })}
                                     to="/reader/$bookmarkId"
                                 >
                                     <span className="line-clamp-2 wrap-anywhere">{bookmark.title}</span>

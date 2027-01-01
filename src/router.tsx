@@ -1,4 +1,6 @@
 import {
+    applyPendingReaderScroll,
+    clearPendingReaderScroll,
     hasReaderTransitionSource,
     prepareReaderSurfaceCapture,
     rememberLeftLocation,
@@ -16,6 +18,26 @@ import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query
 
 const isReaderPath = (pathname: string): boolean => pathname.startsWith("/reader/");
 
+const resolveRelatedReaderTransition = ({
+    fromReader,
+    relatedOrigin,
+    toPathname,
+    toReader
+}: {
+    fromReader: boolean | null;
+    relatedOrigin: string | undefined;
+    toPathname: string;
+    toReader: boolean;
+}): "back" | "forward" | null => {
+    if (fromReader !== true || !toReader) return null;
+
+    if (typeof relatedOrigin === "string" && toPathname === `/reader/${relatedOrigin}`) {
+        return "back";
+    }
+
+    return hasReaderTransitionSource() ? "forward" : null;
+};
+
 // oxlint-disable-next-line typescript/explicit-function-return-type -- Inferred from the generated route tree.
 const getRouter = () => {
     const queryClient = createQueryClient();
@@ -28,6 +50,7 @@ const getRouter = () => {
             types: (changeInfo) => {
                 if (typeof document === "undefined") return false;
 
+                clearPendingReaderScroll();
                 const fromReader = changeInfo.fromLocation ? isReaderPath(changeInfo.fromLocation.pathname) : null;
                 const toReader = isReaderPath(changeInfo.toLocation.pathname);
                 // oxlint-disable-next-line no-underscore-dangle -- Match TanStack Router's history key.
@@ -39,16 +62,28 @@ const getRouter = () => {
 
                 // oxlint-disable-next-line no-underscore-dangle -- Match TanStack Router's history key.
                 const toKey = changeInfo.toLocation.state.__TSR_key ?? changeInfo.toLocation.href;
-                const relatedReaderTransition = fromReader === true && toReader && hasReaderTransitionSource();
+                const relatedTransition = resolveRelatedReaderTransition({
+                    fromReader,
+                    relatedOrigin: changeInfo.fromLocation?.state.readerRelatedOrigin,
+                    toPathname: changeInfo.toLocation.pathname,
+                    toReader
+                });
+
                 document.documentElement.toggleAttribute(
                     "data-reader-cap",
-                    !relatedReaderTransition && (!toReader || shouldCapReaderPane(toKey))
+                    relatedTransition === null && (!toReader || shouldCapReaderPane(toKey))
                 );
 
                 if (fromReader === null) return false;
 
                 if (fromReader === toReader) {
-                    return relatedReaderTransition ? [] : false;
+                    if (relatedTransition === "back") {
+                        return prepareReaderSurfaceCapture()
+                            ? ["reader-close", "reader-close-scrolled"]
+                            : ["reader-close"];
+                    }
+
+                    return relatedTransition === "forward" ? [] : false;
                 }
 
                 if (!fromReader) return [];
@@ -79,7 +114,11 @@ const getRouter = () => {
 
     if (typeof window !== "undefined") {
         router.subscribe("onLoad", revertReaderSurfaceCapture);
-        router.subscribe("onRendered", syncReaderScrolledMark);
+        router.subscribe("onRendered", () => {
+            applyPendingReaderScroll();
+            syncReaderScrolledMark();
+        });
+
         setUnauthorizedHandler(() => {
             queryClient.clear();
             void router.invalidate();
@@ -92,6 +131,7 @@ const getRouter = () => {
 declare module "@tanstack/react-router" {
     interface HistoryState {
         pendingShareId?: string | undefined;
+        readerRelatedOrigin?: string | undefined;
         readerSourceScrollKey?: string | undefined;
         readerSourceGridOffset?: number | undefined;
         readerSourceScrollY?: number | undefined;

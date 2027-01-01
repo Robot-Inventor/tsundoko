@@ -76,6 +76,10 @@ const useReaderScroll = (bookmarkId: string, reset: () => void): React.RefObject
         gestureState.markReaderTransitionSource(bookmarkId);
         reset();
 
+        if (deferFocus) {
+            gestureState.setPendingReaderScroll(targetTop);
+        }
+
         let cancelled = false;
         const settle = (): void => {
             if (cancelled) return;
@@ -87,6 +91,8 @@ const useReaderScroll = (bookmarkId: string, reset: () => void): React.RefObject
 
                 return;
             }
+
+            gestureState.clearReaderTransitionSourceElements();
 
             if (deferFocus) {
                 headingRef.current?.focus({ preventScroll: true });
@@ -101,6 +107,7 @@ const useReaderScroll = (bookmarkId: string, reset: () => void): React.RefObject
 
         return (): void => {
             cancelled = true;
+            gestureState.clearPendingReaderScroll();
         };
     }, [bookmarkId, reset]);
 
