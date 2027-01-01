@@ -120,6 +120,7 @@ const getRouter = () => {
             applyPendingReaderScroll();
             syncReaderScrolledMark();
         });
+
         setUnauthorizedHandler(() => {
             queryClient.clear();
             void router.invalidate();
