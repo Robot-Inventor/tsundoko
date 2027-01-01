@@ -15,7 +15,7 @@ import { openOverlaySelector } from "../lib/swipe";
 import { useReaderGestures } from "./useReaderGestures";
 import { useReaderNeighbors } from "./useReaderNeighbors";
 
-type ScrollRestorationOptions = Omit<BookmarkListResult, "bookmarks" | "onRetry">;
+type ScrollRestorationOptions = Omit<BookmarkListResult, "bookmarks" | "onRetry" | "refresh" | "refreshing">;
 
 const useReaderListScrollRestoration = (options: ScrollRestorationOptions): void => {
     const { hasNextPage, isFetchNextPageError, isFetchingNextPage, loadState, onLoadMore } = options;

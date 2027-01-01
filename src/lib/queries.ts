@@ -130,6 +130,16 @@ const bookmarksInfiniteQuery = ({
     });
 };
 
+const refreshBookmarkList = (
+    queryClient: QueryClient,
+    filter: BookmarkListFilter & { sortBy: SortBy }
+): Promise<InfiniteData<BookmarkPage, string | null>> =>
+    queryClient.infiniteQuery({
+        ...bookmarksInfiniteQuery(filter),
+        pages: 1,
+        staleTime: 0
+    });
+
 const passkeyList = type({
     createdAt: "string | null",
     id: "string",
@@ -251,6 +261,7 @@ export {
     deletePasskeyRequest,
     passkeysQuery,
     prefetchBookmarkList,
+    refreshBookmarkList,
     relatedBookmarksQuery,
     revokeOtherSessionsRequest,
     revokeSessionRequest,

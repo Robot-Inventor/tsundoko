@@ -169,7 +169,8 @@
     }
 }
 
-html:has([data-reader-gesture]) {
+html:has([data-reader-gesture]),
+html:has([data-pull-to-refresh]) {
     overscroll-behavior-y: none;
 }
 
