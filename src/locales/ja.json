@@ -297,6 +297,7 @@
     "errors.bookmark.invalidTitle": "タイトルを入力してください。",
     "errors.bookmark.invalidUrl": "http://またはhttps://で始まるURLを入力してください。",
     "errors.bookmark.loadFailed": "ブックマークを読み込めませんでした。",
+    "errors.bookmark.refreshFailed": "ブックマークを更新できませんでした。",
     "errors.bookmark.notFound": "ブックマークが見つかりませんでした。",
     "errors.bookmark.saveFailed": "ブックマークを保存できませんでした。",
     "errors.bookmark.tooLong": "入力が長すぎます。",

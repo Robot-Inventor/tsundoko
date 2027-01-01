@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { AddBookmarkDialog } from "./AddBookmarkDialog";
 import { BookmarkList } from "./BookmarkList";
 import { BookmarkListControls } from "./BookmarkListControls";
+import { PullToRefresh } from "./PullToRefresh";
 import type { ReactNode } from "react";
 import { readingTimeFilters } from "../lib/bookmark";
 import { useSearchContext } from "../hooks/useSearch";
@@ -39,6 +40,11 @@ const BookmarkListPage = ({ archived = false, tag }: { archived?: boolean; tag?:
         });
     };
 
+    const refresh = (): void => {
+        search.startListLoading();
+        list.refresh();
+    };
+
     const title = tag ?? translate(archived ? "page.archive" : "page.home");
     const emptyMessage =
         typeof tag === "string"
@@ -51,38 +57,40 @@ const BookmarkListPage = ({ archived = false, tag }: { archived?: boolean; tag?:
             : translate(archived ? "bookmark.listArchive" : "bookmark.listHome");
 
     return (
-        <div className={search.query ? "" : "max-md:-mt-4"}>
-            <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-4">
-                    <h1 className="hidden text-xl font-semibold md:block">{title}</h1>
-                    <AddBookmarkDialog
-                        initialTag={tag}
-                        onAdd={() => {
-                            search.clearSearch();
+        <PullToRefresh disabled={sortBy === null || list.refreshing} onRefresh={refresh}>
+            <div className={search.query ? "" : "max-md:-mt-4"}>
+                <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-4">
+                        <h1 className="hidden text-xl font-semibold md:block">{title}</h1>
+                        <AddBookmarkDialog
+                            initialTag={tag}
+                            onAdd={() => {
+                                search.clearSearch();
 
-                            if (archived) {
-                                void navigate({ to: "/" });
-                            }
-                        }}
-                    />
+                                if (archived) {
+                                    void navigate({ to: "/" });
+                                }
+                            }}
+                        />
+                    </div>
+                    {!search.query && (
+                        <BookmarkListControls
+                            onChangeReadingTime={changeReadingTime}
+                            readingTime={search.readingTime ?? ""}
+                            scope={scope}
+                        />
+                    )}
                 </div>
-                {!search.query && (
-                    <BookmarkListControls
-                        onChangeReadingTime={changeReadingTime}
-                        readingTime={search.readingTime ?? ""}
-                        scope={scope}
-                    />
-                )}
+                <BookmarkList
+                    archived={archived}
+                    emptyMessage={emptyMessage}
+                    listLabel={listLabel}
+                    query={search.query}
+                    sortBy={sortBy}
+                    {...list}
+                />
             </div>
-            <BookmarkList
-                archived={archived}
-                emptyMessage={emptyMessage}
-                listLabel={listLabel}
-                query={search.query}
-                sortBy={sortBy}
-                {...list}
-            />
-        </div>
+        </PullToRefresh>
     );
 };
 
