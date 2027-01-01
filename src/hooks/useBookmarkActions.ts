@@ -1,9 +1,10 @@
 import * as bookmark from "../lib/bookmarkClient";
 import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import { appToastManager, notifyError, toastTimeoutMs } from "../lib/client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { parseBookmarkListFilter, queryKeys } from "../lib/query";
 import type { Bookmark } from "../lib/bookmark";
+import { collapseAnimationMs } from "../lib/swipe";
 import { errorMessage } from "../lib/i18n";
 import { useTranslation } from "react-i18next";
 
@@ -17,6 +18,7 @@ const actionToasts = {
 interface BookmarkActionsValue {
     refreshPendingBookmark: (bookmark: Bookmark) => void;
     requestAction: (kind: bookmark.BookmarkActionKind, bookmark: Bookmark) => void;
+    restoringBookmarkId: string | null;
 }
 
 const BookmarkActionsContext = createContext<BookmarkActionsValue | null>(null);
@@ -141,19 +143,40 @@ const useBookmarkActionCache = (queryClient: QueryClient): BookmarkActionCache =
     return [pending, baseSnapshotRef, baseContentSnapshotRef, rebuild, refreshPendingBookmark, mutate] as const;
 };
 
-const useBookmarkActionsState = (): BookmarkActionsValue => {
-    const queryClient = useQueryClient();
-    const { t: translate } = useTranslation();
-    const [pending, baseSnapshotRef, baseContentSnapshotRef, rebuild, refreshPendingBookmark, mutate] =
-        useBookmarkActionCache(queryClient);
+interface BookmarkUndoOptions {
+    baseContentSnapshotRef: React.RefObject<readonly bookmark.ContentSnapshot[] | null>;
+    baseSnapshotRef: React.RefObject<readonly bookmark.QuerySnapshot[] | null>;
+    pending: React.RefObject<Map<string, bookmark.PendingBookmarkAction>>;
+    rebuild: () => void;
+    toastOwnerRef: React.RefObject<bookmark.PendingBookmarkAction | null>;
+}
 
-    const toastOwner = useRef<bookmark.PendingBookmarkAction | null>(null);
+const useBookmarkUndo = ({
+    baseContentSnapshotRef,
+    baseSnapshotRef,
+    pending,
+    rebuild,
+    toastOwnerRef
+}: BookmarkUndoOptions): readonly [string | null, (action: bookmark.PendingBookmarkAction) => void] => {
+    const [restoringBookmarkId, setRestoringBookmarkId] = useState<string | null>(null);
+    const restoreTimer = useRef<number | null>(null);
 
     const undo = useCallback(
         (action: bookmark.PendingBookmarkAction): void => {
-            if (toastOwner.current !== action) return;
+            if (toastOwnerRef.current !== action) return;
 
             clearTimeout(action.timer);
+            setRestoringBookmarkId(action.bookmark.id);
+
+            if (restoreTimer.current !== null) {
+                clearTimeout(restoreTimer.current);
+            }
+
+            restoreTimer.current = window.setTimeout(() => {
+                restoreTimer.current = null;
+                setRestoringBookmarkId(null);
+            }, collapseAnimationMs);
+
             pending.current.delete(action.bookmark.id);
             rebuild();
 
@@ -162,11 +185,29 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
                 baseContentSnapshotRef.current = null;
             }
 
-            toastOwner.current = null;
+            toastOwnerRef.current = null;
             appToastManager.close(actionToastId);
         },
-        [baseContentSnapshotRef, baseSnapshotRef, pending, rebuild]
+        [baseContentSnapshotRef, baseSnapshotRef, pending, rebuild, toastOwnerRef]
     );
+
+    return [restoringBookmarkId, undo] as const;
+};
+
+const useBookmarkActionsState = (): BookmarkActionsValue => {
+    const queryClient = useQueryClient();
+    const { t: translate } = useTranslation();
+    const [pending, baseSnapshotRef, baseContentSnapshotRef, rebuild, refreshPendingBookmark, mutate] =
+        useBookmarkActionCache(queryClient);
+
+    const toastOwnerRef = useRef<bookmark.PendingBookmarkAction | null>(null);
+    const [restoringBookmarkId, undo] = useBookmarkUndo({
+        baseContentSnapshotRef,
+        baseSnapshotRef,
+        pending,
+        rebuild,
+        toastOwnerRef
+    });
 
     const commit = useCallback(
         (action: bookmark.PendingBookmarkAction): void => {
@@ -174,8 +215,8 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
 
             clearTimeout(action.timer);
             delete action.timer;
-            if (toastOwner.current === action) {
-                toastOwner.current = null;
+            if (toastOwnerRef.current === action) {
+                toastOwnerRef.current = null;
                 appToastManager.close(actionToastId);
             }
 
@@ -214,7 +255,7 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
             action.timer = window.setTimeout(commit, toastTimeoutMs, action);
             pending.current.set(bookmarkInput.id, action);
             rebuild();
-            toastOwner.current = action;
+            toastOwnerRef.current = action;
 
             appToastManager.add({
                 actionProps: {
@@ -225,9 +266,9 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
                 },
                 id: actionToastId,
                 onClose: () => {
-                    if (toastOwner.current !== action) return;
+                    if (toastOwnerRef.current !== action) return;
 
-                    toastOwner.current = null;
+                    toastOwnerRef.current = null;
                     commit(action);
                 },
                 timeout: 0,
@@ -237,7 +278,10 @@ const useBookmarkActionsState = (): BookmarkActionsValue => {
         [baseContentSnapshotRef, baseSnapshotRef, commit, pending, queryClient, rebuild, translate, undo]
     );
 
-    return useMemo(() => ({ refreshPendingBookmark, requestAction }), [refreshPendingBookmark, requestAction]);
+    return useMemo(
+        () => ({ refreshPendingBookmark, requestAction, restoringBookmarkId }),
+        [refreshPendingBookmark, requestAction, restoringBookmarkId]
+    );
 };
 
 const useBookmarkActions = (): BookmarkActionsValue => {

@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { useViewportItemCount } from "../hooks/useSearch";
 
 const bookmarkGrid =
-    "mt-6 max-sm:-mt-3 max-sm:-mb-3 grid max-sm:-mx-4 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-6 sm:gap-4";
+    "mt-6 max-sm:-mt-3 max-sm:-mb-3 sm:-mb-4 grid max-sm:-mx-4 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-x-6 sm:gap-x-4";
 
 interface BookmarkGridSkeletonProps {
     count: number;
@@ -20,7 +20,7 @@ interface BookmarkGridSkeletonProps {
 const BookmarkGridSkeleton = ({ count, gridRef }: BookmarkGridSkeletonProps): ReactNode => (
     <div aria-hidden="true" className={bookmarkGrid} data-swipe-zone ref={gridRef}>
         {Array.from({ length: count }, (_bookmark, index) => (
-            <div className="h-full min-w-0 max-sm:px-4 max-sm:py-3" key={index}>
+            <div className="h-full min-w-0 pb-4 max-sm:px-4 max-sm:pt-3 max-sm:pb-3" key={index}>
                 <BookmarkCardSkeleton />
             </div>
         ))}
