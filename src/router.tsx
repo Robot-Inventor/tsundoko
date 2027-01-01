@@ -39,11 +39,16 @@ const getRouter = () => {
 
                 // oxlint-disable-next-line no-underscore-dangle -- Match TanStack Router's history key.
                 const toKey = changeInfo.toLocation.state.__TSR_key ?? changeInfo.toLocation.href;
-                document.documentElement.toggleAttribute("data-reader-cap", !toReader || shouldCapReaderPane(toKey));
+                const relatedReaderTransition = fromReader === true && toReader && hasReaderTransitionSource();
+                document.documentElement.toggleAttribute(
+                    "data-reader-cap",
+                    !relatedReaderTransition && (!toReader || shouldCapReaderPane(toKey))
+                );
+
                 if (fromReader === null) return false;
 
                 if (fromReader === toReader) {
-                    return fromReader && hasReaderTransitionSource() ? [] : false;
+                    return relatedReaderTransition ? [] : false;
                 }
 
                 if (!fromReader) return [];
