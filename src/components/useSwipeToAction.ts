@@ -13,6 +13,7 @@ interface SwipeGesture {
     iconVisible: boolean;
     offsetPx: number;
     removing: boolean;
+    restoring: boolean;
     onContentClickCapture: (event: React.MouseEvent<HTMLDivElement>) => void;
     onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => void;
     onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
@@ -25,7 +26,7 @@ const useSwipeToAction = (
     bookmark: Bookmark,
     { left, onEdit, onLongPress, right }: SwipeActions & { onEdit: () => void; onLongPress: () => void }
 ): SwipeGesture => {
-    const { requestAction } = useBookmarkActions();
+    const { requestAction, restoringBookmarkId } = useBookmarkActions();
     const [offsetPx, setOffsetPx] = useState(restingOffsetPx);
     const [dragging, setDragging] = useState(false);
     const [iconVisible, setIconVisible] = useState(false);
@@ -109,7 +110,8 @@ const useSwipeToAction = (
         onPointerDown,
         onPointerEnd: handlePointerEnd,
         onPointerMove,
-        removing
+        removing,
+        restoring: restoringBookmarkId === bookmark.id
     };
 };
 

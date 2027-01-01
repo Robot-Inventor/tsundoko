@@ -28,6 +28,7 @@ const BookmarkListItem = ({
     const readerMode = account?.readerMode ?? false;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
+
     const openEditor = (): void => {
         setEditOpen(true);
     };
@@ -44,13 +45,18 @@ const BookmarkListItem = ({
     return (
         <li className="relative min-w-0">
             <div
-                className="grid h-full grid-cols-1 grid-rows-[1fr] pb-4 data-[removing=true]:grid-rows-[0fr] data-[removing=true]:pb-0 max-sm:pb-0"
+                className={`grid h-full grid-cols-1 grid-rows-[1fr] pb-4 data-[removing=true]:grid-rows-[0fr] data-[removing=true]:pb-0 max-sm:pb-0 ${swipe.restoring ? "starting:grid-rows-[0fr] starting:pb-0" : ""}`}
                 data-removing={swipe.removing}
                 style={{
                     transition: `grid-template-rows ${collapseAnimationMs.toString()}ms ease-out, padding-bottom ${collapseAnimationMs.toString()}ms ease-out`
                 }}
             >
-                <div className="relative min-h-0 min-w-0 overflow-clip">
+                <div
+                    className={`relative min-h-0 min-w-0 overflow-clip ${swipe.restoring ? "starting:opacity-0" : ""}`}
+                    style={{
+                        transition: `opacity ${collapseAnimationMs.toString()}ms ease-out`
+                    }}
+                >
                     <SwipeReveal
                         action={swipe.action}
                         anchor={swipe.anchor}
