@@ -1,5 +1,25 @@
 # tsundoko
 
+## 0.9.0
+
+### Minor Changes
+
+- [#473](https://github.com/Robot-Inventor/tsundoko/pull/473) [`c14357c`](https://github.com/Robot-Inventor/tsundoko/commit/c14357c7e96633d46e6c0f47011ee395fff03d1d) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: add pull to refresh to bookmark lists
+
+### Patch Changes
+
+- [#464](https://github.com/Robot-Inventor/tsundoko/pull/464) [`412013c`](https://github.com/Robot-Inventor/tsundoko/commit/412013c85d876fa488696db6443b1de4a74a39ec) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: order reading time filter options from shortest to longest
+
+- [#472](https://github.com/Robot-Inventor/tsundoko/pull/472) [`d78744e`](https://github.com/Robot-Inventor/tsundoko/commit/d78744ef658396ab2a87aebdd22d6fb921197a5b) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: animate bookmark removal and restoration
+
+- [#470](https://github.com/Robot-Inventor/tsundoko/pull/470) [`fe3d569`](https://github.com/Robot-Inventor/tsundoko/commit/fe3d5692cc6c6b86c1ad7258099923806b911ad1) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: animate related article navigation in the reader view
+
+- [#462](https://github.com/Robot-Inventor/tsundoko/pull/462) [`72bb959`](https://github.com/Robot-Inventor/tsundoko/commit/72bb959f03ba6681b06ba315b0746da87ca0ff5b) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: remove stray divider in empty settings list cards
+
+- [#465](https://github.com/Robot-Inventor/tsundoko/pull/465) [`b34e55e`](https://github.com/Robot-Inventor/tsundoko/commit/b34e55e06a02e2c8adc8a222af91445454084af3) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - fix: soften swipe action colors in dark mode
+
+- [#471](https://github.com/Robot-Inventor/tsundoko/pull/471) [`a4f4e64`](https://github.com/Robot-Inventor/tsundoko/commit/a4f4e64ae41d552364c2ae651e74771b3b293215) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: add a dismiss transition after reader pull-up actions
+
 ## 0.8.0
 
 ### Minor Changes
