@@ -46,6 +46,31 @@ const markReaderTransitionSource = (bookmarkId: string): void => {
     sourceBookmarkId = bookmarkId;
 };
 
+const markReaderTransitionSourceElement = (bookmarkId: string, element: Element | null): void => {
+    document.querySelectorAll("[data-reader-card-source]").forEach((named) => {
+        named.removeAttribute("data-reader-card-source");
+    });
+
+    element?.setAttribute("data-reader-card-source", "");
+
+    markReaderTransitionSource(bookmarkId);
+};
+
+const hasReaderTransitionSource = (): boolean => document.querySelector("[data-reader-card-source]") !== null;
+
+interface ClickModifiers {
+    altKey: boolean;
+    button: number;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    shiftKey: boolean;
+}
+
+const primaryMouseButton = 0;
+
+const isPlainClick = (event: ClickModifiers): boolean =>
+    event.button === primaryMouseButton && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+
 const isReaderTransitionSource = (bookmarkId: string): boolean => sourceBookmarkId === bookmarkId;
 
 const syncReaderScrolledMark = (): void => {
@@ -222,11 +247,14 @@ export {
     type GestureAxis,
     type GesturePhase,
     getReaderScrollOffset,
+    hasReaderTransitionSource,
     insideHorizontalScroller,
     isAtScrollBottom,
+    isPlainClick,
     isPullUpArmed,
     isReaderTransitionSource,
     markReaderTransitionSource,
+    markReaderTransitionSourceElement,
     type NeighborDirection,
     prepareReaderSurfaceCapture,
     pullUpIconPx,

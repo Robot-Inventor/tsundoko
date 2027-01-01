@@ -1,15 +1,13 @@
+import { isPlainClick, markReaderTransitionSourceElement } from "../lib/readerGestures";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { Bookmark } from "../lib/bookmark";
 import type { ReactNode } from "react";
 import { getTagParam } from "../lib/search";
-import { markReaderTransitionSource } from "../lib/readerGestures";
 import { preloadBookmarkReaderImages } from "../lib/readerImages";
 import { serializeReaderListContext } from "../lib/readerData";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchContext } from "../hooks/useSearch";
 import { useTranslation } from "react-i18next";
-
-const primaryMouseButton = 0;
 
 interface BookmarkCardTitleProps {
     archived: boolean;
@@ -39,22 +37,10 @@ const BookmarkCardTitle = ({ archived, bookmark, readerMode }: BookmarkCardTitle
                 onMouseEnter={preloadReaderImages}
                 onTouchStart={preloadReaderImages}
                 onClick={(event) => {
-                    const isPlainClick =
-                        event.button === primaryMouseButton &&
-                        !event.ctrlKey &&
-                        !event.metaKey &&
-                        !event.shiftKey &&
-                        !event.altKey;
-
-                    if (!readerMode || !isPlainClick) return;
+                    if (!readerMode || !isPlainClick(event)) return;
 
                     event.preventDefault();
-                    document.querySelectorAll("[data-reader-card-source]").forEach((named) => {
-                        named.removeAttribute("data-reader-card-source");
-                    });
-
-                    event.currentTarget.closest("[data-slot='card']")?.setAttribute("data-reader-card-source", "");
-                    markReaderTransitionSource(bookmark.id);
+                    markReaderTransitionSourceElement(bookmark.id, event.currentTarget.closest("[data-slot='card']"));
                     const source = router.state.location;
                     const grid = event.currentTarget.closest("ul");
                     const header = document.querySelector("header");

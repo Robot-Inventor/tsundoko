@@ -1,11 +1,12 @@
-import { parseSearch, stringifySearch } from "./lib/search";
 import {
+    hasReaderTransitionSource,
     prepareReaderSurfaceCapture,
     rememberLeftLocation,
     revertReaderSurfaceCapture,
     shouldCapReaderPane,
     syncReaderScrolledMark
 } from "./lib/readerGestures";
+import { parseSearch, stringifySearch } from "./lib/search";
 import { createQueryClient } from "./lib/queryClient";
 import { createRouter } from "@tanstack/react-router";
 import { getGlobalStartContext } from "@tanstack/react-start";
@@ -39,7 +40,11 @@ const getRouter = () => {
                 // oxlint-disable-next-line no-underscore-dangle -- Match TanStack Router's history key.
                 const toKey = changeInfo.toLocation.state.__TSR_key ?? changeInfo.toLocation.href;
                 document.documentElement.toggleAttribute("data-reader-cap", !toReader || shouldCapReaderPane(toKey));
-                if (fromReader === null || fromReader === toReader) return false;
+                if (fromReader === null) return false;
+
+                if (fromReader === toReader) {
+                    return fromReader && hasReaderTransitionSource() ? [] : false;
+                }
 
                 if (!fromReader) return [];
 
