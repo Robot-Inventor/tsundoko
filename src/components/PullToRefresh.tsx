@@ -179,10 +179,7 @@ const PullIndicator = ({ armed, dragging, offsetPx }: PullState): ReactNode => (
         style={{ height: offsetPx }}
     >
         <span
-            className={cn(
-                "grid place-items-center transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none data-[hidden=true]:scale-25 data-[hidden=true]:opacity-0",
-                armed ? "text-foreground" : "text-muted-foreground"
-            )}
+            className="grid place-items-center text-muted-foreground transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none data-[hidden=true]:scale-25 data-[hidden=true]:opacity-0"
             data-hidden={offsetPx <= restingOffsetPx}
         >
             <span className="relative block size-5">
