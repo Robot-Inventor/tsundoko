@@ -279,6 +279,20 @@ html:has([data-reader-gesture]) {
     }
 }
 
+:root:active-view-transition-type(reader-dismiss) [data-reader-pane],
+:root:active-view-transition-type(reader-dismiss) [data-reader-card-source],
+:root:active-view-transition-type(reader-dismiss) [data-reader-pane] [data-reader-heading],
+:root:active-view-transition-type(reader-dismiss) [data-reader-card-source] h2,
+:root:active-view-transition-type(reader-dismiss) [data-reader-card-source] [data-reader-card-thumb] {
+    view-transition-name: none;
+}
+
+:root:active-view-transition-type(reader-dismiss)::view-transition-old(root),
+:root:active-view-transition-type(reader-dismiss)::view-transition-new(root) {
+    animation-duration: 300ms;
+    animation-timing-function: ease-out;
+}
+
 /* Reader open/close morphs the clicked card into the article and back; with reduced motion the views swap instantly. */
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),
