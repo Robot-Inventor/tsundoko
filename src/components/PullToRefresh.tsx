@@ -1,6 +1,13 @@
 import { ArrowDownIcon, RotateCwIcon } from "lucide-react";
+import {
+    type PullMetrics,
+    isPullArmed,
+    measurePullMetrics,
+    pullOffset,
+    shouldClaimPull,
+    shouldYieldToScroll
+} from "../lib/pullToRefresh";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { isPullArmed, pullOffset, shouldClaimPull, shouldYieldToScroll } from "../lib/pullToRefresh";
 import { openOverlaySelector, restingOffsetPx } from "../lib/swipe";
 import { cn } from "../lib/utils";
 import { desktopLayout } from "../hooks/useSearch";
@@ -26,11 +33,13 @@ interface PullToRefreshProps {
 
 interface PullState {
     armed: boolean;
+    baseGapPx: number;
     dragging: boolean;
+    layoutDeltaPx: number;
     offsetPx: number;
 }
 
-interface PullGesture {
+interface PullGesture extends PullMetrics {
     claimed: boolean;
     identifier: number;
     offset: number;
@@ -39,19 +48,34 @@ interface PullGesture {
 }
 
 interface PullBinding {
+    getContent: () => HTMLDivElement | null;
     isDisabled: () => boolean;
     onRefresh: () => void;
     setState: (state: PullState) => void;
 }
 
+const idlePullMetrics: PullMetrics = {
+    baseGapPx: restingOffsetPx,
+    layoutDeltaPx: restingOffsetPx
+};
+
 const idlePullState: PullState = {
     armed: false,
+    ...idlePullMetrics,
     dragging: false,
     offsetPx: restingOffsetPx
 };
 
 const isHeaderTarget = (target: EventTarget | null): boolean =>
     target instanceof Element && target.closest("[data-app-header]") !== null;
+
+const toPullState = (gesture: PullGesture, offsetPx: number): PullState => ({
+    armed: isPullArmed(offsetPx),
+    baseGapPx: gesture.baseGapPx,
+    dragging: true,
+    layoutDeltaPx: gesture.layoutDeltaPx,
+    offsetPx
+});
 
 const cancelForOverlay = (finish: (cancelled: boolean) => void): boolean => {
     if (document.querySelector(openOverlaySelector) === null) return false;
@@ -69,7 +93,7 @@ const canStartPull = (event: TouchEvent, disabled: boolean): boolean => {
     return document.querySelector(openOverlaySelector) === null;
 };
 
-const attachPullToRefresh = ({ isDisabled, onRefresh, setState }: PullBinding): (() => void) => {
+const attachPullToRefresh = ({ getContent, isDisabled, onRefresh, setState }: PullBinding): (() => void) => {
     let gesture: PullGesture | null = null;
 
     const finish = (cancelled: boolean): void => {
@@ -100,6 +124,7 @@ const attachPullToRefresh = ({ isDisabled, onRefresh, setState }: PullBinding): 
         if (!touch) return;
 
         gesture = {
+            ...idlePullMetrics,
             claimed: false,
             identifier: touch.identifier,
             offset: restingOffsetPx,
@@ -131,6 +156,7 @@ const attachPullToRefresh = ({ isDisabled, onRefresh, setState }: PullBinding): 
                 return;
             }
 
+            Object.assign(current, measurePullMetrics(getContent()));
             current.claimed = true;
         }
 
@@ -140,11 +166,7 @@ const attachPullToRefresh = ({ isDisabled, onRefresh, setState }: PullBinding): 
 
         const offsetPx = pullOffset(deltaY);
         current.offset = offsetPx;
-        setState({
-            armed: isPullArmed(offsetPx),
-            dragging: true,
-            offsetPx
-        });
+        setState(toPullState(current, offsetPx));
     };
 
     const onTouchEnd = (event: TouchEvent): void => {
@@ -168,15 +190,18 @@ const attachPullToRefresh = ({ isDisabled, onRefresh, setState }: PullBinding): 
     };
 };
 
-const PullIndicator = ({ armed, dragging, offsetPx }: PullState): ReactNode => (
+const PullIndicator = ({ armed, baseGapPx, dragging, layoutDeltaPx, offsetPx }: PullState): ReactNode => (
     <div
         aria-hidden="true"
         className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 flex items-center justify-center",
-            !dragging && "transition-[height] duration-200 ease-out motion-reduce:transition-none",
+            "pointer-events-none absolute inset-x-0 flex items-center justify-center",
+            !dragging && "transition-[height,top] duration-200 ease-out motion-reduce:transition-none",
             offsetPx === restingOffsetPx && "overflow-hidden"
         )}
-        style={{ height: offsetPx }}
+        style={{
+            height: offsetPx + baseGapPx,
+            top: -(offsetPx + layoutDeltaPx)
+        }}
     >
         <span
             className="grid place-items-center text-muted-foreground transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none data-[hidden=true]:scale-25 data-[hidden=true]:opacity-0"
@@ -191,6 +216,7 @@ const PullIndicator = ({ armed, dragging, offsetPx }: PullState): ReactNode => (
 );
 
 const PullToRefresh = ({ children, disabled = false, onRefresh }: PullToRefreshProps): ReactNode => {
+    const contentRef = useRef<HTMLDivElement>(null);
     const disabledRef = useRef(disabled);
     const onRefreshRef = useRef(onRefresh);
     const [state, setState] = useState<PullState>(idlePullState);
@@ -203,6 +229,7 @@ const PullToRefresh = ({ children, disabled = false, onRefresh }: PullToRefreshP
     useEffect(
         () =>
             attachPullToRefresh({
+                getContent: (): HTMLDivElement | null => contentRef.current,
                 isDisabled: (): boolean => disabledRef.current,
                 onRefresh: (): void => {
                     onRefreshRef.current();
@@ -213,15 +240,16 @@ const PullToRefresh = ({ children, disabled = false, onRefresh }: PullToRefreshP
     );
 
     return (
-        <div className="relative" data-pull-to-refresh="">
-            <PullIndicator {...state} />
+        <div data-pull-to-refresh="">
             <div
                 className={cn(
                     "relative transition-[top] duration-200 ease-out motion-reduce:transition-none",
                     state.dragging && "transition-none"
                 )}
+                ref={contentRef}
                 style={{ top: state.offsetPx }}
             >
+                <PullIndicator {...state} />
                 {children}
             </div>
         </div>
