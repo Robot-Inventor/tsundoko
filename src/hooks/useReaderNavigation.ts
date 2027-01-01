@@ -15,7 +15,7 @@ import { openOverlaySelector } from "../lib/swipe";
 import { useReaderGestures } from "./useReaderGestures";
 import { useReaderNeighbors } from "./useReaderNeighbors";
 
-type ScrollRestorationOptions = Omit<BookmarkListResult, "bookmarks" | "onRetry">;
+type ScrollRestorationOptions = Omit<BookmarkListResult, "bookmarks" | "onRetry" | "refresh" | "refreshing">;
 
 const useReaderListScrollRestoration = (options: ScrollRestorationOptions): void => {
     const { hasNextPage, isFetchNextPageError, isFetchingNextPage, loadState, onLoadMore } = options;
@@ -124,22 +124,27 @@ const useReaderPageNavigation = (
     );
 
     const close = useCallback(
-        (options?: { viewTransition: false }): void => {
+        (options?: { readerDismiss?: boolean; viewTransition?: false }): void => {
+            const { readerDismiss = false, ...navigationOptions } = options ?? {};
+
             void navigate({
                 ...readerListPath(context),
                 replace: true,
                 state: (current) => ({
+                    ...(readerDismiss && {
+                        readerDismiss
+                    }),
                     restoredListScrollKey: current.readerSourceScrollKey,
                     restoredListScrollY: current.readerSourceScrollY
                 }),
-                ...options
+                ...navigationOptions
             });
         },
         [context, navigate]
     );
 
     const pullUpAction = useReaderPullUpAction(bookmark, () => {
-        close({ viewTransition: false });
+        close({ readerDismiss: true });
     });
 
     const neighbors = useReaderNeighbors(bookmarkId, context);

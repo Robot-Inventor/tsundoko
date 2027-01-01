@@ -297,6 +297,7 @@
     "errors.bookmark.invalidTitle": "Enter a title.",
     "errors.bookmark.invalidUrl": "Enter a URL starting with http:// or https://.",
     "errors.bookmark.loadFailed": "Could not load bookmarks.",
+    "errors.bookmark.refreshFailed": "Could not refresh bookmarks.",
     "errors.bookmark.notFound": "Bookmark not found.",
     "errors.bookmark.saveFailed": "Could not save the bookmark.",
     "errors.bookmark.tooLong": "The input is too long.",

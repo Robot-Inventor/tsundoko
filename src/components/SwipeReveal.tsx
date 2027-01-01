@@ -1,4 +1,4 @@
-import { exitAnimationMs, restingOffsetPx } from "../lib/swipe";
+import { collapseAnimationMs, exitAnimationMs, restingOffsetPx } from "../lib/swipe";
 import type { ReactNode } from "react";
 import type { SwipeTarget } from "../lib/swipeActions";
 import { swipeRevealStyles } from "./swipeRevealStyles";
@@ -10,9 +10,18 @@ interface SwipeRevealProps {
     dragging: boolean;
     iconVisible: boolean;
     offsetPx: number;
+    removing: boolean;
 }
 
-const SwipeReveal = ({ action, anchor, collapsing, dragging, iconVisible, offsetPx }: SwipeRevealProps): ReactNode => {
+const SwipeReveal = ({
+    action,
+    anchor,
+    collapsing,
+    dragging,
+    iconVisible,
+    offsetPx,
+    removing
+}: SwipeRevealProps): ReactNode => {
     const revealActive = offsetPx !== restingOffsetPx || collapsing;
 
     if (action === null || !revealActive) return null;
@@ -22,10 +31,13 @@ const SwipeReveal = ({ action, anchor, collapsing, dragging, iconVisible, offset
     return (
         <div
             aria-hidden="true"
-            className={`absolute inset-y-0 flex items-center justify-center ${style.backgroundClass} sm:rounded-xl`}
+            className={`absolute inset-y-0 flex items-center justify-center data-[removing=true]:opacity-0 ${style.backgroundClass} sm:rounded-xl`}
+            data-removing={removing}
             style={{
                 [anchor]: restingOffsetPx,
-                transition: dragging ? "none" : `width ${exitAnimationMs.toString()}ms ease-out`,
+                transition: dragging
+                    ? "none"
+                    : `opacity ${collapseAnimationMs.toString()}ms ease-out, width ${exitAnimationMs.toString()}ms ease-out`,
                 width: Math.abs(offsetPx)
             }}
         >

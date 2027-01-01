@@ -1,9 +1,13 @@
 import * as bookmark from "../lib/bookmark";
-import { useCallback, useEffect, useRef } from "react";
-import { bookmarksInfiniteQuery } from "../lib/queries";
+import { bookmarksInfiniteQuery, refreshBookmarkList } from "../lib/queries";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { errorMessage } from "../lib/i18n";
+import { notifyError } from "../lib/client";
 import { uniqueBookmarks } from "../lib/bookmarkCache";
 import { useAccountContext } from "./useAccount";
-import { useInfiniteQuery } from "@tanstack/react-query";
+
+const refreshToastId = "bookmark-refresh";
 
 interface BookmarkListResult {
     bookmarks: bookmark.Bookmark[];
@@ -13,6 +17,8 @@ interface BookmarkListResult {
     loadState: "error" | "loading" | "ready";
     onLoadMore: () => void;
     onRetry: () => void;
+    refresh: () => void;
+    refreshing: boolean;
 }
 
 interface UseBookmarkListInput extends bookmark.BookmarkListFilter {
@@ -25,9 +31,15 @@ const useBookmarkList = (options: UseBookmarkListInput): BookmarkListResult => {
     const { onSettled, onSortStart, query, readingTime, scope, sortBy, tag = "" } = options;
     const previousSortBy = useRef(sortBy);
     const sort = sortBy ?? bookmark.defaultSortBy;
+    const queryClient = useQueryClient();
+    const [refreshing, setRefreshing] = useState(false);
+    const filter = useMemo(
+        () => ({ query, readingTime: readingTime ?? null, scope, sortBy: sort, tag }),
+        [query, readingTime, scope, sort, tag]
+    );
 
     const result = useInfiniteQuery({
-        ...bookmarksInfiniteQuery({ query, readingTime: readingTime ?? null, scope, sortBy: sort, tag }),
+        ...bookmarksInfiniteQuery(filter),
         enabled: sortBy !== null
     });
 
@@ -58,6 +70,20 @@ const useBookmarkList = (options: UseBookmarkListInput): BookmarkListResult => {
         void fetchNextPage();
     }, [fetchNextPage]);
 
+    const refresh = useCallback((): void => {
+        if (refreshing) return;
+
+        setRefreshing(true);
+
+        void refreshBookmarkList(queryClient, filter)
+            .catch(() => {
+                notifyError(errorMessage("bookmark.refreshFailed"), refreshToastId);
+            })
+            .finally(() => {
+                setRefreshing(false);
+            });
+    }, [filter, queryClient, refreshing]);
+
     const settledState = result.isError && !result.data?.pages.length ? "error" : "ready";
 
     return {
@@ -67,7 +93,9 @@ const useBookmarkList = (options: UseBookmarkListInput): BookmarkListResult => {
         isFetchingNextPage: result.isFetchingNextPage,
         loadState: result.isPending ? "loading" : settledState,
         onLoadMore,
-        onRetry
+        onRetry,
+        refresh,
+        refreshing
     };
 };
 

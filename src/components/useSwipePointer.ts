@@ -8,6 +8,26 @@ const iconRevealRatio = 0.15;
 const dragActivationPx = 8;
 const longPressDurationMs = 500;
 
+interface SwipeGesture {
+    longPressTimer: number | null;
+    moved: boolean;
+    pointerId: number;
+    startX: number;
+    startY: number;
+}
+
+const clearLongPress = (gesture: SwipeGesture): void => {
+    if (gesture.longPressTimer !== null) {
+        clearTimeout(gesture.longPressTimer);
+    }
+};
+
+const isVerticalDrag = (gesture: SwipeGesture, clientX: number, clientY: number): boolean => {
+    const vertical = Math.abs(clientY - gesture.startY);
+
+    return vertical > dragActivationPx && vertical > Math.abs(clientX - gesture.startX);
+};
+
 interface SwipePointerHandlers {
     onContentClickCapture: (event: React.MouseEvent<HTMLDivElement>) => void;
     onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
@@ -34,12 +54,7 @@ const useSwipePointer = ({
     setOffsetPx,
     setReturnAction
 }: SwipePointerOptions): SwipePointerHandlers => {
-    const gesture = useRef<{
-        longPressTimer: number | null;
-        moved: boolean;
-        pointerId: number;
-        startX: number;
-    } | null>(null);
+    const gesture = useRef<SwipeGesture | null>(null);
 
     const suppressClick = useRef(false);
 
@@ -54,8 +69,8 @@ const useSwipePointer = ({
     const releaseGesture = (): boolean => {
         const { current } = gesture;
 
-        if (current && current.longPressTimer !== null) {
-            clearTimeout(current.longPressTimer);
+        if (current) {
+            clearLongPress(current);
         }
 
         gesture.current = null;
@@ -67,7 +82,7 @@ const useSwipePointer = ({
     const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
         if (event.pointerType !== touchPointerType || exitAction) return;
 
-        const { clientX, pointerId } = event;
+        const { clientX, clientY, pointerId } = event;
         setReturnAction(null);
         suppressClick.current = false;
         gesture.current = {
@@ -78,25 +93,30 @@ const useSwipePointer = ({
             }, longPressDurationMs),
             moved: false,
             pointerId,
-            startX: clientX
+            startX: clientX,
+            startY: clientY
         };
     };
 
     const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>): void => {
         const { current } = gesture;
-        const { clientX, currentTarget, pointerId } = event;
+        const { clientX, clientY, currentTarget, pointerId } = event;
 
         if (!current || pointerId !== current.pointerId) return;
 
         const rawOffset = clientX - current.startX;
 
         if (!current.moved) {
-            if (Math.abs(rawOffset) <= dragActivationPx) return;
+            if (isVerticalDrag(current, clientX, clientY)) {
+                clearLongPress(current);
+                gesture.current = null;
 
-            if (current.longPressTimer !== null) {
-                clearTimeout(current.longPressTimer);
+                return;
             }
 
+            if (Math.abs(rawOffset) <= dragActivationPx) return;
+
+            clearLongPress(current);
             current.moved = true;
             setDragging(true);
             currentTarget.setPointerCapture(pointerId);
