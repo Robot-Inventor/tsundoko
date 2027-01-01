@@ -1,5 +1,5 @@
 import { type SwipeActions, type SwipeTarget, resolveSwipeAction } from "../lib/swipeActions";
-import { exitAnimationMs, restingOffsetPx } from "../lib/swipe";
+import { collapseAnimationMs, exitAnimationMs, restingOffsetPx } from "../lib/swipe";
 import { swipeThresholdRatio, useSwipePointer } from "./useSwipePointer";
 import { useRef, useState } from "react";
 import type { Bookmark } from "../lib/bookmark";
@@ -12,6 +12,7 @@ interface SwipeGesture {
     dragging: boolean;
     iconVisible: boolean;
     offsetPx: number;
+    removing: boolean;
     onContentClickCapture: (event: React.MouseEvent<HTMLDivElement>) => void;
     onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => void;
     onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
@@ -28,6 +29,7 @@ const useSwipeToAction = (
     const [offsetPx, setOffsetPx] = useState(restingOffsetPx);
     const [dragging, setDragging] = useState(false);
     const [iconVisible, setIconVisible] = useState(false);
+    const [removing, setRemoving] = useState(false);
     const [exitAction, setExitAction] = useState<SwipeTarget | null>(null);
     const [returnAction, setReturnAction] = useState<SwipeTarget | null>(null);
     const returnTimer = useRef<number | null>(null);
@@ -40,6 +42,7 @@ const useSwipeToAction = (
         }
 
         setIconVisible(false);
+        setRemoving(false);
         setReturnAction(action);
         setOffsetPx(restingOffsetPx);
         returnTimer.current = window.setTimeout(() => {
@@ -82,8 +85,11 @@ const useSwipeToAction = (
         setExitAction(action);
         setOffsetPx(offsetPx < restingOffsetPx ? -width : width);
         window.setTimeout(() => {
-            requestAction(action, bookmark);
-            resetToResting(action);
+            setRemoving(true);
+            window.setTimeout(() => {
+                requestAction(action, bookmark);
+                resetToResting(action);
+            }, collapseAnimationMs);
         }, exitAnimationMs);
     };
 
@@ -102,7 +108,8 @@ const useSwipeToAction = (
         },
         onPointerDown,
         onPointerEnd: handlePointerEnd,
-        onPointerMove
+        onPointerMove,
+        removing
     };
 };
 
