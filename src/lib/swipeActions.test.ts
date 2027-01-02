@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { resolveSwipeAction } from "./swipeActions";
+import { parseReaderSwipeAction, parseSwipeAction, resolveSwipeAction, resolveSwipeTarget } from "./swipeActions";
 
 const rest = 0;
 const swipeLeft = -50;
@@ -15,4 +15,14 @@ it.each([
     ["opens the editor when the right side is edit", [swipeRight, false, "delete", "edit", "edit"]]
 ] as const)("resolveSwipeAction %s", (_name, [offset, archived, left, right, expected]) => {
     expect(resolveSwipeAction(offset, archived, { left, right })).toBe(expected);
+});
+
+it("accepts close only for the reader pull-up action", () => {
+    expect(parseReaderSwipeAction("close", "archive")).toBe("close");
+    expect(parseSwipeAction("close", "archive")).toBe("archive");
+});
+
+it("keeps close when the bookmark is archived", () => {
+    expect(resolveSwipeTarget("close", true)).toBe("close");
+    expect(resolveSwipeTarget("archive", true)).toBe("unarchive");
 });

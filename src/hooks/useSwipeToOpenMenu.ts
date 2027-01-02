@@ -1,10 +1,10 @@
 import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react";
 import { openOverlaySelector, touchPointerType } from "../lib/swipe";
+import { parseReaderSwipeAction, parseSwipeAction } from "../lib/swipeActions";
 import type { Account } from "../lib/tagClient";
 import { desktopLayout } from "./useSearch";
 import { errorMessage } from "../lib/i18n";
 import { notifyError } from "../lib/client";
-import { parseSwipeAction } from "../lib/swipeActions";
 import { queryKeys } from "../lib/query";
 import { usePatchAccount } from "./useAccount";
 import { useQueryClient } from "@tanstack/react-query";
@@ -102,7 +102,10 @@ const useSwipeActionChange = (account: Account | null): ((field: SwipeActionFiel
         if (!account || patchAccount.isPending) return;
 
         const previous = queryClient.getQueryData<Account>(queryKeys.account);
-        const next = parseSwipeAction(value, account[field]);
+        const next =
+            field === "swipeActionReaderUp"
+                ? parseReaderSwipeAction(value, account[field])
+                : parseSwipeAction(value, account[field]);
 
         if (next === account[field]) return;
 

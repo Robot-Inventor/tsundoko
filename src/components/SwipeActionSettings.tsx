@@ -25,21 +25,32 @@ const SwipeActionSettings = (): ReactNode => {
         }
     ] as const;
 
+    const readerOptions = [
+        ...options,
+        {
+            label: translate("bookmark.actionCloseReader"),
+            value: "close"
+        }
+    ] as const;
+
     const selects = [
         {
             field: "swipeActionLeft",
+            items: options,
             label: translate("settings.swipeActionLeft"),
             value: account?.swipeActionLeft ?? defaultSwipeActions.left,
             wide: false
         },
         {
             field: "swipeActionRight",
+            items: options,
             label: translate("settings.swipeActionRight"),
             value: account?.swipeActionRight ?? defaultSwipeActions.right,
             wide: false
         },
         {
             field: "swipeActionReaderUp",
+            items: readerOptions,
             label: translate("settings.swipeActionReaderUp"),
             value: account?.swipeActionReaderUp ?? defaultReaderSwipeAction,
             wide: true
@@ -56,7 +67,7 @@ const SwipeActionSettings = (): ReactNode => {
                         <OptionSelect
                             ariaLabel={select.label}
                             className="w-full"
-                            items={options}
+                            items={select.items}
                             onValueChange={(value) => {
                                 change(select.field, value);
                             }}

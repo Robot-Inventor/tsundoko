@@ -1,6 +1,6 @@
+import { readerSwipeActionValues, swipeActionValues } from "./lib/swipeActions";
 import { localeSchema } from "./lib/i18n";
 import { sortByValues } from "./lib/bookmark";
-import { swipeActionValues } from "./lib/swipeActions";
 import { type } from "arktype";
 
 const accountPatchRequest = type({
@@ -10,7 +10,7 @@ const accountPatchRequest = type({
     "sortByActive?": type.enumerated(...sortByValues),
     "sortByArchived?": type.enumerated(...sortByValues),
     "swipeActionLeft?": type.enumerated(...swipeActionValues),
-    "swipeActionReaderUp?": type.enumerated(...swipeActionValues),
+    "swipeActionReaderUp?": type.enumerated(...readerSwipeActionValues),
     "swipeActionRight?": type.enumerated(...swipeActionValues)
 });
 
