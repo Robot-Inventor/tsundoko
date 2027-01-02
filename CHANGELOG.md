@@ -1,5 +1,13 @@
 # tsundoko
 
+## 0.10.0
+
+### Minor Changes
+
+- [#479](https://github.com/Robot-Inventor/tsundoko/pull/479) [`fee7c2e`](https://github.com/Robot-Inventor/tsundoko/commit/fee7c2ee54f19276662ddf7263a9e64d084ad78d) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: add a close reader option to the reader pull-up swipe action
+
+- [#481](https://github.com/Robot-Inventor/tsundoko/pull/481) [`7f77578`](https://github.com/Robot-Inventor/tsundoko/commit/7f7757876aa5658d1367a3146c8977367a4cbabc) Thanks [@Robot-Inventor](https://github.com/Robot-Inventor)! - feat: default new accounts to reader view and close reader on swipe up
+
 ## 0.9.0
 
 ### Minor Changes
