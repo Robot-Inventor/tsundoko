@@ -25,7 +25,7 @@ const BookmarkListItem = ({
     showReadingTime
 }: BookmarkListItemProps): ReactNode => {
     const { account } = useAccountContext();
-    const readerMode = account?.readerMode ?? false;
+    const readerMode = account?.readerMode ?? true;
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
 
