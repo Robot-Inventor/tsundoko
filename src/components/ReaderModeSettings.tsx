@@ -13,7 +13,7 @@ const ReaderModeSettings = (): ReactNode => {
     const queryClient = useQueryClient();
     const patchAccount = usePatchAccount();
     const { t: translate } = useTranslation();
-    const checked = account?.readerMode ?? false;
+    const checked = account?.readerMode ?? true;
 
     const change = (next: boolean): void => {
         const cannotChange = !account || next === checked || patchAccount.isPending;

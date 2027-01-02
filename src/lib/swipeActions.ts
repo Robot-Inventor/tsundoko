@@ -20,7 +20,7 @@ const defaultSwipeActions = {
     right: "archive"
 } as const satisfies SwipeActions;
 
-const defaultReaderSwipeAction = "archive" as const satisfies ReaderSwipeAction;
+const defaultReaderSwipeAction = "close" as const satisfies ReaderSwipeAction;
 
 const parseAction = <T extends string>(value: unknown, fallback: T, values: readonly T[]): T =>
     values.find((candidate) => candidate === value) ?? fallback;

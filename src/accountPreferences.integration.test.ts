@@ -46,8 +46,9 @@ it("rejects an unknown sort option", async () => {
 
 it("returns the default actions for a new account", async () => {
     expect(await me()).toMatchObject({
+        readerMode: true,
         swipeActionLeft: "delete",
-        swipeActionReaderUp: "archive",
+        swipeActionReaderUp: "close",
         swipeActionRight: "archive"
     });
 });
