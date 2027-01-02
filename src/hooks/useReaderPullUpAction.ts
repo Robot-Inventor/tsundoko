@@ -1,4 +1,4 @@
-import { type SwipeTarget, defaultReaderSwipeAction, resolveSwipeTarget } from "../lib/swipeActions";
+import { type ReaderSwipeTarget, defaultReaderSwipeAction, resolveSwipeTarget } from "../lib/swipeActions";
 import type { Bookmark } from "../lib/bookmark";
 import type { ReaderContent } from "../lib/readerData";
 import { toBookmark } from "../lib/bookmarkClient";
@@ -10,7 +10,7 @@ interface ReaderPullUpAction {
     editingBookmark: Bookmark | null;
     finishEditing: () => void;
     performAction: () => boolean;
-    pullUpTarget: SwipeTarget;
+    pullUpTarget: ReaderSwipeTarget;
 }
 
 const useReaderPullUpAction = (bookmark: ReaderContent | null | undefined, onActed: () => void): ReaderPullUpAction => {
@@ -24,6 +24,12 @@ const useReaderPullUpAction = (bookmark: ReaderContent | null | undefined, onAct
 
     const performAction = (): boolean => {
         if (!bookmark) return false;
+
+        if (pullUpTarget === "close") {
+            onActed();
+
+            return false;
+        }
 
         const { archived: _archived, content: _content, ...saved } = bookmark;
         const target = toBookmark(saved);

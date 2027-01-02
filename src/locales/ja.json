@@ -64,6 +64,7 @@
     "auth.usernameLabel": "ユーザー名",
 
     "bookmark.actionArchive": "アーカイブ",
+    "bookmark.actionCloseReader": "リーダービューを閉じる",
     "bookmark.actionCopyLink": "リンクをコピー",
     "bookmark.actionDelete": "削除",
     "bookmark.actionEdit": "編集",

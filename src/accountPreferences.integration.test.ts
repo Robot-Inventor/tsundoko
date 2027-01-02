@@ -67,8 +67,22 @@ it("saves each swipe action, allowing the same one on every gesture", async () =
     });
 });
 
+it("allows closing the reader with the reader pull-up action", async () => {
+    const saved = await patch({ swipeActionReaderUp: "close" });
+
+    expect(saved.status).toBe(httpStatus.noContent);
+    expect(await me()).toMatchObject({ swipeActionReaderUp: "close" });
+});
+
 it("rejects an unknown swipe action", async () => {
     const response = await patch({ swipeActionLeft: "open" });
+
+    expect(response.status).toBe(httpStatus.badRequest);
+    expect(await response.json()).toHaveProperty("error.code", "auth.invalidSwipeAction");
+});
+
+it("rejects the reader close action for list swipes", async () => {
+    const response = await patch({ swipeActionLeft: "close" });
 
     expect(response.status).toBe(httpStatus.badRequest);
     expect(await response.json()).toHaveProperty("error.code", "auth.invalidSwipeAction");

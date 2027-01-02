@@ -1,7 +1,7 @@
 import type { Bookmark } from "../lib/bookmark";
 import { EditBookmarkDialog } from "./EditBookmarkDialog";
 import type { ReactNode } from "react";
-import type { SwipeTarget } from "../lib/swipeActions";
+import type { ReaderSwipeTarget } from "../lib/swipeActions";
 import { swipeRevealStyles } from "./swipeRevealStyles";
 
 interface ReaderPullUpProps {
@@ -9,7 +9,7 @@ interface ReaderPullUpProps {
     finishEditing: () => void;
     pullingUp: boolean;
     pullUpArmed: boolean;
-    target: SwipeTarget;
+    target: ReaderSwipeTarget;
 }
 
 const ReaderPullUp = ({

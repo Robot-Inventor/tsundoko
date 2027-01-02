@@ -64,6 +64,7 @@
     "auth.usernameLabel": "Username",
 
     "bookmark.actionArchive": "Archive",
+    "bookmark.actionCloseReader": "Close reader view",
     "bookmark.actionCopyLink": "Copy link",
     "bookmark.actionDelete": "Delete",
     "bookmark.actionEdit": "Edit",
